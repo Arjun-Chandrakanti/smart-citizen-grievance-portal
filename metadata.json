@@ -1,0 +1,6 @@
+{
+  "name": "Smart Citizen Grievance Portal",
+  "description": "A centralized, full-stack civic grievance redressal portal for citizens, officers, and administrators with real-time tracking and resolution workflows.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

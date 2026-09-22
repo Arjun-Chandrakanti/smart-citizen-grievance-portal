@@ -1,0 +1,331 @@
+import React, { useState } from 'react';
+import { 
+  X, 
+  MapPin, 
+  Calendar, 
+  Clock, 
+  CheckCircle2, 
+  Building, 
+  User, 
+  FileText, 
+  Navigation, 
+  MessageSquare, 
+  Star,
+  ExternalLink,
+  ShieldCheck,
+  AlertTriangle
+} from 'lucide-react';
+import type { Grievance, UserRole } from '../../types.ts';
+import { StatusBadge, SlaBadge } from './StatusBadge.tsx';
+import { apiClient } from '../../api/client.ts';
+
+interface GrievanceDetailModalProps {
+  grievance: Grievance | null;
+  onClose: () => void;
+  currentUserRole: UserRole;
+  onRefresh?: () => void;
+}
+
+export const GrievanceDetailModal: React.FC<GrievanceDetailModalProps> = ({
+  grievance,
+  onClose,
+  currentUserRole,
+  onRefresh
+}) => {
+  const [feedbackRating, setFeedbackRating] = useState(5);
+  const [feedbackComment, setFeedbackComment] = useState('');
+  const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
+  const [feedbackSuccess, setFeedbackSuccess] = useState(false);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+
+  if (!grievance) return null;
+
+  const handleFeedbackSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingFeedback(true);
+    setFeedbackError(null);
+
+    try {
+      await apiClient.submitFeedback({
+        grievanceId: grievance.id,
+        rating: feedbackRating,
+        comment: feedbackComment.trim()
+      });
+      setFeedbackSuccess(true);
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      setFeedbackError(err.message || 'Failed to submit feedback.');
+    } finally {
+      setIsSubmittingFeedback(false);
+    }
+  };
+
+  const isResolvedOrClosed = grievance.status === 'RESOLVED' || grievance.status === 'CLOSED';
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs overflow-y-auto">
+      <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div className="flex items-center gap-3">
+            <span className="font-mono font-bold text-base sm:text-lg text-slate-900">
+              {grievance.trackingId}
+            </span>
+            <StatusBadge status={grievance.status} size="md" />
+            <SlaBadge slaStatus={grievance.slaStatus} dueAt={grievance.slaDueAt} />
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="p-6 overflow-y-auto space-y-6 flex-1 text-slate-700">
+          {/* Metadata Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+            <div>
+              <span className="text-slate-400 block mb-0.5">Category</span>
+              <span className="font-semibold text-slate-800">{grievance.categoryName}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 block mb-0.5">Department</span>
+              <span className="font-semibold text-slate-800">{grievance.departmentName || 'General Civic'}</span>
+            </div>
+            <div>
+              <span className="text-slate-400 block mb-0.5">Assigned Officer</span>
+              <span className="font-semibold text-slate-800">
+                {grievance.assignedOfficerName || <em className="text-slate-400 font-normal">Pending Assignment</em>}
+              </span>
+            </div>
+            <div>
+              <span className="text-slate-400 block mb-0.5">SLA Target Due</span>
+              <span className="font-semibold text-blue-700">
+                {new Date(grievance.slaDueAt).toLocaleDateString()}
+              </span>
+            </div>
+          </div>
+
+          {/* Description */}
+          <div>
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+              Grievance Description
+            </h4>
+            <div className="p-4 rounded-xl bg-slate-50/50 border border-slate-200 text-sm leading-relaxed text-slate-800 whitespace-pre-wrap">
+              {grievance.description}
+            </div>
+          </div>
+
+          {/* Location & GPS Info */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="p-4 rounded-xl border border-slate-200 bg-white">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                Physical Location
+              </h4>
+              <p className="text-sm font-medium text-slate-800 mb-1">{grievance.locationAddress}</p>
+              <p className="text-xs text-slate-500">Ward: {grievance.wardArea}</p>
+            </div>
+
+            <div className="p-4 rounded-xl border border-slate-200 bg-white">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2 flex items-center gap-1.5">
+                <Navigation className="w-3.5 h-3.5 text-emerald-600" />
+                Geographical Coordinates
+              </h4>
+              {grievance.latitude && grievance.longitude ? (
+                <div className="space-y-1 text-xs">
+                  <p className="text-slate-700">
+                    <span className="text-slate-400">Lat:</span> {grievance.latitude} | <span className="text-slate-400">Lng:</span> {grievance.longitude}
+                  </p>
+                  <a
+                    href={`https://maps.google.com/?q=${grievance.latitude},${grievance.longitude}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-xs font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1 pt-1"
+                  >
+                    Open in Google Maps
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              ) : (
+                <p className="text-xs text-slate-400 italic">No GPS coordinates recorded</p>
+              )}
+            </div>
+          </div>
+
+          {/* Evidence Photos */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Citizen Submission Evidence */}
+            <div className="p-4 rounded-xl border border-slate-200 bg-white">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                Citizen Photo Evidence
+              </h4>
+              {grievance.evidenceUrl ? (
+                <div className="rounded-lg overflow-hidden border border-slate-200 max-h-48 bg-slate-100 flex items-center justify-center">
+                  <img
+                    src={grievance.evidenceUrl}
+                    alt="Citizen Evidence"
+                    className="max-h-48 w-auto object-contain cursor-pointer"
+                    onClick={() => window.open(grievance.evidenceUrl, '_blank')}
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+              ) : (
+                <div className="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-lg">
+                  No submission photo attached
+                </div>
+              )}
+            </div>
+
+            {/* Officer Resolution Evidence */}
+            <div className="p-4 rounded-xl border border-slate-200 bg-white">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                Officer Resolution Proof
+              </h4>
+              {grievance.resolutionEvidenceUrl ? (
+                <div className="rounded-lg overflow-hidden border border-slate-200 max-h-48 bg-slate-100 flex items-center justify-center">
+                  <img
+                    src={grievance.resolutionEvidenceUrl}
+                    alt="Resolution Evidence"
+                    className="max-h-48 w-auto object-contain cursor-pointer"
+                    onClick={() => window.open(grievance.resolutionEvidenceUrl, '_blank')}
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+              ) : (
+                <div className="p-6 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-lg">
+                  Resolution photo will appear once officer resolves the issue
+                </div>
+              )}
+              {grievance.resolutionNotes && (
+                <div className="mt-2 p-2 bg-emerald-50 border border-emerald-100 rounded text-xs text-emerald-900">
+                  <span className="font-semibold block">Officer Resolution Note:</span>
+                  {grievance.resolutionNotes}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Status Timeline History */}
+          <div className="pt-2">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
+              Status Progression Timeline
+            </h4>
+            <div className="relative pl-6 space-y-6 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
+              {(grievance.statusHistory || []).map((hist, idx) => (
+                <div key={idx} className="relative">
+                  <div className="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-blue-600 ring-4 ring-white flex items-center justify-center" />
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold text-slate-900">{hist.status}</span>
+                      <span className="text-[11px] text-slate-400">
+                        {new Date(hist.date || hist.createdAt).toLocaleString()}
+                      </span>
+                    </div>
+                    {hist.remarks && (
+                      <p className="text-xs text-slate-600 mt-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        {hist.remarks}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Citizen Feedback Section */}
+          {currentUserRole === 'CITIZEN' && isResolvedOrClosed && (
+            <div className="pt-4 border-t border-slate-200">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
+                <Star className="w-4 h-4 text-amber-500" />
+                Citizen Redressal Feedback
+              </h4>
+
+              {grievance.feedbackRating ? (
+                <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                  <div className="flex items-center gap-1">
+                    <span className="font-semibold">Your Rating:</span>
+                    <div className="flex text-amber-500">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star
+                          key={s}
+                          className={`w-4 h-4 ${s <= grievance.feedbackRating! ? 'fill-amber-400 text-amber-500' : 'text-amber-200'}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  {grievance.feedbackComment && (
+                    <p className="text-amber-800 italic mt-1">"{grievance.feedbackComment}"</p>
+                  )}
+                </div>
+              ) : feedbackSuccess ? (
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+                  Thank you! Your feedback has been recorded in the database.
+                </div>
+              ) : (
+                <form onSubmit={handleFeedbackSubmit} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  <p className="text-xs text-slate-600">
+                    This grievance has been resolved. How satisfied are you with the civic resolution?
+                  </p>
+                  {feedbackError && (
+                    <p className="text-xs text-rose-600 font-semibold">{feedbackError}</p>
+                  )}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-slate-700">Rating:</span>
+                    <div className="flex gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setFeedbackRating(star)}
+                          className="p-1 hover:scale-110 transition-transform cursor-pointer"
+                        >
+                          <Star
+                            className={`w-5 h-5 ${
+                              star <= feedbackRating ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                    <span className="text-xs text-slate-500 font-semibold">{feedbackRating} / 5</span>
+                  </div>
+
+                  <input
+                    type="text"
+                    value={feedbackComment}
+                    onChange={(e) => setFeedbackComment(e.target.value)}
+                    placeholder="Add brief feedback comments on the resolution quality..."
+                    className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white"
+                  />
+
+                  <button
+                    type="submit"
+                    disabled={isSubmittingFeedback}
+                    className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer"
+                  >
+                    {isSubmittingFeedback ? 'Submitting...' : 'Submit Resolution Feedback'}
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 cursor-pointer shadow-xs"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

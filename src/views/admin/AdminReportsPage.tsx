@@ -1,0 +1,183 @@
+import React, { useState, useEffect } from 'react';
+import { BarChart3, PieChart, CheckCircle2, AlertTriangle, Clock, RefreshCw, Layers, Building2 } from 'lucide-react';
+import { apiClient } from '../../api/client.ts';
+
+export const AdminReportsPage: React.FC = () => {
+  const [reports, setReports] = useState<{
+    totalGrievances: number;
+    statusCounts: Record<string, number>;
+    departmentReport: { departmentId: string; departmentName: string; departmentCode: string; total: number; resolved: number; overdue: number }[];
+    categoryReport: { categoryId: string; categoryName: string; total: number; resolved: number }[];
+    slaComplianceRate: number;
+    onTimeResolutions: number;
+    totalResolved: number;
+    overdueActive: number;
+  } | null>(null);
+
+  const [isLoading, setIsLoading] = useState(true);
+
+  const fetchReports = async () => {
+    try {
+      setIsLoading(true);
+      const data = await apiClient.getAdminReports();
+      setReports(data);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReports();
+  }, []);
+
+  return (
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Administrative SLA & Analytics Reports</h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Audit civic resolution metrics, department turnaround efficiency, and overall SLA compliance.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={fetchReports}
+          className="p-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+        </button>
+      </div>
+
+      {reports && (
+        <>
+          {/* Key Compliance Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* SLA Compliance Rate */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+                SLA Compliance Rate
+              </span>
+              <div className="text-3xl font-extrabold text-indigo-700 tracking-tight">
+                {reports.slaComplianceRate}%
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">
+                {reports.onTimeResolutions} on-time resolutions / {reports.totalResolved} total resolved
+              </p>
+            </div>
+
+            {/* Total Registered */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+                Total Grievances
+              </span>
+              <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                {reports.totalGrievances}
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">Logged across all wards</p>
+            </div>
+
+            {/* Resolved */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+                Resolved Complaints
+              </span>
+              <div className="text-3xl font-extrabold text-emerald-600 tracking-tight">
+                {reports.totalResolved}
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">Field verified completions</p>
+            </div>
+
+            {/* Overdue Active */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+                Active SLA Overdue
+              </span>
+              <div className="text-3xl font-extrabold text-rose-600 tracking-tight">
+                {reports.overdueActive}
+              </div>
+              <p className="text-[11px] text-slate-400 mt-1">Immediate intervention required</p>
+            </div>
+          </div>
+
+          {/* Department Performance Breakdown */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+              <Building2 className="w-5 h-5 text-indigo-600" />
+              Civic Department Resolution Performance
+            </h3>
+
+            {reports.departmentReport.length === 0 ? (
+              <p className="text-xs text-slate-400 italic">No departmental grievance data recorded yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs text-slate-600">
+                  <thead className="bg-slate-50 text-slate-700 uppercase font-semibold border-b border-slate-200">
+                    <tr>
+                      <th className="py-3 px-4">Department</th>
+                      <th className="py-3 px-4">Code</th>
+                      <th className="py-3 px-4 text-center">Total Cases</th>
+                      <th className="py-3 px-4 text-center">Resolved</th>
+                      <th className="py-3 px-4 text-center">Overdue</th>
+                      <th className="py-3 px-4 text-right">Resolution Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {reports.departmentReport.map((dept) => {
+                      const rate = dept.total > 0 ? Math.round((dept.resolved / dept.total) * 100) : 0;
+                      return (
+                        <tr key={dept.departmentId} className="hover:bg-slate-50/60">
+                          <td className="py-3 px-4 font-semibold text-slate-900">{dept.departmentName}</td>
+                          <td className="py-3 px-4 font-mono font-medium text-slate-500">{dept.departmentCode}</td>
+                          <td className="py-3 px-4 text-center font-semibold text-slate-800">{dept.total}</td>
+                          <td className="py-3 px-4 text-center font-semibold text-emerald-600">{dept.resolved}</td>
+                          <td className="py-3 px-4 text-center font-semibold text-rose-600">{dept.overdue}</td>
+                          <td className="py-3 px-4 text-right">
+                            <span className="font-bold text-slate-800">{rate}%</span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Category Breakdown */}
+          <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+            <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+              <Layers className="w-5 h-5 text-indigo-600" />
+              Category Breakdown
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {reports.categoryReport.map((cat) => (
+                <div key={cat.categoryId} className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+                  <div className="flex justify-between items-center">
+                    <h4 className="font-semibold text-slate-900 text-xs">{cat.categoryName}</h4>
+                    <span className="font-bold text-indigo-700 text-xs">{cat.total} total</span>
+                  </div>
+                  <div className="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+                    <div
+                      className="bg-emerald-500 h-1.5 rounded-full transition-all"
+                      style={{
+                        width: cat.total > 0 ? `${Math.round((cat.resolved / cat.total) * 100)}%` : '0%'
+                      }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-slate-500">
+                    <span>Resolved: {cat.resolved}</span>
+                    <span>Pending: {cat.total - cat.resolved}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};
