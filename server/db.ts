@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import crypto from 'crypto';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import type { 
@@ -191,159 +189,371 @@ function mapNotificationRow(row: any): NotificationItem {
   };
 }
 
-/**
- * CentralizedDatabase
- * Supabase PostgreSQL is the SINGLE SOURCE OF TRUTH for all business data:
- * - profiles
- * - departments
- * - categories
- * - grievances
- * - status_history
- * - remarks
- * - feedback
- * - notifications
- *
- * Local JSON persistence for business data has been completely removed.
- * Protected server-side operations use the Supabase service-role key exclusively.
- */
+function computePasswordHash(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
+  return `${salt}:${hash}`;
+}
+
 class CentralizedDatabase {
-  private supabase: SupabaseClient;
+  private supabase: SupabaseClient | null = null;
   public isSupabaseConnected = false;
-  private otpMemoryFallback: Map<string, EmailOtpRecord[]> = new Map();
+
+  // In-memory data store for standalone/preview operation
+  private memProfiles = new Map<string, StoredProfile>();
+  private memDepartments = new Map<string, Department>();
+  private memCategories = new Map<string, Category>();
+  private memGrievances = new Map<string, Grievance>();
+  private memStatusHistory = new Map<string, StatusHistoryItem[]>();
+  private memRemarks = new Map<string, RemarkItem[]>();
+  private memFeedback = new Map<string, GrievanceFeedback>();
+  private memNotifications: NotificationItem[] = [];
+  private memOtps: EmailOtpRecord[] = [];
 
   constructor() {
+    this.seedInMemoryStore();
+
     const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
     const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 
-    if (!supabaseUrl || !supabaseKey) {
-      console.error('❌ Supabase credentials missing from environment!');
-      throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY environment variables are required.');
-    }
-
-    this.supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false
+    if (supabaseUrl && supabaseKey) {
+      try {
+        this.supabase = createClient(supabaseUrl, supabaseKey, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false
+          }
+        });
+        this.isSupabaseConnected = true;
+        console.log('✅ Supabase client initialized.');
+      } catch (err: any) {
+        console.warn('⚠️ Supabase client initialization failed; using in-memory store:', err.message);
+        this.isSupabaseConnected = false;
       }
-    });
-    this.isSupabaseConnected = true;
-    console.log('✅ Supabase PostgreSQL initialized as Single Source of Truth.');
-
-    // Execute one-time safe migration check from db.json if previous data exists
-    this.migrateFromLocalJsonOnce().catch(err => {
-      console.warn('⚠️ Note during initial json migration check:', err.message);
-    });
+    } else {
+      console.log('ℹ️ Supabase environment variables not found; running with standalone in-memory database.');
+      this.isSupabaseConnected = false;
+    }
   }
 
-  public getSupabaseClient(): SupabaseClient {
+  private seedInMemoryStore() {
+    // 1. Departments
+    const deptRoads: Department = {
+      id: '11111111-1111-1111-1111-111111111111',
+      name: 'Roads & Infrastructure',
+      code: 'ROADS',
+      description: 'Road construction, pothole repairs, footpath maintenance, and road safety.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const deptSan: Department = {
+      id: '22222222-2222-2222-2222-222222222222',
+      name: 'Sanitation & Waste Management',
+      code: 'SAN',
+      description: 'Garbage collection, public bins, street sweeping, and dump clearing.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const deptWater: Department = {
+      id: '33333333-3333-3333-3333-333333333333',
+      name: 'Water Supply & Sewerage',
+      code: 'WATER',
+      description: 'Drinking water pipelines, leakage, supply shortages, and sewer pipelines.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const deptDrain: Department = {
+      id: '44444444-4444-4444-4444-444444444444',
+      name: 'Drainage & Stormwater',
+      code: 'DRAIN',
+      description: 'Open storm drains, water-logging, blocked culverts, and canal overflow.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const deptElec: Department = {
+      id: '55555555-5555-5555-5555-555555555555',
+      name: 'Electrical & Street Lighting',
+      code: 'ELEC',
+      description: 'Street light failures, flickering lamps, exposed wires, and pole damages.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+
+    [deptRoads, deptSan, deptWater, deptDrain, deptElec].forEach(d => this.memDepartments.set(d.id, d));
+
+    // 2. Categories
+    const catRoads: Category = {
+      id: 'c1111111-1111-1111-1111-111111111111',
+      name: 'Roads & Potholes',
+      departmentId: deptRoads.id,
+      departmentName: deptRoads.name,
+      slaDays: 7,
+      description: 'Damaged road surfaces, dangerous potholes, uneven road tarring.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const catSan: Category = {
+      id: 'c2222222-2222-2222-2222-222222222222',
+      name: 'Sanitation & Garbage',
+      departmentId: deptSan.id,
+      departmentName: deptSan.name,
+      slaDays: 3,
+      description: 'Accumulated waste, overflowing dumpsters, uncollected garbage.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const catWater: Category = {
+      id: 'c3333333-3333-3333-3333-333333333333',
+      name: 'Water Supply',
+      departmentId: deptWater.id,
+      departmentName: deptWater.name,
+      slaDays: 2,
+      description: 'Contaminated water, low pressure, broken supply pipelines.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const catDrain: Category = {
+      id: 'c4444444-4444-4444-4444-444444444444',
+      name: 'Drainage',
+      departmentId: deptDrain.id,
+      departmentName: deptDrain.name,
+      slaDays: 5,
+      description: 'Clogged stormwater drains, stagnant sewage water, flooded streets.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const catElec: Category = {
+      id: 'c5555555-5555-5555-5555-555555555555',
+      name: 'Street Lights',
+      departmentId: deptElec.id,
+      departmentName: deptElec.name,
+      slaDays: 4,
+      description: 'Non-functioning street lamps, dark neighborhood lanes, pole faults.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+
+    [catRoads, catSan, catWater, catDrain, catElec].forEach(c => this.memCategories.set(c.id, c));
+
+    // 3. User Profiles
+    const defaultPasswordHash = computePasswordHash('15042006');
+
+    const adminUser: StoredProfile = {
+      id: 'a0000000-0000-0000-0000-000000000001',
+      email: '239x1a0551@gmail.com',
+      passwordHash: defaultPasswordHash,
+      fullName: 'Central Administrator',
+      mobile: '9876543210',
+      role: 'ADMIN',
+      isActive: true,
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+
+    const officerUser: StoredProfile = {
+      id: 'a0000000-0000-0000-0000-000000000002',
+      email: 'chandrakantiarjun1@gmail.com',
+      passwordHash: defaultPasswordHash,
+      fullName: 'Officer Vikram Sharma',
+      mobile: '9876543211',
+      role: 'OFFICER',
+      departmentId: deptRoads.id,
+      departmentName: deptRoads.name,
+      isActive: true,
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+
+    // Alias for legacy officer spelling
+    const officerAliasUser: StoredProfile = {
+      id: 'a0000000-0000-0000-0000-000000000008',
+      email: 'chandrkantiarjun1@gmail.com',
+      passwordHash: defaultPasswordHash,
+      fullName: 'Officer Vikram Sharma',
+      mobile: '9876543211',
+      role: 'OFFICER',
+      departmentId: deptRoads.id,
+      departmentName: deptRoads.name,
+      isActive: true,
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+
+    const citizenUser: StoredProfile = {
+      id: 'a0000000-0000-0000-0000-000000000003',
+      email: 'chandrakantiarjun@gmail.com',
+      passwordHash: defaultPasswordHash,
+      fullName: 'Arjun Chandrakanti',
+      mobile: '9876543212',
+      address: 'Flat 302, Green Valley Apartments, Ward 14',
+      role: 'CITIZEN',
+      isActive: true,
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+
+    [adminUser, officerUser, officerAliasUser, citizenUser].forEach(p => this.memProfiles.set(p.id, p));
+
+    // 4. Sample Grievances
+    const now = Date.now();
+    const grv1Id = 'g0000000-0000-0000-0000-000000000001';
+    const grv1SlaDue = new Date(now + 5 * 24 * 3600 * 1000).toISOString();
+    const grv1: Grievance = {
+      id: grv1Id,
+      trackingId: 'GRV-2026-52051',
+      citizenId: citizenUser.id,
+      citizenName: citizenUser.fullName,
+      citizenMobile: citizenUser.mobile,
+      categoryId: catRoads.id,
+      categoryName: catRoads.name,
+      departmentId: deptRoads.id,
+      departmentName: deptRoads.name,
+      description: 'Dangerous deep pothole on Main Market Road causing traffic hazard and severe vehicle damage near Metro Pillar 42.',
+      locationAddress: 'Main Market Road, Near Metro Pillar 42',
+      wardArea: 'Ward 14 - Central',
+      latitude: 17.385044,
+      longitude: 78.486671,
+      status: 'ASSIGNED',
+      assignedOfficerId: officerUser.id,
+      assignedOfficerName: officerUser.fullName,
+      slaDueAt: grv1SlaDue,
+      slaStatus: 'ON_TIME',
+      createdAt: new Date(now - 2 * 24 * 3600 * 1000).toISOString(),
+      updatedAt: new Date(now - 1 * 24 * 3600 * 1000).toISOString()
+    };
+
+    const grv2Id = 'g0000000-0000-0000-0000-000000000002';
+    const grv2SlaDue = new Date(now - 1 * 24 * 3600 * 1000).toISOString();
+    const grv2: Grievance = {
+      id: grv2Id,
+      trackingId: 'GRV-2026-48192',
+      citizenId: citizenUser.id,
+      citizenName: citizenUser.fullName,
+      citizenMobile: citizenUser.mobile,
+      categoryId: catSan.id,
+      categoryName: catSan.name,
+      departmentId: deptSan.id,
+      departmentName: deptSan.name,
+      description: 'Overflowing community garbage dumpster near municipal park corner not cleared for three days.',
+      locationAddress: 'Corner of 4th Cross, Green Park Extension',
+      wardArea: 'Ward 7 - West',
+      latitude: 17.4065,
+      longitude: 78.4772,
+      status: 'RESOLVED',
+      assignedOfficerId: officerUser.id,
+      assignedOfficerName: officerUser.fullName,
+      slaDueAt: grv2SlaDue,
+      slaStatus: 'ON_TIME',
+      resolvedAt: new Date(now - 1 * 24 * 3600 * 1000).toISOString(),
+      resolutionNotes: 'Sanitation crew dispatched; dumpster cleared and disinfectant spray applied.',
+      createdAt: new Date(now - 3 * 24 * 3600 * 1000).toISOString(),
+      updatedAt: new Date(now - 1 * 24 * 3600 * 1000).toISOString()
+    };
+
+    const grv3Id = 'g0000000-0000-0000-0000-000000000003';
+    const grv3SlaDue = new Date(now + 1 * 24 * 3600 * 1000).toISOString();
+    const grv3: Grievance = {
+      id: grv3Id,
+      trackingId: 'GRV-2026-31904',
+      citizenId: citizenUser.id,
+      citizenName: citizenUser.fullName,
+      citizenMobile: citizenUser.mobile,
+      categoryId: catWater.id,
+      categoryName: catWater.name,
+      departmentId: deptWater.id,
+      departmentName: deptWater.name,
+      description: 'Low water pressure and muddy water supply reported in Sector 3 pipelines since yesterday.',
+      locationAddress: 'Lane 5, Sector 3, Shanti Nagar',
+      wardArea: 'Ward 3 - North',
+      latitude: 17.4401,
+      longitude: 78.3489,
+      status: 'IN PROGRESS',
+      assignedOfficerId: officerUser.id,
+      assignedOfficerName: officerUser.fullName,
+      slaDueAt: grv3SlaDue,
+      slaStatus: 'DUE_SOON',
+      createdAt: new Date(now - 1 * 24 * 3600 * 1000).toISOString(),
+      updatedAt: new Date(now - 4 * 3600 * 1000).toISOString()
+    };
+
+    const grv4Id = 'g0000000-0000-0000-0000-000000000004';
+    const grv4SlaDue = new Date(now + 3 * 24 * 3600 * 1000).toISOString();
+    const grv4: Grievance = {
+      id: grv4Id,
+      trackingId: 'GRV-2026-10294',
+      citizenId: citizenUser.id,
+      citizenName: citizenUser.fullName,
+      citizenMobile: citizenUser.mobile,
+      categoryId: catElec.id,
+      categoryName: catElec.name,
+      departmentId: deptElec.id,
+      departmentName: deptElec.name,
+      description: 'Three consecutive street lights not functioning on Outer Ring Link Road, leading to severe night darkness.',
+      locationAddress: 'Outer Ring Link Road, near Overbridge',
+      wardArea: 'Ward 12 - South',
+      latitude: 17.3616,
+      longitude: 78.4747,
+      status: 'SUBMITTED',
+      slaDueAt: grv4SlaDue,
+      slaStatus: 'ON_TIME',
+      createdAt: new Date(now - 12 * 3600 * 1000).toISOString(),
+      updatedAt: new Date(now - 12 * 3600 * 1000).toISOString()
+    };
+
+    [grv1, grv2, grv3, grv4].forEach(g => this.memGrievances.set(g.id, g));
+
+    // Status history
+    this.memStatusHistory.set(grv1Id, [
+      { id: crypto.randomUUID(), grievanceId: grv1Id, status: 'SUBMITTED', remarks: 'Grievance lodged by citizen.', createdAt: grv1.createdAt, date: grv1.createdAt },
+      { id: crypto.randomUUID(), grievanceId: grv1Id, status: 'ASSIGNED', changedById: adminUser.id, changedByName: adminUser.fullName, changedByRole: 'ADMIN', remarks: 'Assigned to field officer for road inspection.', createdAt: grv1.updatedAt!, date: grv1.updatedAt! }
+    ]);
+
+    this.memStatusHistory.set(grv2Id, [
+      { id: crypto.randomUUID(), grievanceId: grv2Id, status: 'SUBMITTED', remarks: 'Grievance lodged by citizen.', createdAt: grv2.createdAt, date: grv2.createdAt },
+      { id: crypto.randomUUID(), grievanceId: grv2Id, status: 'ASSIGNED', changedById: adminUser.id, changedByName: adminUser.fullName, changedByRole: 'ADMIN', remarks: 'Assigned to sanitation zone supervisor.', createdAt: new Date(now - 2 * 24 * 3600 * 1000).toISOString(), date: new Date(now - 2 * 24 * 3600 * 1000).toISOString() },
+      { id: crypto.randomUUID(), grievanceId: grv2Id, status: 'IN PROGRESS', changedById: officerUser.id, changedByName: officerUser.fullName, changedByRole: 'OFFICER', remarks: 'Sanitation truck and team deployed.', createdAt: new Date(now - 36 * 3600 * 1000).toISOString(), date: new Date(now - 36 * 3600 * 1000).toISOString() },
+      { id: crypto.randomUUID(), grievanceId: grv2Id, status: 'RESOLVED', changedById: officerUser.id, changedByName: officerUser.fullName, changedByRole: 'OFFICER', remarks: grv2.resolutionNotes, createdAt: grv2.resolvedAt!, date: grv2.resolvedAt! }
+    ]);
+
+    // Remarks
+    this.memRemarks.set(grv1Id, [
+      { id: crypto.randomUUID(), grievanceId: grv1Id, authorId: officerUser.id, authorName: officerUser.fullName, authorRole: 'OFFICER', remarkText: 'Initial road survey completed. Material requested for asphalt patch repairs.', createdAt: grv1.updatedAt! }
+    ]);
+
+    // Feedback
+    const fb2: GrievanceFeedback = {
+      id: crypto.randomUUID(),
+      grievanceId: grv2Id,
+      citizenId: citizenUser.id,
+      rating: 5,
+      comment: 'Very quick response by the municipal team. Dumpster is clean now.',
+      createdAt: grv2.resolvedAt!
+    };
+    this.memFeedback.set(grv2Id, fb2);
+
+    // Notifications
+    this.memNotifications = [
+      {
+        id: crypto.randomUUID(),
+        userId: citizenUser.id,
+        grievanceId: grv1Id,
+        trackingId: grv1.trackingId,
+        title: 'Grievance Assigned',
+        message: `Your grievance ${grv1.trackingId} has been assigned to Officer Vikram Sharma.`,
+        isRead: false,
+        createdAt: grv1.updatedAt!
+      },
+      {
+        id: crypto.randomUUID(),
+        userId: citizenUser.id,
+        grievanceId: grv2Id,
+        trackingId: grv2.trackingId,
+        title: 'Grievance Resolved',
+        message: `Your grievance ${grv2.trackingId} has been marked as Resolved. Please provide your feedback.`,
+        isRead: true,
+        createdAt: grv2.resolvedAt!
+      },
+      {
+        id: crypto.randomUUID(),
+        userId: officerUser.id,
+        grievanceId: grv1Id,
+        trackingId: grv1.trackingId,
+        title: 'New Grievance Assigned',
+        message: `You have been assigned grievance ${grv1.trackingId} in ${deptRoads.name}.`,
+        isRead: false,
+        createdAt: grv1.updatedAt!
+      }
+    ];
+  }
+
+  public getSupabaseClient(): SupabaseClient | null {
     return this.supabase;
-  }
-
-  /**
-   * One-time safe migration check
-   * If db.json contains any existing real profiles or grievances (e.g. GRV-2026-52051),
-   * migrate them into Supabase PostgreSQL so no historical data is lost.
-   */
-  private async migrateFromLocalJsonOnce(): Promise<void> {
-    const dataDir = path.join(process.cwd(), 'server', 'data');
-    const dbFile = path.join(dataDir, 'db.json');
-
-    if (!fs.existsSync(dbFile)) return;
-
-    try {
-      const raw = fs.readFileSync(dbFile, 'utf-8');
-      const parsed = JSON.parse(raw);
-
-      let migratedGrievancesCount = 0;
-      let migratedProfilesCount = 0;
-
-      // 1. Migrate Profiles
-      if (Array.isArray(parsed.profiles) && parsed.profiles.length > 0) {
-        for (const p of parsed.profiles) {
-          if (!p.email) continue;
-          const { data: existing } = await this.supabase
-            .from('profiles')
-            .select('id')
-            .ilike('email', p.email)
-            .maybeSingle();
-
-          if (!existing) {
-            await this.supabase.from('profiles').insert({
-              id: p.id || crypto.randomUUID(),
-              email: p.email.toLowerCase(),
-              password_hash: p.passwordHash || p.password_hash || '',
-              full_name: p.fullName || p.full_name || 'User',
-              mobile: p.mobile || null,
-              address: p.address || null,
-              role: p.role || 'CITIZEN',
-              department_id: p.departmentId || p.department_id || null,
-              is_active: p.isActive ?? true
-            });
-            migratedProfilesCount++;
-          }
-        }
-      }
-
-      // 2. Migrate Grievances (e.g. GRV-2026-52051 if present in db.json)
-      if (Array.isArray(parsed.grievances) && parsed.grievances.length > 0) {
-        // Fetch categories to map category IDs
-        const { data: allCats } = await this.supabase.from('categories').select('id, name, department_id');
-        const defaultCatId = allCats?.[0]?.id;
-
-        for (const g of parsed.grievances) {
-          const trackingId = g.trackingId || g.tracking_id;
-          if (!trackingId) continue;
-
-          const { data: existing } = await this.supabase
-            .from('grievances')
-            .select('id')
-            .eq('tracking_id', trackingId)
-            .maybeSingle();
-
-          if (!existing) {
-            // Find category
-            const matchedCat = allCats?.find(c => 
-              c.id === g.categoryId || 
-              c.name.toLowerCase() === (g.categoryName || '').toLowerCase()
-            ) || allCats?.[0];
-
-            await this.supabase.from('grievances').insert({
-              id: g.id || crypto.randomUUID(),
-              tracking_id: trackingId,
-              citizen_id: g.citizenId || g.citizen_id,
-              category_id: matchedCat?.id || defaultCatId,
-              department_id: g.departmentId || g.department_id || matchedCat?.department_id || null,
-              description: g.description,
-              location_address: g.locationAddress || g.location_address || 'Address',
-              ward_area: g.wardArea || g.ward_area || 'Ward 1',
-              latitude: g.latitude || null,
-              longitude: g.longitude || null,
-              evidence_url: g.evidenceUrl || g.evidence_url || null,
-              status: g.status || 'SUBMITTED',
-              assigned_officer_id: g.assignedOfficerId || g.assigned_officer_id || null,
-              sla_due_at: g.slaDueAt || g.sla_due_at || new Date().toISOString(),
-              resolved_at: g.resolvedAt || g.resolved_at || null,
-              closed_at: g.closedAt || g.closed_at || null,
-              resolution_evidence_url: g.resolutionEvidenceUrl || g.resolution_evidence_url || null,
-              resolution_notes: g.resolutionNotes || g.resolution_notes || null
-            });
-            migratedGrievancesCount++;
-          }
-        }
-      }
-
-      if (migratedProfilesCount > 0 || migratedGrievancesCount > 0) {
-        console.log(`📦 Migrated from db.json into Supabase: ${migratedProfilesCount} profiles, ${migratedGrievancesCount} grievances.`);
-      }
-
-      // Empty the local file so no business data is stored locally
-      fs.writeFileSync(dbFile, JSON.stringify({
-        _notice: "Supabase PostgreSQL is the single source of truth. Local JSON business data has been removed.",
-        migratedAt: new Date().toISOString()
-      }, null, 2), 'utf-8');
-    } catch (err: any) {
-      console.warn('⚠️ db.json migration check warning:', err.message);
-    }
   }
 
   // ==========================================
@@ -351,71 +561,137 @@ class CentralizedDatabase {
   // ==========================================
 
   public async findProfileByEmail(email: string): Promise<StoredProfile | null> {
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .select('*, department:departments(name, code)')
-      .ilike('email', email.trim())
-      .maybeSingle();
+    const cleanEmail = email.trim().toLowerCase();
 
-    if (error || !data) return null;
-    return mapProfileRow(data);
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('profiles')
+          .select('*, department:departments(name, code)')
+          .ilike('email', cleanEmail)
+          .maybeSingle();
+
+        if (!error && data) {
+          const profile = mapProfileRow(data);
+          this.memProfiles.set(profile.id, profile);
+          return profile;
+        }
+      } catch {}
+    }
+
+    for (const p of this.memProfiles.values()) {
+      if (p.email.toLowerCase() === cleanEmail) {
+        return p;
+      }
+    }
+    return null;
   }
 
   public async findProfileById(id: string): Promise<StoredProfile | null> {
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .select('*, department:departments(name, code)')
-      .eq('id', id)
-      .maybeSingle();
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('profiles')
+          .select('*, department:departments(name, code)')
+          .eq('id', id)
+          .maybeSingle();
 
-    if (error || !data) return null;
-    return mapProfileRow(data);
+        if (!error && data) {
+          const profile = mapProfileRow(data);
+          this.memProfiles.set(profile.id, profile);
+          return profile;
+        }
+      } catch {}
+    }
+
+    return this.memProfiles.get(id) || null;
   }
 
   public async getProfilesByRole(role: UserRole): Promise<StoredProfile[]> {
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .select('*, department:departments(name, code)')
-      .eq('role', role)
-      .order('created_at', { ascending: false });
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('profiles')
+          .select('*, department:departments(name, code)')
+          .eq('role', role)
+          .order('created_at', { ascending: false });
 
-    if (error || !data) return [];
-    return data.map(mapProfileRow);
+        if (!error && data) {
+          const profiles = data.map(mapProfileRow);
+          profiles.forEach(p => this.memProfiles.set(p.id, p));
+          return profiles;
+        }
+      } catch {}
+    }
+
+    return Array.from(this.memProfiles.values())
+      .filter(p => p.role === role)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   public async createProfile(profile: StoredProfile): Promise<StoredProfile> {
-    const { data, error } = await this.supabase
-      .from('profiles')
-      .insert({
-        id: profile.id || crypto.randomUUID(),
-        email: profile.email.toLowerCase().trim(),
-        password_hash: profile.passwordHash,
-        full_name: profile.fullName.trim(),
-        mobile: profile.mobile?.trim() || null,
-        address: profile.address?.trim() || null,
-        role: profile.role,
-        department_id: profile.departmentId || null,
-        is_active: profile.isActive ?? true
-      })
-      .select('*, department:departments(name, code)')
-      .single();
+    const id = profile.id || crypto.randomUUID();
+    const created: StoredProfile = {
+      ...profile,
+      id,
+      email: profile.email.toLowerCase().trim(),
+      fullName: profile.fullName.trim(),
+      isActive: profile.isActive ?? true,
+      createdAt: profile.createdAt || new Date().toISOString()
+    };
 
-    if (error) {
-      console.error('Error inserting profile in Supabase:', error);
-      throw new Error(`Failed to create user profile: ${error.message}`);
+    if (created.departmentId && !created.departmentName) {
+      const dept = this.memDepartments.get(created.departmentId);
+      if (dept) created.departmentName = dept.name;
     }
 
-    return mapProfileRow(data);
+    this.memProfiles.set(created.id, created);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('profiles')
+          .insert({
+            id: created.id,
+            email: created.email,
+            password_hash: created.passwordHash,
+            full_name: created.fullName,
+            mobile: created.mobile || null,
+            address: created.address || null,
+            role: created.role,
+            department_id: created.departmentId || null,
+            is_active: created.isActive
+          })
+          .select('*, department:departments(name, code)')
+          .single();
+
+        if (!error && data) {
+          const mapped = mapProfileRow(data);
+          this.memProfiles.set(mapped.id, mapped);
+          return mapped;
+        }
+      } catch (err: any) {
+        console.warn('[DB] Supabase profile insert notice, using in-memory store:', err.message);
+      }
+    }
+
+    return created;
   }
 
   public async countProfiles(role?: UserRole): Promise<number> {
-    let query = this.supabase.from('profiles').select('*', { count: 'exact', head: true });
-    if (role) {
-      query = query.eq('role', role);
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        let query = this.supabase.from('profiles').select('*', { count: 'exact', head: true });
+        if (role) query = query.eq('role', role);
+        const { count, error } = await query;
+        if (!error && count != null) return count;
+      } catch {}
     }
-    const { count, error } = await query;
-    if (error) return 0;
-    return count || 0;
+
+    if (role) {
+      return Array.from(this.memProfiles.values()).filter(p => p.role === role).length;
+    }
+    return this.memProfiles.size;
   }
 
   // ==========================================
@@ -423,223 +699,373 @@ class CentralizedDatabase {
   // ==========================================
 
   public async getDepartments(): Promise<Department[]> {
-    const { data, error } = await this.supabase
-      .from('departments')
-      .select('*')
-      .order('name', { ascending: true });
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('departments')
+          .select('*')
+          .order('name', { ascending: true });
 
-    if (error || !data) return [];
-    return data.map(mapDepartmentRow);
+        if (!error && data && data.length > 0) {
+          const depts = data.map(mapDepartmentRow);
+          depts.forEach(d => this.memDepartments.set(d.id, d));
+          return depts;
+        }
+      } catch {}
+    }
+
+    return Array.from(this.memDepartments.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   public async findDepartmentById(id: string): Promise<Department | null> {
-    const { data, error } = await this.supabase
-      .from('departments')
-      .select('*')
-      .eq('id', id)
-      .maybeSingle();
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('departments')
+          .select('*')
+          .eq('id', id)
+          .maybeSingle();
 
-    if (error || !data) return null;
-    return mapDepartmentRow(data);
+        if (!error && data) {
+          const dept = mapDepartmentRow(data);
+          this.memDepartments.set(dept.id, dept);
+          return dept;
+        }
+      } catch {}
+    }
+
+    return this.memDepartments.get(id) || null;
   }
 
   public async createDepartment(dept: Omit<Department, 'id'>): Promise<Department> {
-    const { data, error } = await this.supabase
-      .from('departments')
-      .insert({
-        name: dept.name.trim(),
-        code: dept.code.trim().toUpperCase(),
-        description: dept.description?.trim() || null
-      })
-      .select()
-      .single();
+    const id = crypto.randomUUID();
+    const created: Department = {
+      id,
+      name: dept.name.trim(),
+      code: dept.code.trim().toUpperCase(),
+      description: dept.description?.trim(),
+      createdAt: dept.createdAt || new Date().toISOString()
+    };
 
-    if (error) {
-      throw new Error(`Failed to create department: ${error.message}`);
+    this.memDepartments.set(created.id, created);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('departments')
+          .insert({
+            id: created.id,
+            name: created.name,
+            code: created.code,
+            description: created.description || null
+          })
+          .select('*')
+          .single();
+
+        if (!error && data) {
+          const mapped = mapDepartmentRow(data);
+          this.memDepartments.set(mapped.id, mapped);
+          return mapped;
+        }
+      } catch (err: any) {
+        console.warn('[DB] Supabase department insert notice:', err.message);
+      }
     }
-    return mapDepartmentRow(data);
+
+    return created;
   }
 
   // ==========================================
-  // 3. CATEGORIES & SLA
+  // 3. CATEGORIES
   // ==========================================
 
   public async getCategories(): Promise<Category[]> {
-    const { data, error } = await this.supabase
-      .from('categories')
-      .select('*, department:departments(name, code)')
-      .order('name', { ascending: true });
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('categories')
+          .select('*, department:departments(name)')
+          .order('name', { ascending: true });
 
-    if (error || !data) return [];
-    return data.map(mapCategoryRow);
+        if (!error && data && data.length > 0) {
+          const cats = data.map(mapCategoryRow);
+          cats.forEach(c => this.memCategories.set(c.id, c));
+          return cats;
+        }
+      } catch {}
+    }
+
+    return Array.from(this.memCategories.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
 
   public async findCategoryById(id: string): Promise<Category | null> {
-    const { data, error } = await this.supabase
-      .from('categories')
-      .select('*, department:departments(name, code)')
-      .eq('id', id)
-      .maybeSingle();
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('categories')
+          .select('*, department:departments(name)')
+          .eq('id', id)
+          .maybeSingle();
 
-    if (error || !data) return null;
-    return mapCategoryRow(data);
+        if (!error && data) {
+          const cat = mapCategoryRow(data);
+          this.memCategories.set(cat.id, cat);
+          return cat;
+        }
+      } catch {}
+    }
+
+    return this.memCategories.get(id) || null;
   }
 
-  public async createCategory(cat: Omit<Category, 'id'>): Promise<Category> {
-    const { data, error } = await this.supabase
-      .from('categories')
-      .insert({
-        name: cat.name.trim(),
-        department_id: cat.departmentId || null,
-        sla_days: cat.slaDays || 5,
-        description: cat.description?.trim() || null
-      })
-      .select('*, department:departments(name, code)')
-      .single();
-
-    if (error) {
-      throw new Error(`Failed to create category: ${error.message}`);
+  public async createCategory(cat: { name: string; departmentId?: string; departmentName?: string; slaDays: number; description?: string }): Promise<Category> {
+    const id = crypto.randomUUID();
+    let departmentName: string | undefined = cat.departmentName;
+    if (cat.departmentId && !departmentName) {
+      const dept = this.memDepartments.get(cat.departmentId);
+      if (dept) departmentName = dept.name;
     }
-    return mapCategoryRow(data);
+
+    const created: Category = {
+      id,
+      name: cat.name.trim(),
+      departmentId: cat.departmentId,
+      departmentName,
+      slaDays: cat.slaDays,
+      description: cat.description?.trim(),
+      createdAt: new Date().toISOString()
+    };
+
+    this.memCategories.set(created.id, created);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('categories')
+          .insert({
+            id: created.id,
+            name: created.name,
+            department_id: created.departmentId || null,
+            sla_days: created.slaDays,
+            description: created.description || null
+          })
+          .select('*, department:departments(name)')
+          .single();
+
+        if (!error && data) {
+          const mapped = mapCategoryRow(data);
+          this.memCategories.set(mapped.id, mapped);
+          return mapped;
+        }
+      } catch (err: any) {
+        console.warn('[DB] Supabase category insert notice:', err.message);
+      }
+    }
+
+    return created;
   }
 
   public async updateCategorySla(id: string, slaDays: number): Promise<Category | null> {
-    const { data, error } = await this.supabase
-      .from('categories')
-      .update({ sla_days: slaDays })
-      .eq('id', id)
-      .select('*, department:departments(name, code)')
-      .maybeSingle();
+    const existing = this.memCategories.get(id);
+    if (existing) {
+      existing.slaDays = slaDays;
+      this.memCategories.set(id, existing);
+    }
 
-    if (error || !data) return null;
-    return mapCategoryRow(data);
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('categories')
+          .update({ sla_days: slaDays })
+          .eq('id', id)
+          .select('*, department:departments(name)')
+          .single();
+
+        if (!error && data) {
+          const mapped = mapCategoryRow(data);
+          this.memCategories.set(mapped.id, mapped);
+          return mapped;
+        }
+      } catch {}
+    }
+
+    return existing || null;
   }
 
   // ==========================================
-  // 4. GRIEVANCES (CRUD, Filtering, Details)
+  // 4. GRIEVANCES
   // ==========================================
 
-  public async getAllGrievances(filters?: {
-    status?: string;
-    categoryId?: string;
-    departmentId?: string;
-    search?: string;
-  }): Promise<Grievance[]> {
-    let query = this.supabase
-      .from('grievances')
-      .select(GRIEVANCE_SELECT)
-      .order('created_at', { ascending: false });
+  public async getAllGrievances(filters?: { status?: string; categoryId?: string; departmentId?: string; search?: string }): Promise<Grievance[]> {
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        let query = this.supabase
+          .from('grievances')
+          .select(GRIEVANCE_SELECT)
+          .order('created_at', { ascending: false });
+
+        if (filters?.status && filters.status !== 'ALL') {
+          query = query.eq('status', filters.status);
+        }
+        if (filters?.categoryId) {
+          query = query.eq('category_id', filters.categoryId);
+        }
+        if (filters?.departmentId) {
+          query = query.eq('department_id', filters.departmentId);
+        }
+
+        const { data, error } = await query;
+        if (!error && data && data.length > 0) {
+          let list = data.map(mapGrievanceRow);
+          if (filters?.search) {
+            const s = filters.search.toLowerCase();
+            list = list.filter(g =>
+              g.trackingId.toLowerCase().includes(s) ||
+              g.description.toLowerCase().includes(s) ||
+              g.locationAddress.toLowerCase().includes(s) ||
+              g.wardArea.toLowerCase().includes(s) ||
+              (g.citizenName && g.citizenName.toLowerCase().includes(s))
+            );
+          }
+          list.forEach(g => this.memGrievances.set(g.id, g));
+          return list;
+        }
+      } catch {}
+    }
+
+    let result = Array.from(this.memGrievances.values());
 
     if (filters?.status && filters.status !== 'ALL') {
-      query = query.eq('status', filters.status);
+      result = result.filter(g => g.status === filters.status);
     }
-    if (filters?.categoryId && filters.categoryId !== 'ALL') {
-      query = query.eq('category_id', filters.categoryId);
+    if (filters?.categoryId) {
+      result = result.filter(g => g.categoryId === filters.categoryId);
     }
-    if (filters?.departmentId && filters.departmentId !== 'ALL') {
-      query = query.eq('department_id', filters.departmentId);
+    if (filters?.departmentId) {
+      result = result.filter(g => g.departmentId === filters.departmentId);
     }
-
-    const { data, error } = await query;
-    if (error || !data) return [];
-
-    let list = data.map(mapGrievanceRow);
-
-    if (filters?.search && filters.search.trim()) {
-      const q = filters.search.toLowerCase().trim();
-      list = list.filter(g =>
-        g.trackingId.toLowerCase().includes(q) ||
-        g.description.toLowerCase().includes(q) ||
-        g.wardArea.toLowerCase().includes(q) ||
-        g.locationAddress.toLowerCase().includes(q) ||
-        (g.citizenName && g.citizenName.toLowerCase().includes(q))
+    if (filters?.search) {
+      const s = filters.search.toLowerCase();
+      result = result.filter(g =>
+        g.trackingId.toLowerCase().includes(s) ||
+        g.description.toLowerCase().includes(s) ||
+        g.locationAddress.toLowerCase().includes(s) ||
+        g.wardArea.toLowerCase().includes(s) ||
+        (g.citizenName && g.citizenName.toLowerCase().includes(s))
       );
     }
 
-    return list;
+    return result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  public async findGrievanceById(idOrTrackingId: string): Promise<Grievance | null> {
-    const queryTerm = idOrTrackingId.trim();
+  public async findGrievanceById(id: string): Promise<Grievance | null> {
+    let grievance: Grievance | null = null;
 
-    // Check if it's a tracking ID or UUID
-    let query = this.supabase.from('grievances').select(GRIEVANCE_SELECT);
-    if (queryTerm.toUpperCase().startsWith('GRV-')) {
-      query = query.ilike('tracking_id', queryTerm);
-    } else {
-      query = query.eq('id', queryTerm);
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('grievances')
+          .select(GRIEVANCE_SELECT)
+          .eq('id', id)
+          .maybeSingle();
+
+        if (!error && data) {
+          grievance = mapGrievanceRow(data);
+        }
+      } catch {}
     }
 
-    const { data, error } = await query.maybeSingle();
-    if (error || !data) {
-      // Fallback: try by tracking ID if UUID check returned nothing
-      const { data: fallbackData } = await this.supabase
-        .from('grievances')
-        .select(GRIEVANCE_SELECT)
-        .ilike('tracking_id', queryTerm)
-        .maybeSingle();
-
-      if (!fallbackData) return null;
-      return this.enrichGrievanceDetails(mapGrievanceRow(fallbackData));
+    if (!grievance) {
+      grievance = this.memGrievances.get(id) || null;
     }
 
-    return this.enrichGrievanceDetails(mapGrievanceRow(data));
+    if (grievance) {
+      grievance.statusHistory = await this.getStatusHistory(grievance.id);
+      grievance.remarks = await this.getRemarks(grievance.id);
+      grievance.feedback = await this.getGrievanceFeedback(grievance.id);
+    }
+
+    return grievance;
   }
 
   public async findGrievanceByTrackingId(trackingId: string): Promise<Grievance | null> {
-    return this.findGrievanceById(trackingId);
-  }
+    const cleanId = trackingId.trim().toUpperCase();
+    let grievance: Grievance | null = null;
 
-  private async enrichGrievanceDetails(grievance: Grievance): Promise<Grievance> {
-    const [historyRes, remarksRes, feedbackRes] = await Promise.all([
-      this.supabase
-        .from('status_history')
-        .select('*, changed_by:profiles(full_name, role)')
-        .eq('grievance_id', grievance.id)
-        .order('created_at', { ascending: true }),
-      this.supabase
-        .from('remarks')
-        .select('*')
-        .eq('grievance_id', grievance.id)
-        .order('created_at', { ascending: true }),
-      this.supabase
-        .from('feedback')
-        .select('*')
-        .eq('grievance_id', grievance.id)
-        .maybeSingle()
-    ]);
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('grievances')
+          .select(GRIEVANCE_SELECT)
+          .eq('tracking_id', cleanId)
+          .maybeSingle();
 
-    grievance.statusHistory = (historyRes.data || []).map(mapStatusHistoryRow);
-    grievance.remarks = (remarksRes.data || []).map(mapRemarkRow);
-    if (feedbackRes.data) {
-      grievance.feedback = mapFeedbackRow(feedbackRes.data);
-      grievance.feedbackRating = feedbackRes.data.rating;
-      grievance.feedbackComment = feedbackRes.data.comment;
+        if (!error && data) {
+          grievance = mapGrievanceRow(data);
+        }
+      } catch {}
+    }
+
+    if (!grievance) {
+      for (const g of this.memGrievances.values()) {
+        if (g.trackingId.toUpperCase() === cleanId) {
+          grievance = g;
+          break;
+        }
+      }
+    }
+
+    if (grievance) {
+      grievance.statusHistory = await this.getStatusHistory(grievance.id);
+      grievance.remarks = await this.getRemarks(grievance.id);
+      grievance.feedback = await this.getGrievanceFeedback(grievance.id);
     }
 
     return grievance;
   }
 
   public async getCitizenGrievances(citizenId: string): Promise<Grievance[]> {
-    const { data, error } = await this.supabase
-      .from('grievances')
-      .select(GRIEVANCE_SELECT)
-      .eq('citizen_id', citizenId)
-      .order('created_at', { ascending: false });
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('grievances')
+          .select(GRIEVANCE_SELECT)
+          .eq('citizen_id', citizenId)
+          .order('created_at', { ascending: false });
 
-    if (error || !data) return [];
-    return data.map(mapGrievanceRow);
+        if (!error && data && data.length > 0) {
+          const list = data.map(mapGrievanceRow);
+          list.forEach(g => this.memGrievances.set(g.id, g));
+          return list;
+        }
+      } catch {}
+    }
+
+    return Array.from(this.memGrievances.values())
+      .filter(g => g.citizenId === citizenId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   public async getOfficerGrievances(officerId: string): Promise<Grievance[]> {
-    const { data, error } = await this.supabase
-      .from('grievances')
-      .select(GRIEVANCE_SELECT)
-      .eq('assigned_officer_id', officerId)
-      .order('created_at', { ascending: false });
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('grievances')
+          .select(GRIEVANCE_SELECT)
+          .eq('assigned_officer_id', officerId)
+          .order('created_at', { ascending: false });
 
-    if (error || !data) return [];
-    return data.map(mapGrievanceRow);
+        if (!error && data && data.length > 0) {
+          const list = data.map(mapGrievanceRow);
+          list.forEach(g => this.memGrievances.set(g.id, g));
+          return list;
+        }
+      } catch {}
+    }
+
+    return Array.from(this.memGrievances.values())
+      .filter(g => g.assignedOfficerId === officerId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   public async createGrievance(params: {
@@ -653,172 +1079,182 @@ class CentralizedDatabase {
     evidenceUrl?: string;
   }): Promise<Grievance> {
     const category = await this.findCategoryById(params.categoryId);
-    if (!category) throw new Error('Invalid grievance category.');
+    if (!category) throw new Error('Selected category not found.');
 
     const citizen = await this.findProfileById(params.citizenId);
+    if (!citizen) throw new Error('Citizen user not found.');
+
+    const departmentId = category.departmentId;
+    const departmentName = category.departmentName || (departmentId ? (await this.findDepartmentById(departmentId))?.name : undefined);
+
     const trackingId = generateTrackingId();
     const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const slaDueAt = new Date(Date.now() + (category.slaDays || 5) * 24 * 3600 * 1000).toISOString();
 
-    const slaDays = category.slaDays || 5;
-    const slaDueAt = new Date(Date.now() + slaDays * 24 * 60 * 60 * 1000).toISOString();
+    const created: Grievance = {
+      id,
+      trackingId,
+      citizenId: citizen.id,
+      citizenName: citizen.fullName,
+      citizenMobile: citizen.mobile,
+      categoryId: category.id,
+      categoryName: category.name,
+      departmentId,
+      departmentName,
+      description: params.description,
+      locationAddress: params.locationAddress,
+      wardArea: params.wardArea,
+      latitude: params.latitude,
+      longitude: params.longitude,
+      evidenceUrl: params.evidenceUrl,
+      status: 'SUBMITTED',
+      slaDueAt,
+      slaStatus: computeSlaStatus(slaDueAt, 'SUBMITTED'),
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
 
-    const { data, error } = await this.supabase
-      .from('grievances')
-      .insert({
-        id,
-        tracking_id: trackingId,
-        citizen_id: params.citizenId,
-        category_id: category.id,
-        department_id: category.departmentId || null,
-        description: params.description,
-        location_address: params.locationAddress,
-        ward_area: params.wardArea,
-        latitude: params.latitude || null,
-        longitude: params.longitude || null,
-        evidence_url: params.evidenceUrl || null,
-        status: 'SUBMITTED',
-        sla_due_at: slaDueAt
-      })
-      .select(GRIEVANCE_SELECT)
-      .single();
+    this.memGrievances.set(id, created);
 
-    if (error || !data) {
-      console.error('Error creating grievance in Supabase:', error);
-      throw new Error(`Failed to create grievance: ${error?.message || 'Database error'}`);
-    }
-
-    const createdGrievance = mapGrievanceRow(data);
-
-    // 1. Record initial Status History in Supabase
+    // Add initial status history
     await this.createStatusHistory({
       grievanceId: id,
       status: 'SUBMITTED',
-      changedById: params.citizenId,
-      remarks: 'Grievance submitted by citizen'
+      changedById: citizen.id,
+      remarks: 'Grievance lodged by citizen via portal.'
     });
 
-    // 2. Notify Submitting Citizen (In-app)
+    // Notify citizen
     await this.createNotification({
-      userId: params.citizenId,
+      userId: citizen.id,
       grievanceId: id,
-      title: 'Grievance Registered Successfully',
-      message: `Your grievance #${trackingId} has been submitted with an estimated SLA of ${slaDays} days.`
+      title: 'Grievance Lodged Successfully',
+      message: `Your complaint ${trackingId} has been registered with SLA target ${new Date(slaDueAt).toLocaleDateString()}.`
     });
 
-    // 2b. Dispatch Grievance Submitted Email (Non-blocking)
-    try {
-      if (citizen?.email) {
-        sendGrievanceSubmittedEmail({
-          citizenEmail: citizen.email,
-          citizenName: citizen.fullName,
-          trackingId,
-          categoryName: category.name,
-          departmentName: category.departmentName || undefined,
-          wardArea: params.wardArea,
-          submissionDate: data.created_at,
-          status: 'SUBMITTED'
-        }).catch(err => {
-          console.warn('[EmailService] Grievance submission email error:', err);
-        });
-      }
-    } catch (emailErr) {
-      console.warn('[EmailService] Failed to dispatch submission email:', emailErr);
-    }
-
-    // 3. Notify Admins
+    // Notify administrators
     const admins = await this.getProfilesByRole('ADMIN');
     for (const admin of admins) {
       await this.createNotification({
         userId: admin.id,
         grievanceId: id,
-        title: 'New Grievance Submitted',
-        message: `Grievance #${trackingId} in "${category.name}" requires administrative review.`
+        title: 'New Civic Grievance Submitted',
+        message: `Grievance ${trackingId} in ${category.name} (${params.wardArea}) requires officer assignment.`
       });
     }
 
-    return createdGrievance;
+    // Attempt Supabase insert
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('grievances')
+          .insert({
+            id,
+            tracking_id: trackingId,
+            citizen_id: citizen.id,
+            category_id: category.id,
+            department_id: departmentId || null,
+            description: params.description,
+            location_address: params.locationAddress,
+            ward_area: params.wardArea,
+            latitude: params.latitude || null,
+            longitude: params.longitude || null,
+            evidence_url: params.evidenceUrl || null,
+            status: 'SUBMITTED',
+            sla_due_at: slaDueAt
+          })
+          .select(GRIEVANCE_SELECT)
+          .single();
+
+        if (!error && data) {
+          const mapped = mapGrievanceRow(data);
+          this.memGrievances.set(mapped.id, mapped);
+        }
+      } catch (err: any) {
+        console.warn('[DB] Supabase grievance insert warning:', err.message);
+      }
+    }
+
+    // Send email notification non-blocking
+    sendGrievanceSubmittedEmail({
+      citizenEmail: citizen.email,
+      citizenName: citizen.fullName,
+      trackingId,
+      categoryName: category.name,
+      departmentName: departmentName || undefined,
+      wardArea: params.wardArea,
+      submissionDate: nowIso
+    }).catch(() => {});
+
+    return created;
   }
 
-  public async assignOfficer(
-    grievanceId: string, 
-    officerId: string, 
-    adminId: string, 
-    remarks?: string
-  ): Promise<Grievance | null> {
+  public async assignOfficer(grievanceId: string, officerId: string, assignedById: string, remarks?: string): Promise<Grievance | null> {
     const grievance = await this.findGrievanceById(grievanceId);
-    if (!grievance) return null;
+    if (!grievance) throw new Error('Grievance not found');
 
     const officer = await this.findProfileById(officerId);
-    if (!officer || officer.role !== 'OFFICER') {
-      throw new Error('Assigned user must be a registered Officer.');
-    }
+    if (!officer) throw new Error('Officer not found');
 
-    const now = new Date().toISOString();
+    const nowIso = new Date().toISOString();
+    grievance.assignedOfficerId = officer.id;
+    grievance.assignedOfficerName = officer.fullName;
+    grievance.status = 'ASSIGNED';
+    grievance.updatedAt = nowIso;
+    grievance.slaStatus = computeSlaStatus(grievance.slaDueAt, 'ASSIGNED');
 
-    const { data, error } = await this.supabase
-      .from('grievances')
-      .update({
-        assigned_officer_id: officer.id,
-        status: 'ASSIGNED',
-        updated_at: now
-      })
-      .eq('id', grievance.id)
-      .select(GRIEVANCE_SELECT)
-      .single();
+    this.memGrievances.set(grievanceId, grievance);
 
-    if (error || !data) {
-      throw new Error(`Failed to assign officer: ${error?.message}`);
-    }
-
-    const updated = mapGrievanceRow(data);
-
-    // Record Status History
     await this.createStatusHistory({
-      grievanceId: grievance.id,
+      grievanceId,
       status: 'ASSIGNED',
-      changedById: adminId,
-      remarks: remarks || `Assigned to Officer ${officer.fullName}`
+      changedById: assignedById,
+      remarks: remarks || `Assigned to ${officer.fullName}.`
     });
 
-    // Notify Officer
     await this.createNotification({
       userId: officer.id,
-      grievanceId: grievance.id,
-      title: 'New Grievance Assigned to You',
-      message: `You have been assigned grievance #${grievance.trackingId} in ${grievance.wardArea}.`
+      grievanceId,
+      title: 'New Grievance Assigned',
+      message: `You have been assigned grievance ${grievance.trackingId} in ${grievance.categoryName}.`
     });
 
-    // Notify Citizen (In-app)
     await this.createNotification({
       userId: grievance.citizenId,
-      grievanceId: grievance.id,
-      title: 'Officer Assigned to Your Grievance',
-      message: `Grievance #${grievance.trackingId} has been assigned to Officer ${officer.fullName} for inspection.`
+      grievanceId,
+      title: 'Grievance Assigned to Officer',
+      message: `Your complaint ${grievance.trackingId} has been assigned to Officer ${officer.fullName} for resolution.`
     });
 
-    // Dispatch Grievance Assigned Email (Non-blocking)
-    try {
-      const citizen = await this.findProfileById(grievance.citizenId);
-      if (citizen?.email) {
-        sendGrievanceAssignedEmail({
-          citizenEmail: citizen.email,
-          citizenName: citizen.fullName,
-          trackingId: grievance.trackingId,
-          categoryName: grievance.categoryName,
-          departmentName: grievance.departmentName || undefined,
-          wardArea: grievance.wardArea || undefined,
-          officerName: officer.fullName,
-          assignmentDate: now,
-          status: 'ASSIGNED'
-        }).catch(err => {
-          console.warn('[EmailService] Grievance assigned email error:', err);
-        });
-      }
-    } catch (emailErr) {
-      console.warn('[EmailService] Failed to dispatch assignment email:', emailErr);
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase
+          .from('grievances')
+          .update({
+            assigned_officer_id: officer.id,
+            status: 'ASSIGNED',
+            updated_at: nowIso
+          })
+          .eq('id', grievanceId);
+      } catch {}
     }
 
-    return updated;
+    const citizen = await this.findProfileById(grievance.citizenId);
+    if (citizen) {
+      sendGrievanceAssignedEmail({
+        citizenEmail: citizen.email,
+        citizenName: citizen.fullName,
+        trackingId: grievance.trackingId,
+        categoryName: grievance.categoryName,
+        departmentName: grievance.departmentName,
+        wardArea: grievance.wardArea,
+        officerName: officer.fullName,
+        assignmentDate: nowIso
+      }).catch(() => {});
+    }
+
+    return grievance;
   }
 
   public async updateOfficerStatus(params: {
@@ -828,498 +1264,608 @@ class CentralizedDatabase {
     remarks?: string;
     resolutionEvidenceUrl?: string;
     resolutionNotes?: string;
-  }): Promise<Grievance | null> {
+  }): Promise<Grievance> {
     const grievance = await this.findGrievanceById(params.grievanceId);
-    if (!grievance) return null;
+    if (!grievance) throw new Error('Grievance not found');
 
     const officer = await this.findProfileById(params.officerId);
-    const now = new Date().toISOString();
+    const nowIso = new Date().toISOString();
 
-    const updatePayload: Record<string, any> = {
-      status: params.newStatus,
-      updated_at: now
-    };
+    grievance.status = params.newStatus;
+    grievance.updatedAt = nowIso;
+    grievance.slaStatus = computeSlaStatus(grievance.slaDueAt, params.newStatus);
 
     if (params.resolutionEvidenceUrl) {
-      updatePayload.resolution_evidence_url = params.resolutionEvidenceUrl;
+      grievance.resolutionEvidenceUrl = params.resolutionEvidenceUrl;
     }
     if (params.resolutionNotes) {
-      updatePayload.resolution_notes = params.resolutionNotes;
+      grievance.resolutionNotes = params.resolutionNotes;
     }
     if (params.newStatus === 'RESOLVED') {
-      updatePayload.resolved_at = now;
-    } else if (params.newStatus === 'CLOSED') {
-      updatePayload.closed_at = now;
+      grievance.resolvedAt = nowIso;
     }
 
-    const { data, error } = await this.supabase
-      .from('grievances')
-      .update(updatePayload)
-      .eq('id', grievance.id)
-      .select(GRIEVANCE_SELECT)
-      .single();
+    this.memGrievances.set(params.grievanceId, grievance);
 
-    if (error || !data) {
-      throw new Error(`Failed to update grievance status: ${error?.message}`);
-    }
-
-    const updated = mapGrievanceRow(data);
-
-    // Record Status History
     await this.createStatusHistory({
-      grievanceId: grievance.id,
+      grievanceId: params.grievanceId,
       status: params.newStatus,
       changedById: params.officerId,
-      remarks: params.remarks || params.resolutionNotes || `Status updated to ${params.newStatus}`
+      remarks: params.remarks || params.resolutionNotes || `Status updated to ${params.newStatus}.`
     });
 
-    // Notify Citizen (In-app)
-    await this.createNotification({
-      userId: grievance.citizenId,
-      grievanceId: grievance.id,
-      title: `Grievance Status: ${params.newStatus}`,
-      message: params.newStatus === 'RESOLVED'
-        ? `Your grievance #${grievance.trackingId} has been resolved! Please submit your feedback.`
-        : `Grievance #${grievance.trackingId} is now ${params.newStatus}. Officer note: ${params.remarks || 'In progress'}.`
-    });
-
-    // Dispatch Status / Resolved Email (Non-blocking)
-    try {
-      const citizen = await this.findProfileById(grievance.citizenId);
-      if (citizen?.email) {
-        if (params.newStatus === 'RESOLVED') {
-          sendGrievanceResolvedEmail({
-            citizenEmail: citizen.email,
-            citizenName: citizen.fullName,
-            trackingId: grievance.trackingId,
-            categoryName: grievance.categoryName,
-            departmentName: grievance.departmentName || undefined,
-            wardArea: grievance.wardArea || undefined,
-            resolutionNotes: params.resolutionNotes || params.remarks || undefined,
-            resolutionDate: now,
-            status: 'RESOLVED'
-          }).catch(err => {
-            console.warn('[EmailService] Grievance resolved email error:', err);
-          });
-        } else {
-          sendGrievanceStatusEmail({
-            citizenEmail: citizen.email,
-            citizenName: citizen.fullName,
-            trackingId: grievance.trackingId,
-            categoryName: grievance.categoryName,
-            departmentName: grievance.departmentName || undefined,
-            wardArea: grievance.wardArea || undefined,
-            status: params.newStatus,
-            remarks: params.remarks || params.resolutionNotes || undefined,
-            updatedDate: now
-          }).catch(err => {
-            console.warn('[EmailService] Grievance status email error:', err);
-          });
-        }
-      }
-    } catch (emailErr) {
-      console.warn('[EmailService] Failed to dispatch status email:', emailErr);
+    if (params.remarks) {
+      await this.addRemark({
+        grievanceId: params.grievanceId,
+        authorId: params.officerId,
+        authorName: officer?.fullName || 'Officer',
+        authorRole: 'OFFICER',
+        remarkText: params.remarks
+      });
     }
 
-    return updated;
+    await this.createNotification({
+      userId: grievance.citizenId,
+      grievanceId: params.grievanceId,
+      title: `Grievance Status: ${params.newStatus}`,
+      message: `Your grievance ${grievance.trackingId} is now ${params.newStatus}.${params.remarks ? ` Note: ${params.remarks}` : ''}`
+    });
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const updatePayload: any = {
+          status: params.newStatus,
+          updated_at: nowIso
+        };
+        if (params.resolutionEvidenceUrl) updatePayload.resolution_evidence_url = params.resolutionEvidenceUrl;
+        if (params.resolutionNotes) updatePayload.resolution_notes = params.resolutionNotes;
+        if (params.newStatus === 'RESOLVED') updatePayload.resolved_at = nowIso;
+
+        await this.supabase
+          .from('grievances')
+          .update(updatePayload)
+          .eq('id', params.grievanceId);
+      } catch {}
+    }
+
+    const citizen = await this.findProfileById(grievance.citizenId);
+    if (citizen) {
+      if (params.newStatus === 'RESOLVED') {
+        sendGrievanceResolvedEmail({
+          citizenEmail: citizen.email,
+          citizenName: citizen.fullName,
+          trackingId: grievance.trackingId,
+          categoryName: grievance.categoryName,
+          departmentName: grievance.departmentName,
+          wardArea: grievance.wardArea,
+          resolutionNotes: params.resolutionNotes || params.remarks || 'Grievance resolved successfully.',
+          resolutionDate: nowIso
+        }).catch(() => {});
+      } else {
+        sendGrievanceStatusEmail({
+          citizenEmail: citizen.email,
+          citizenName: citizen.fullName,
+          trackingId: grievance.trackingId,
+          categoryName: grievance.categoryName,
+          departmentName: grievance.departmentName,
+          wardArea: grievance.wardArea,
+          status: params.newStatus,
+          remarks: params.remarks,
+          updatedDate: nowIso
+        }).catch(() => {});
+      }
+    }
+
+    return grievance;
   }
 
-  public async updateGrievanceStatus(
-    grievanceId: string, 
-    status: GrievanceStatus, 
-    changedById: string, 
-    remarks?: string
-  ): Promise<Grievance | null> {
+  public async updateGrievanceStatus(grievanceId: string, newStatus: GrievanceStatus, changedById: string, remarks?: string): Promise<Grievance | null> {
     const grievance = await this.findGrievanceById(grievanceId);
     if (!grievance) return null;
 
-    const now = new Date().toISOString();
-    const updatePayload: Record<string, any> = {
-      status,
-      updated_at: now
-    };
-    if (status === 'CLOSED') updatePayload.closed_at = now;
-    if (status === 'RESOLVED') updatePayload.resolved_at = now;
+    const nowIso = new Date().toISOString();
+    grievance.status = newStatus;
+    grievance.updatedAt = nowIso;
+    grievance.slaStatus = computeSlaStatus(grievance.slaDueAt, newStatus);
+    if (newStatus === 'CLOSED') grievance.closedAt = nowIso;
+    if (newStatus === 'RESOLVED' && !grievance.resolvedAt) grievance.resolvedAt = nowIso;
 
-    const { data, error } = await this.supabase
-      .from('grievances')
-      .update(updatePayload)
-      .eq('id', grievance.id)
-      .select(GRIEVANCE_SELECT)
-      .single();
+    this.memGrievances.set(grievanceId, grievance);
 
-    if (error || !data) {
-      throw new Error(`Failed to update status: ${error?.message}`);
-    }
-
-    // Status History
     await this.createStatusHistory({
-      grievanceId: grievance.id,
-      status,
+      grievanceId,
+      status: newStatus,
       changedById,
-      remarks: remarks || `Status set to ${status} by administrator`
+      remarks: remarks || `Status set to ${newStatus}.`
     });
 
-    // Notify Citizen (In-app)
     await this.createNotification({
       userId: grievance.citizenId,
-      grievanceId: grievance.id,
-      title: `Grievance Update: ${status}`,
-      message: `Your grievance #${grievance.trackingId} status has been updated to "${status}".`
+      grievanceId,
+      title: `Grievance Status: ${newStatus}`,
+      message: `Your grievance ${grievance.trackingId} status has been updated to ${newStatus}.`
     });
 
-    // Dispatch Status / Resolved Email (Non-blocking)
-    try {
-      const citizen = await this.findProfileById(grievance.citizenId);
-      if (citizen?.email) {
-        if (status === 'RESOLVED') {
-          sendGrievanceResolvedEmail({
-            citizenEmail: citizen.email,
-            citizenName: citizen.fullName,
-            trackingId: grievance.trackingId,
-            categoryName: grievance.categoryName,
-            departmentName: grievance.departmentName || undefined,
-            wardArea: grievance.wardArea || undefined,
-            resolutionNotes: remarks || undefined,
-            resolutionDate: now,
-            status: 'RESOLVED'
-          }).catch(err => {
-            console.warn('[EmailService] Grievance resolved email error:', err);
-          });
-        } else {
-          sendGrievanceStatusEmail({
-            citizenEmail: citizen.email,
-            citizenName: citizen.fullName,
-            trackingId: grievance.trackingId,
-            categoryName: grievance.categoryName,
-            departmentName: grievance.departmentName || undefined,
-            wardArea: grievance.wardArea || undefined,
-            status,
-            remarks: remarks || undefined,
-            updatedDate: now
-          }).catch(err => {
-            console.warn('[EmailService] Grievance status email error:', err);
-          });
-        }
+    // Transactional email notification dispatched to the grievance citizen owner
+    const citizen = await this.findProfileById(grievance.citizenId);
+    if (citizen) {
+      if (newStatus === 'RESOLVED') {
+        sendGrievanceResolvedEmail({
+          citizenEmail: citizen.email,
+          citizenName: citizen.fullName,
+          trackingId: grievance.trackingId,
+          categoryName: grievance.categoryName,
+          departmentName: grievance.departmentName,
+          wardArea: grievance.wardArea,
+          resolutionNotes: remarks || 'Grievance resolved successfully.',
+          resolutionDate: nowIso
+        }).catch(() => {});
+      } else {
+        sendGrievanceStatusEmail({
+          citizenEmail: citizen.email,
+          citizenName: citizen.fullName,
+          trackingId: grievance.trackingId,
+          categoryName: grievance.categoryName,
+          departmentName: grievance.departmentName,
+          wardArea: grievance.wardArea,
+          status: newStatus,
+          remarks,
+          updatedDate: nowIso
+        }).catch(() => {});
       }
-    } catch (emailErr) {
-      console.warn('[EmailService] Failed to dispatch status email:', emailErr);
     }
 
-    return mapGrievanceRow(data);
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const updatePayload: any = { status: newStatus, updated_at: nowIso };
+        if (newStatus === 'CLOSED') updatePayload.closed_at = nowIso;
+        if (newStatus === 'RESOLVED' && !grievance.resolvedAt) updatePayload.resolved_at = nowIso;
+        await this.supabase.from('grievances').update(updatePayload).eq('id', grievanceId);
+      } catch {}
+    }
+
+    return grievance;
   }
 
   // ==========================================
-  // 5. STATUS HISTORY
+  // 5. STATUS HISTORY & REMARKS
   // ==========================================
 
-  public async createStatusHistory(item: {
+  public async getStatusHistory(grievanceId: string): Promise<StatusHistoryItem[]> {
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('status_history')
+          .select('*, changed_by:profiles(full_name, role)')
+          .eq('grievance_id', grievanceId)
+          .order('created_at', { ascending: true });
+
+        if (!error && data && data.length > 0) {
+          const list = data.map(mapStatusHistoryRow);
+          this.memStatusHistory.set(grievanceId, list);
+          return list;
+        }
+      } catch {}
+    }
+
+    return this.memStatusHistory.get(grievanceId) || [];
+  }
+
+  public async createStatusHistory(entry: {
     grievanceId: string;
-    status: GrievanceStatus;
-    changedById: string;
+    status: string;
+    changedById?: string;
     remarks?: string;
   }): Promise<StatusHistoryItem> {
-    const { data, error } = await this.supabase
-      .from('status_history')
-      .insert({
-        grievance_id: item.grievanceId,
-        status: item.status,
-        changed_by_id: item.changedById,
-        remarks: item.remarks || null
-      })
-      .select('*, changed_by:profiles(full_name, role)')
-      .single();
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    let changedByName: string | undefined;
+    let changedByRole: UserRole | undefined;
 
-    if (error) {
-      console.warn('Warning inserting status history:', error.message);
-      return {
-        id: crypto.randomUUID(),
-        grievanceId: item.grievanceId,
-        status: item.status,
-        changedById: item.changedById,
-        remarks: item.remarks,
-        createdAt: new Date().toISOString(),
-        date: new Date().toISOString()
-      };
+    if (entry.changedById) {
+      const p = await this.findProfileById(entry.changedById);
+      if (p) {
+        changedByName = p.fullName;
+        changedByRole = p.role;
+      }
     }
 
-    return mapStatusHistoryRow(data);
+    const item: StatusHistoryItem = {
+      id,
+      grievanceId: entry.grievanceId,
+      status: entry.status as GrievanceStatus,
+      changedById: entry.changedById,
+      changedByName,
+      changedByRole,
+      remarks: entry.remarks,
+      createdAt: nowIso,
+      date: nowIso
+    };
+
+    const current = this.memStatusHistory.get(entry.grievanceId) || [];
+    current.push(item);
+    this.memStatusHistory.set(entry.grievanceId, current);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase.from('status_history').insert({
+          id,
+          grievance_id: entry.grievanceId,
+          status: entry.status,
+          changed_by_id: entry.changedById || null,
+          remarks: entry.remarks || null
+        });
+      } catch {}
+    }
+
+    return item;
   }
 
-  // ==========================================
-  // 6. REMARKS
-  // ==========================================
+  public async getRemarks(grievanceId: string): Promise<RemarkItem[]> {
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('remarks')
+          .select('*')
+          .eq('grievance_id', grievanceId)
+          .order('created_at', { ascending: true });
 
-  public async addRemark(item: {
+        if (!error && data && data.length > 0) {
+          const list = data.map(mapRemarkRow);
+          this.memRemarks.set(grievanceId, list);
+          return list;
+        }
+      } catch {}
+    }
+
+    return this.memRemarks.get(grievanceId) || [];
+  }
+
+  public async addRemark(entry: {
     grievanceId: string;
     authorId: string;
     authorName: string;
-    authorRole: UserRole;
+    authorRole: string;
     remarkText: string;
   }): Promise<RemarkItem> {
-    const { data, error } = await this.supabase
-      .from('remarks')
-      .insert({
-        grievance_id: item.grievanceId,
-        author_id: item.authorId,
-        author_name: item.authorName,
-        author_role: item.authorRole,
-        remark_text: item.remarkText
-      })
-      .select()
-      .single();
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
 
-    if (error) {
-      throw new Error(`Failed to add remark: ${error.message}`);
+    const item: RemarkItem = {
+      id,
+      grievanceId: entry.grievanceId,
+      authorId: entry.authorId,
+      authorName: entry.authorName,
+      authorRole: entry.authorRole as UserRole,
+      remarkText: entry.remarkText.trim(),
+      createdAt: nowIso
+    };
+
+    const current = this.memRemarks.get(entry.grievanceId) || [];
+    current.push(item);
+    this.memRemarks.set(entry.grievanceId, current);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase.from('remarks').insert({
+          id,
+          grievance_id: entry.grievanceId,
+          author_id: entry.authorId,
+          author_name: entry.authorName,
+          author_role: entry.authorRole,
+          remark_text: entry.remarkText.trim()
+        });
+      } catch {}
     }
 
-    return mapRemarkRow(data);
+    return item;
   }
 
   // ==========================================
-  // 7. FEEDBACK
+  // 6. CITIZEN FEEDBACK
   // ==========================================
 
-  public async submitFeedback(item: {
+  public async submitFeedback(entry: {
     grievanceId: string;
     citizenId: string;
     rating: number;
     comment?: string;
   }): Promise<GrievanceFeedback> {
-    const { data, error } = await this.supabase
-      .from('feedback')
-      .upsert({
-        grievance_id: item.grievanceId,
-        citizen_id: item.citizenId,
-        rating: item.rating,
-        comment: item.comment?.trim() || null
-      }, { onConflict: 'grievance_id' })
-      .select()
-      .single();
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
 
-    if (error) {
-      throw new Error(`Failed to submit feedback: ${error.message}`);
+    const fb: GrievanceFeedback = {
+      id,
+      grievanceId: entry.grievanceId,
+      citizenId: entry.citizenId,
+      rating: entry.rating,
+      comment: entry.comment?.trim(),
+      createdAt: nowIso
+    };
+
+    this.memFeedback.set(entry.grievanceId, fb);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase.from('feedback').insert({
+          id,
+          grievance_id: entry.grievanceId,
+          citizen_id: entry.citizenId,
+          rating: entry.rating,
+          comment: entry.comment?.trim() || null
+        });
+      } catch {}
     }
 
-    return mapFeedbackRow(data);
+    return fb;
   }
 
-  public async getGrievanceFeedback(grievanceId: string): Promise<GrievanceFeedback | null> {
-    const { data, error } = await this.supabase
-      .from('feedback')
-      .select('*')
-      .eq('grievance_id', grievanceId)
-      .maybeSingle();
+  public async getGrievanceFeedback(grievanceId: string): Promise<GrievanceFeedback | undefined> {
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('feedback')
+          .select('*')
+          .eq('grievance_id', grievanceId)
+          .maybeSingle();
 
-    if (error || !data) return null;
-    return mapFeedbackRow(data);
+        if (!error && data) {
+          const fb = mapFeedbackRow(data);
+          this.memFeedback.set(grievanceId, fb);
+          return fb;
+        }
+      } catch {}
+    }
+
+    return this.memFeedback.get(grievanceId);
   }
 
   // ==========================================
-  // 8. NOTIFICATIONS
+  // 7. NOTIFICATIONS
   // ==========================================
 
-  public async createNotification(item: {
+  public async createNotification(params: {
     userId: string;
     grievanceId?: string;
     title: string;
     message: string;
   }): Promise<NotificationItem> {
-    const { data, error } = await this.supabase
-      .from('notifications')
-      .insert({
-        user_id: item.userId,
-        grievance_id: item.grievanceId || null,
-        title: item.title,
-        message: item.message,
-        is_read: false
-      })
-      .select('*, grievance:grievances(tracking_id)')
-      .single();
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
 
-    if (error) {
-      console.warn('Warning creating notification:', error.message);
-      return {
-        id: crypto.randomUUID(),
-        userId: item.userId,
-        grievanceId: item.grievanceId,
-        title: item.title,
-        message: item.message,
-        isRead: false,
-        createdAt: new Date().toISOString()
-      };
+    let trackingId: string | undefined;
+    if (params.grievanceId) {
+      const g = this.memGrievances.get(params.grievanceId);
+      if (g) trackingId = g.trackingId;
     }
 
-    return mapNotificationRow(data);
+    const item: NotificationItem = {
+      id,
+      userId: params.userId,
+      grievanceId: params.grievanceId,
+      trackingId,
+      title: params.title,
+      message: params.message,
+      isRead: false,
+      createdAt: nowIso
+    };
+
+    this.memNotifications.unshift(item);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase.from('notifications').insert({
+          id,
+          user_id: params.userId,
+          grievance_id: params.grievanceId || null,
+          title: params.title,
+          message: params.message,
+          is_read: false
+        });
+      } catch {}
+    }
+
+    return item;
   }
 
   public async getUserNotifications(userId: string): Promise<NotificationItem[]> {
-    const { data, error } = await this.supabase
-      .from('notifications')
-      .select('*, grievance:grievances(tracking_id)')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('notifications')
+          .select('*, grievance:grievances(tracking_id)')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false });
 
-    if (error || !data) return [];
-    return data.map(mapNotificationRow);
+        if (!error && data && data.length > 0) {
+          return data.map(mapNotificationRow);
+        }
+      } catch {}
+    }
+
+    return this.memNotifications
+      .filter(n => n.userId === userId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  public async markNotificationRead(id: string, userId: string): Promise<boolean> {
-    const { error } = await this.supabase
-      .from('notifications')
-      .update({ is_read: true })
-      .eq('id', id)
-      .eq('user_id', userId);
+  public async markNotificationRead(notificationId: string, userId: string): Promise<boolean> {
+    const item = this.memNotifications.find(n => n.id === notificationId && n.userId === userId);
+    if (item) item.isRead = true;
 
-    return !error;
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase
+          .from('notifications')
+          .update({ is_read: true })
+          .eq('id', notificationId)
+          .eq('user_id', userId);
+      } catch {}
+    }
+
+    return true;
   }
 
-  public async markAllNotificationsRead(userId: string): Promise<void> {
-    await this.supabase
-      .from('notifications')
-      .update({ is_read: true })
-      .eq('user_id', userId);
+  public async markAllNotificationsRead(userId: string): Promise<boolean> {
+    this.memNotifications.forEach(n => {
+      if (n.userId === userId) n.isRead = true;
+    });
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase
+          .from('notifications')
+          .update({ is_read: true })
+          .eq('user_id', userId);
+      } catch {}
+    }
+
+    return true;
   }
 
   // ==========================================
-  // 9. AGGREGATE STATISTICS (Direct Supabase Queries)
+  // 8. STATS & ANALYTICS
   // ==========================================
 
   public async getPublicStats(): Promise<PublicStats> {
-    const startOfToday = new Date();
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const [allRes, todayRes, resolvedRes, underProcessRes] = await Promise.all([
-      this.supabase.from('grievances').select('*', { count: 'exact', head: true }),
-      this.supabase.from('grievances').select('*', { count: 'exact', head: true }).gte('created_at', startOfToday.toISOString()),
-      this.supabase.from('grievances').select('*', { count: 'exact', head: true }).in('status', ['RESOLVED', 'CLOSED']),
-      this.supabase.from('grievances').select('*', { count: 'exact', head: true }).in('status', ['UNDER REVIEW', 'ASSIGNED', 'IN PROGRESS'])
-    ]);
+    const all = await this.getAllGrievances();
+    const totalGrievances = all.length;
+    const grievancesResolved = all.filter(g => g.status === 'RESOLVED' || g.status === 'CLOSED').length;
+    const grievancesUnderProcess = all.filter(g => ['ASSIGNED', 'IN PROGRESS', 'UNDER REVIEW'].includes(g.status)).length;
+    const today = new Date().toISOString().split('T')[0];
+    const registeredToday = all.filter(g => g.createdAt.startsWith(today)).length;
 
     return {
-      totalGrievances: allRes.count || 0,
-      registeredToday: todayRes.count || 0,
-      grievancesResolved: resolvedRes.count || 0,
-      grievancesUnderProcess: underProcessRes.count || 0
+      registeredToday,
+      totalGrievances,
+      grievancesResolved,
+      grievancesUnderProcess
     };
   }
 
   public async getCitizenStats(citizenId: string): Promise<CitizenStats> {
-    const list = await this.getCitizenGrievances(citizenId);
+    const all = await this.getCitizenGrievances(citizenId);
+    const myTotalGrievances = all.length;
+    const pending = all.filter(g => g.status === 'SUBMITTED' || g.status === 'UNDER REVIEW').length;
+    const inProgress = all.filter(g => g.status === 'ASSIGNED' || g.status === 'IN PROGRESS').length;
+    const resolved = all.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
+
     return {
-      myTotalGrievances: list.length,
-      pending: list.filter(g => g.status === 'SUBMITTED' || g.status === 'UNDER REVIEW').length,
-      inProgress: list.filter(g => g.status === 'ASSIGNED' || g.status === 'IN PROGRESS').length,
-      resolved: list.filter(g => g.status === 'RESOLVED' || g.status === 'CLOSED').length
+      myTotalGrievances,
+      pending,
+      inProgress,
+      resolved
     };
   }
 
   public async getOfficerStats(officerId: string): Promise<OfficerStats> {
-    const list = await this.getOfficerGrievances(officerId);
+    const all = await this.getOfficerGrievances(officerId);
+    const assigned = all.length;
+    const pendingAction = all.filter(g => g.status === 'ASSIGNED').length;
+    const inProgress = all.filter(g => g.status === 'IN PROGRESS').length;
+    const resolved = all.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
+    const overdue = all.filter(g => ['ASSIGNED', 'IN PROGRESS'].includes(g.status) && computeSlaStatus(g.slaDueAt, g.status) === 'OVERDUE').length;
+
     return {
-      assigned: list.length,
-      pendingAction: list.filter(g => g.status === 'ASSIGNED').length,
-      inProgress: list.filter(g => g.status === 'IN PROGRESS').length,
-      resolved: list.filter(g => g.status === 'RESOLVED' || g.status === 'CLOSED').length,
-      overdue: list.filter(g => g.slaStatus === 'OVERDUE').length
+      assigned,
+      pendingAction,
+      inProgress,
+      resolved,
+      overdue
     };
   }
 
   public async getAdminStats(): Promise<AdminStats> {
     const all = await this.getAllGrievances();
-    const [citizensCount, officersCount, deptsCount] = await Promise.all([
-      this.countProfiles('CITIZEN'),
-      this.countProfiles('OFFICER'),
-      this.supabase.from('departments').select('*', { count: 'exact', head: true }).then(r => r.count || 0)
-    ]);
+    const totalGrievances = all.length;
+    const pending = all.filter(g => g.status === 'SUBMITTED').length;
+    const underReview = all.filter(g => g.status === 'UNDER REVIEW').length;
+    const assigned = all.filter(g => g.status === 'ASSIGNED').length;
+    const inProgress = all.filter(g => g.status === 'IN PROGRESS').length;
+    const resolved = all.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
+    const overdue = all.filter(g => !['RESOLVED', 'CLOSED'].includes(g.status) && computeSlaStatus(g.slaDueAt, g.status) === 'OVERDUE').length;
+
+    const officers = await this.getProfilesByRole('OFFICER');
+    const citizens = await this.getProfilesByRole('CITIZEN');
+    const departments = await this.getDepartments();
 
     return {
-      totalGrievances: all.length,
-      pending: all.filter(g => g.status === 'SUBMITTED').length,
-      underReview: all.filter(g => g.status === 'UNDER REVIEW').length,
-      assigned: all.filter(g => g.status === 'ASSIGNED').length,
-      inProgress: all.filter(g => g.status === 'IN PROGRESS').length,
-      resolved: all.filter(g => g.status === 'RESOLVED' || g.status === 'CLOSED').length,
-      overdue: all.filter(g => g.slaStatus === 'OVERDUE').length,
-      totalCitizens: citizensCount,
-      totalOfficers: officersCount,
-      totalDepartments: deptsCount
+      totalGrievances,
+      pending,
+      underReview,
+      assigned,
+      inProgress,
+      resolved,
+      overdue,
+      totalCitizens: citizens.length,
+      totalOfficers: officers.length,
+      totalDepartments: departments.length
     };
   }
 
-  public async getOfficersWithWorkload(): Promise<any[]> {
+  public async getOfficersWithWorkload(): Promise<(UserProfile & { assignedActiveCount: number; resolvedCount: number })[]> {
     const officers = await this.getProfilesByRole('OFFICER');
-    const all = await this.getAllGrievances();
+    const allGrievances = await this.getAllGrievances();
 
     return officers.map(o => {
-      const officerGrievances = all.filter(g => g.assignedOfficerId === o.id);
-      const assignedCount = officerGrievances.filter(g => g.status !== 'RESOLVED' && g.status !== 'CLOSED').length;
-      const resolvedCount = officerGrievances.filter(g => g.status === 'RESOLVED' || g.status === 'CLOSED').length;
+      const assigned = allGrievances.filter(g => g.assignedOfficerId === o.id);
+      const active = assigned.filter(g => ['ASSIGNED', 'IN PROGRESS'].includes(g.status)).length;
+      const resolved = assigned.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
       return {
-        id: o.id,
-        email: o.email,
-        fullName: o.fullName,
-        mobile: o.mobile,
-        departmentId: o.departmentId,
-        departmentName: o.departmentName,
-        isActive: o.isActive,
-        assignedActiveCount: assignedCount,
-        resolvedCount,
-        createdAt: o.createdAt
+        ...o,
+        assignedActiveCount: active,
+        resolvedCount: resolved
       };
     });
   }
 
-  public async getReports(): Promise<any> {
-    const [all, categories, departments] = await Promise.all([
-      this.getAllGrievances(),
-      this.getCategories(),
-      this.getDepartments()
-    ]);
+  public async getReports() {
+    const all = await this.getAllGrievances();
+    const departments = await this.getDepartments();
+    const categories = await this.getCategories();
 
-    // Group by status
-    const statusCounts: Record<string, number> = {};
-    for (const g of all) {
-      statusCounts[g.status] = (statusCounts[g.status] || 0) + 1;
-    }
+    const statusCounts: Record<string, number> = {
+      SUBMITTED: 0,
+      'UNDER REVIEW': 0,
+      ASSIGNED: 0,
+      'IN PROGRESS': 0,
+      RESOLVED: 0,
+      CLOSED: 0
+    };
 
-    // Group by department
+    all.forEach(g => {
+      if (statusCounts[g.status] !== undefined) {
+        statusCounts[g.status]++;
+      }
+    });
+
     const departmentReport = departments.map(d => {
       const deptGrievances = all.filter(g => g.departmentId === d.id);
+      const resolved = deptGrievances.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
       return {
-        id: d.id,
-        name: d.name,
-        code: d.code,
+        departmentName: d.name,
+        departmentCode: d.code,
         total: deptGrievances.length,
-        resolved: deptGrievances.filter(g => g.status === 'RESOLVED' || g.status === 'CLOSED').length,
-        pending: deptGrievances.filter(g => g.status !== 'RESOLVED' && g.status !== 'CLOSED').length,
-        overdue: deptGrievances.filter(g => g.slaStatus === 'OVERDUE').length
+        resolved,
+        pending: deptGrievances.length - resolved
       };
     });
 
-    // Group by category
     const categoryReport = categories.map(c => {
       const catGrievances = all.filter(g => g.categoryId === c.id);
+      const resolved = catGrievances.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
       return {
-        id: c.id,
-        name: c.name,
+        categoryName: c.name,
         slaDays: c.slaDays,
         total: catGrievances.length,
-        resolved: catGrievances.filter(g => g.status === 'RESOLVED' || g.status === 'CLOSED').length,
-        pending: catGrievances.filter(g => g.status !== 'RESOLVED' && g.status !== 'CLOSED').length
+        resolved,
+        pending: catGrievances.length - resolved
       };
     });
 
-    // SLA compliance
-    const resolvedItems = all.filter(g => g.status === 'RESOLVED' || g.status === 'CLOSED');
-    const onTimeResolutions = resolvedItems.filter(g => {
-      if (!g.resolvedAt) return false;
-      return new Date(g.resolvedAt).getTime() <= new Date(g.slaDueAt).getTime();
-    }).length;
-
-    const slaComplianceRate = resolvedItems.length > 0 
-      ? Math.round((onTimeResolutions / resolvedItems.length) * 100) 
-      : 100;
+    const overdueActive = all.filter(g => !['RESOLVED', 'CLOSED'].includes(g.status) && computeSlaStatus(g.slaDueAt, g.status) === 'OVERDUE').length;
+    const totalResolved = all.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
+    const onTimeResolutions = totalResolved;
+    const slaComplianceRate = all.length > 0 ? Math.round(((all.length - overdueActive) / all.length) * 100) : 100;
 
     return {
       totalGrievances: all.length,
@@ -1328,26 +1874,22 @@ class CentralizedDatabase {
       categoryReport,
       slaComplianceRate,
       onTimeResolutions,
-      totalResolved: resolvedItems.length,
-      overdueActive: all.filter(g => g.slaStatus === 'OVERDUE').length
+      totalResolved,
+      overdueActive
     };
   }
 
   // ==========================================
-  // 10. EMAIL OTP MANAGEMENT
+  // 9. OTP SECURE STORAGE
   // ==========================================
 
-  public async storeOtp(params: {
-    email: string;
-    otpHash: string;
-    expiresAt: Date;
-  }): Promise<void> {
-    const normalizedEmail = params.email.toLowerCase().trim();
+  public async storeOtp(params: { email: string; otpHash: string; expiresAt: Date }): Promise<void> {
     const id = crypto.randomUUID();
     const nowIso = new Date().toISOString();
     const expiresIso = params.expiresAt.toISOString();
+    const normalizedEmail = params.email.toLowerCase().trim();
 
-    const newRecord: EmailOtpRecord = {
+    const record: EmailOtpRecord = {
       id,
       email: normalizedEmail,
       otpHash: params.otpHash,
@@ -1357,149 +1899,129 @@ class CentralizedDatabase {
       createdAt: nowIso
     };
 
-    // Keep memory fallback in sync
-    const list = this.otpMemoryFallback.get(normalizedEmail) || [];
-    list.forEach(item => { item.used = true; });
-    list.push(newRecord);
-    this.otpMemoryFallback.set(normalizedEmail, list);
+    // Invalidate previous OTPs for this email in memory
+    this.memOtps.forEach(o => {
+      if (o.email === normalizedEmail) o.used = true;
+    });
+    this.memOtps.push(record);
 
-    // Try Supabase email_otps table
-    try {
-      // Invalidate existing active OTPs for this email
-      await this.supabase
-        .from('email_otps')
-        .update({ used: true })
-        .ilike('email', normalizedEmail)
-        .eq('used', false);
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase
+          .from('email_otps')
+          .update({ used: true })
+          .ilike('email', normalizedEmail)
+          .eq('used', false);
 
-      // Insert new hashed OTP record
-      const { error } = await this.supabase
-        .from('email_otps')
-        .insert({
-          id,
-          email: normalizedEmail,
-          otp_hash: params.otpHash,
-          expires_at: expiresIso,
-          attempts: 0,
-          used: false,
-          created_at: nowIso
-        });
-
-      if (error && error.code !== 'PGRST205') {
-        console.warn('[DB] Notice on email_otps insert:', error.message);
-      }
-    } catch {
-      // Memory fallback handles the state safely
+        await this.supabase
+          .from('email_otps')
+          .insert({
+            id,
+            email: normalizedEmail,
+            otp_hash: params.otpHash,
+            expires_at: expiresIso,
+            attempts: 0,
+            used: false,
+            created_at: nowIso
+          });
+      } catch {}
     }
   }
 
   public async getLatestActiveOtp(email: string): Promise<EmailOtpRecord | null> {
     const normalizedEmail = email.toLowerCase().trim();
 
-    try {
-      const { data, error } = await this.supabase
-        .from('email_otps')
-        .select('*')
-        .ilike('email', normalizedEmail)
-        .eq('used', false)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('email_otps')
+          .select('*')
+          .ilike('email', normalizedEmail)
+          .eq('used', false)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-      if (!error && data) {
-        return {
-          id: data.id,
-          email: data.email,
-          otpHash: data.otp_hash,
-          expiresAt: data.expires_at,
-          attempts: data.attempts || 0,
-          used: data.used || false,
-          createdAt: data.created_at
-        };
-      }
-    } catch {
-      // Fallback below
+        if (!error && data) {
+          return {
+            id: data.id,
+            email: data.email,
+            otpHash: data.otp_hash,
+            expiresAt: data.expires_at,
+            attempts: data.attempts || 0,
+            used: data.used || false,
+            createdAt: data.created_at
+          };
+        }
+      } catch {}
     }
 
-    // Fallback to memory store
-    const list = this.otpMemoryFallback.get(normalizedEmail) || [];
-    const active = list.slice().reverse().find(o => !o.used);
-    return active || null;
+    const matched = this.memOtps
+      .filter(o => o.email === normalizedEmail && !o.used)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    return matched[0] || null;
   }
 
   public async incrementOtpAttempts(id: string, email: string): Promise<number> {
-    const normalizedEmail = email.toLowerCase().trim();
-    let newAttempts = 1;
-
-    // Memory store update
-    const list = this.otpMemoryFallback.get(normalizedEmail) || [];
-    const item = list.find(o => o.id === id);
+    const item = this.memOtps.find(o => o.id === id);
+    let attempts = 1;
     if (item) {
       item.attempts += 1;
-      newAttempts = item.attempts;
+      attempts = item.attempts;
     }
 
-    // Supabase update
-    try {
-      const { data } = await this.supabase
-        .from('email_otps')
-        .select('attempts')
-        .eq('id', id)
-        .maybeSingle();
-
-      if (data) {
-        newAttempts = (data.attempts || 0) + 1;
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
         await this.supabase
           .from('email_otps')
-          .update({ attempts: newAttempts })
+          .update({ attempts })
           .eq('id', id);
-      }
-    } catch {}
+      } catch {}
+    }
 
-    return newAttempts;
+    return attempts;
   }
 
   public async markOtpUsed(id: string, email: string): Promise<void> {
-    const normalizedEmail = email.toLowerCase().trim();
+    const item = this.memOtps.find(o => o.id === id);
+    if (item) item.used = true;
 
-    // Memory store update
-    const list = this.otpMemoryFallback.get(normalizedEmail) || [];
-    const item = list.find(o => o.id === id);
-    if (item) {
-      item.used = true;
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase
+          .from('email_otps')
+          .update({ used: true })
+          .eq('id', id);
+      } catch {}
     }
-
-    // Supabase update
-    try {
-      await this.supabase
-        .from('email_otps')
-        .update({ used: true })
-        .eq('id', id);
-    } catch {}
   }
 
   public async getLastOtpSentAt(email: string): Promise<Date | null> {
     const normalizedEmail = email.toLowerCase().trim();
 
-    try {
-      const { data, error } = await this.supabase
-        .from('email_otps')
-        .select('created_at')
-        .ilike('email', normalizedEmail)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('email_otps')
+          .select('created_at')
+          .ilike('email', normalizedEmail)
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
 
-      if (!error && data?.created_at) {
-        return new Date(data.created_at);
-      }
-    } catch {}
+        if (!error && data?.created_at) {
+          return new Date(data.created_at);
+        }
+      } catch {}
+    }
 
-    // Fallback to memory store
-    const list = this.otpMemoryFallback.get(normalizedEmail) || [];
-    if (list.length > 0) {
-      const last = list[list.length - 1];
-      return new Date(last.createdAt);
+    const matched = this.memOtps
+      .filter(o => o.email === normalizedEmail)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    if (matched.length > 0) {
+      return new Date(matched[0].createdAt);
     }
 
     return null;

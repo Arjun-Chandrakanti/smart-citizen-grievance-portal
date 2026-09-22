@@ -81,14 +81,26 @@ export const apiClient = {
       message: string; 
       notice?: string;
       email?: string;
-      deliveredTo?: string;
-      isTestingRedirect?: boolean;
       token?: string; 
       user?: UserProfile;
       cooldownSeconds?: number;
     }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password, requestedRole })
+    });
+  },
+
+  async requestOtp(email: string, requestedRole: UserRole) {
+    return this.request<{
+      success: boolean;
+      requiresOtp: boolean;
+      email: string;
+      notice?: string;
+      message: string;
+      cooldownSeconds: number;
+    }>('/api/auth/request-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, requestedRole })
     });
   },
 

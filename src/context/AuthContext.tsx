@@ -19,6 +19,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string, requestedRole: UserRole, remember?: boolean) => Promise<LoginResult>;
+  requestOtp: (email: string, requestedRole: UserRole) => Promise<LoginResult>;
   verifyOtp: (email: string, otp: string, requestedRole?: UserRole, remember?: boolean) => Promise<UserProfile>;
   resendOtp: (email: string) => Promise<{
     message: string;
@@ -130,6 +131,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   };
 
+  const requestOtp = async (email: string, requestedRole: UserRole): Promise<LoginResult> => {
+    const res = await apiClient.requestOtp(email, requestedRole);
+    return {
+      requiresOtp: true,
+      email: res.email || email,
+      message: res.message,
+      notice: res.notice,
+      cooldownSeconds: res.cooldownSeconds || 45
+    };
+  };
+
   const verifyOtp = async (email: string, otp: string, requestedRole?: UserRole, remember = true): Promise<UserProfile> => {
     const res = await apiClient.verifyOtp(email, otp, requestedRole);
     apiClient.setAuth(res.token, res.user, remember);
@@ -194,6 +206,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: Boolean(user && token),
         isLoading,
         login,
+        requestOtp,
         verifyOtp,
         resendOtp,
         registerCitizen,
