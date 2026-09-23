@@ -12,11 +12,16 @@ import {
   Building,
   RefreshCw,
   Check,
-  Info
+  Info,
+  User,
+  Phone,
+  Mail,
+  Briefcase,
+  Users
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
-import type { PublicStats, PublicGrievanceTrackResult, Category } from '../../types.ts';
-import { StatusBadge, SlaBadge } from '../../components/common/StatusBadge.tsx';
+import type { PublicStats, PublicGrievanceTrackResult, PublicOfficer } from '../../types.ts';
+import { StatusBadge } from '../../components/common/StatusBadge.tsx';
 
 interface HomePageProps {
   onOpenLogin: () => void;
@@ -30,7 +35,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
     grievancesResolved: 0,
     grievancesUnderProcess: 0
   });
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [officers, setOfficers] = useState<PublicOfficer[]>([]);
+  const [officerSearch, setOfficerSearch] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('All');
+
   const [trackingIdInput, setTrackingIdInput] = useState('');
   const [trackingResult, setTrackingResult] = useState<PublicGrievanceTrackResult | null>(null);
   const [trackingError, setTrackingError] = useState<string | null>(null);
@@ -38,16 +46,22 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
   const [isLoadingStats, setIsLoadingStats] = useState(true);
 
   const trackerRef = useRef<HTMLDivElement>(null);
+  const officersRef = useRef<HTMLDivElement>(null);
 
   const loadData = async () => {
     try {
       setIsLoadingStats(true);
-      const [statsData, catData] = await Promise.all([
-        apiClient.getPublicStats().catch(() => ({ registeredToday: 0, totalGrievances: 0, grievancesResolved: 0, grievancesUnderProcess: 0 })),
-        apiClient.getPublicCategories().catch(() => [])
+      const [statsData, officersData] = await Promise.all([
+        apiClient.getPublicStats().catch(() => ({ 
+          registeredToday: 0, 
+          totalGrievances: 0, 
+          grievancesResolved: 0, 
+          grievancesUnderProcess: 0 
+        })),
+        apiClient.getPublicOfficers().catch(() => [])
       ]);
       setStats(statsData);
-      setCategories(catData);
+      setOfficers(officersData);
     } catch (err) {
       console.error('Error loading public homepage data:', err);
     } finally {
@@ -57,7 +71,6 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
 
   useEffect(() => {
     loadData();
-    // Refresh stats periodically to reflect real database updates
     const interval = setInterval(loadData, 15000);
     return () => clearInterval(interval);
   }, []);
@@ -84,6 +97,25 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
     trackerRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const scrollToOfficers = () => {
+    officersRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Distinct departments for filtering
+  const departments = ['All', ...Array.from(new Set(officers.map(o => o.departmentName).filter(Boolean)))];
+
+  // Filtered officers
+  const filteredOfficers = officers.filter(o => {
+    const matchesDept = selectedDepartment === 'All' || o.departmentName === selectedDepartment;
+    const query = officerSearch.trim().toLowerCase();
+    const matchesSearch = !query || 
+      o.fullName.toLowerCase().includes(query) ||
+      o.departmentName.toLowerCase().includes(query) ||
+      o.designation.toLowerCase().includes(query) ||
+      o.email.toLowerCase().includes(query);
+    return matchesDept && matchesSearch;
+  });
+
   return (
     <div className="space-y-16 pb-16">
       {/* 1. Hero Section */}
@@ -102,8 +134,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             for systematic resolution and public tracking of civic issues.
           </p>
 
-          {/* Hero Actions: Track Grievance & Login (NO Lodge Grievance button on public home page) */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 max-w-md mx-auto">
+          {/* Hero Actions */}
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 max-w-lg mx-auto">
             <button
               type="button"
               onClick={scrollToTracker}
@@ -111,6 +143,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             >
               <Search className="w-4 h-4" />
               Track Grievance
+            </button>
+            <button
+              type="button"
+              onClick={scrollToOfficers}
+              className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <Users className="w-4 h-4 text-slate-600" />
+              View Officers List
             </button>
             <button
               type="button"
@@ -124,7 +164,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
         </div>
       </section>
 
-      {/* 2. PUBLIC GRIEVANCE TRACKER (Item 5: Clearly visible on public Home page) */}
+      {/* 2. PUBLIC GRIEVANCE TRACKER */}
       <section ref={trackerRef} className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
           <div className="max-w-xl mx-auto text-center mb-6">
@@ -135,7 +175,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               PUBLIC GRIEVANCE TRACKER
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Enter any Grievance ID to inspect its current status, handling department, and chronological timeline directly from the database.
+              Enter any Grievance ID to inspect its current status, handling department, and chronological progress directly from the database.
             </p>
           </div>
 
@@ -145,7 +185,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
                 type="text"
                 value={trackingIdInput}
                 onChange={(e) => setTrackingIdInput(e.target.value.toUpperCase())}
-                placeholder="Enter Grievance ID"
+                placeholder="Enter Grievance ID (e.g. GRV-2026-0001)"
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-mono uppercase bg-slate-50/50"
                 required
               />
@@ -177,7 +217,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             </div>
           )}
 
-          {/* Valid Tracking Result (Public View: strictly NO personal citizen data) */}
+          {/* Valid Tracking Result */}
           {trackingResult && (
             <div className="max-w-2xl mx-auto mt-8 border border-slate-200 rounded-xl p-5 sm:p-6 bg-slate-50/60">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-3">
@@ -191,7 +231,6 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
                 </div>
                 <div className="flex items-center gap-2">
                   <StatusBadge status={trackingResult.currentStatus} size="md" />
-                  <SlaBadge slaStatus={trackingResult.slaStatus} dueAt={trackingResult.slaDueAt} />
                 </div>
               </div>
 
@@ -246,7 +285,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
         </div>
       </section>
 
-      {/* 3. PUBLIC GRIEVANCE STATISTICS (Item 6: Directly below the tracker, real dynamic values, 0 if empty) */}
+      {/* 3. PUBLIC GRIEVANCE STATISTICS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between mb-6">
           <div>
@@ -334,7 +373,182 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
         </div>
       </section>
 
-      {/* 4. HOW IT WORKS (Item 7: Exactly the 4 requested steps) */}
+      {/* 4. OFFICERS LIST SECTION (Replacing SLA section on Common Dashboard) */}
+      <section ref={officersRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 shadow-xs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-slate-200">
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold mb-2">
+                <Users className="w-3.5 h-3.5" />
+                Municipal Administration Directory
+              </div>
+              <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+                Officers List
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Contact information of designated nodal and field inspection officers responsible for grievance redressal.
+              </p>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative w-full md:w-72">
+              <input
+                type="text"
+                value={officerSearch}
+                onChange={(e) => setOfficerSearch(e.target.value)}
+                placeholder="Search officer or department..."
+                className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/60"
+              />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+            </div>
+          </div>
+
+          {/* Department Filter Tabs */}
+          {departments.length > 1 && (
+            <div className="flex items-center gap-1.5 overflow-x-auto py-4 scrollbar-none border-b border-slate-100">
+              {departments.map((dept) => (
+                <button
+                  key={dept}
+                  type="button"
+                  onClick={() => setSelectedDepartment(dept)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    selectedDepartment === dept
+                      ? 'bg-blue-600 text-white font-semibold shadow-xs'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {dept}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Officers List - Responsive Table / Card Layout */}
+          {filteredOfficers.length === 0 ? (
+            <div className="text-center py-12">
+              <Users className="w-10 h-10 text-slate-300 mx-auto mb-2" />
+              <p className="text-sm font-medium text-slate-600">No officers found matching your criteria</p>
+              <p className="text-xs text-slate-400 mt-1">Try clearing the search query or selecting "All" departments</p>
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table View */}
+              <div className="hidden lg:block overflow-x-auto mt-4">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                      <th className="py-3 px-4">Officer Name</th>
+                      <th className="py-3 px-4">Department</th>
+                      <th className="py-3 px-4">Designation</th>
+                      <th className="py-3 px-4">Contact Number</th>
+                      <th className="py-3 px-4">Email ID</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+                    {filteredOfficers.map((officer) => (
+                      <tr key={officer.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-slate-900">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-xs">
+                              {officer.fullName.charAt(0)}
+                            </div>
+                            <span>{officer.fullName}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-medium text-[11px]">
+                            <Building className="w-3 h-3 text-slate-500" />
+                            {officer.departmentName}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-600">
+                          <div className="flex items-center gap-1.5">
+                            <Briefcase className="w-3.5 h-3.5 text-slate-400" />
+                            <span>{officer.designation}</span>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 font-mono text-slate-800">
+                          <a 
+                            href={`tel:${officer.mobile}`} 
+                            className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            {officer.mobile}
+                          </a>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <a 
+                            href={`mailto:${officer.email}`} 
+                            className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-800 hover:underline"
+                          >
+                            <Mail className="w-3.5 h-3.5" />
+                            {officer.email}
+                          </a>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile / Tablet Cards View */}
+              <div className="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                {filteredOfficers.map((officer) => (
+                  <div 
+                    key={officer.id} 
+                    className="p-4 rounded-xl border border-slate-200 bg-white hover:border-slate-300 shadow-xs space-y-3"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-bold text-sm shrink-0">
+                        {officer.fullName.charAt(0)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h4 className="font-semibold text-slate-900 text-sm truncate">
+                          {officer.fullName}
+                        </h4>
+                        <p className="text-xs text-slate-500 truncate flex items-center gap-1 mt-0.5">
+                          <Briefcase className="w-3 h-3 text-slate-400 shrink-0" />
+                          <span>{officer.designation}</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 text-xs space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-400">Department:</span>
+                        <span className="font-medium text-slate-700 text-right">{officer.departmentName}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-400">Contact:</span>
+                        <a 
+                          href={`tel:${officer.mobile}`} 
+                          className="font-mono text-blue-600 hover:underline flex items-center gap-1"
+                        >
+                          <Phone className="w-3 h-3" />
+                          {officer.mobile}
+                        </a>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-slate-400">Email:</span>
+                        <a 
+                          href={`mailto:${officer.email}`} 
+                          className="text-blue-600 hover:underline flex items-center gap-1 truncate max-w-[180px]"
+                          title={officer.email}
+                        >
+                          <Mail className="w-3 h-3 shrink-0" />
+                          <span className="truncate">{officer.email}</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      </section>
+
+      {/* 5. HOW IT WORKS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-xl mx-auto mb-10">
           <h2 className="text-2xl font-bold text-slate-900 tracking-tight">HOW IT WORKS</h2>
@@ -348,12 +562,12 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             { 
               num: '1', 
               title: 'Submit Grievance', 
-              desc: 'Registered citizens lodge complaints by selecting the category, specifying the location, and attaching photographic evidence.' 
+              desc: 'Registered citizens lodge complaints by selecting the category, detecting device GPS location, and attaching photographic proof.' 
             },
             { 
               num: '2', 
               title: 'Admin Reviews', 
-              desc: 'Central administrators evaluate incoming grievances, verify jurisdiction, enforce SLA rules, and assign designated officers.' 
+              desc: 'Central administrators evaluate incoming grievances, verify jurisdiction, assign designated officers, and schedule field review.' 
             },
             { 
               num: '3', 
@@ -377,7 +591,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
         </div>
       </section>
 
-      {/* 5. Useful General Information About The Portal (Item 8 & 10) */}
+      {/* 6. General Information About The Portal */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-6 sm:p-10">
           <div className="max-w-2xl mx-auto text-center mb-10">
@@ -393,7 +607,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
               <h4 className="font-semibold text-slate-900 text-sm mb-2 flex items-center gap-2">
                 <Check className="w-4 h-4 text-blue-600" />
@@ -407,10 +621,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
               <h4 className="font-semibold text-slate-900 text-sm mb-2 flex items-center gap-2">
                 <Check className="w-4 h-4 text-blue-600" />
-                Service Level Agreements (SLA)
+                Dedicated Field Officers
               </h4>
               <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
-                Each civic issue category has a clearly defined SLA turnaround duration. Timers automatically calculate compliance to ensure timely resolution.
+                Designated departmental nodal and field officers conduct physical inspections, provide transparent updates, and directly redress civic grievances.
               </p>
             </div>
 
@@ -424,34 +638,6 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               </p>
             </div>
           </div>
-
-          {/* Categories Overview */}
-          {categories.length > 0 && (
-            <div className="mt-8 pt-8 border-t border-slate-200">
-              <h3 className="text-base font-bold text-slate-900 text-center mb-6">
-                Civic Categories & Standard Turnaround Timelines
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {categories.map((cat) => (
-                  <div key={cat.id} className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-                    <div className="flex items-center justify-between mb-2">
-                      <h5 className="font-semibold text-slate-800 text-sm">{cat.name}</h5>
-                      <span className="text-xs font-semibold px-2.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                        SLA: {cat.slaDays} Days
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 leading-relaxed">{cat.description}</p>
-                    {cat.departmentName && (
-                      <div className="mt-3 pt-2 border-t border-slate-100 flex items-center gap-1.5 text-[11px] text-slate-400">
-                        <Building className="w-3.5 h-3.5" />
-                        <span>Department: {cat.departmentName}</span>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </section>
     </div>

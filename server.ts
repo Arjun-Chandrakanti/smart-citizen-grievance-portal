@@ -30,7 +30,7 @@ async function startServer() {
       status: 'ok',
       service: 'Smart Citizen Grievance Portal',
       isSupabaseConnected: db.isSupabaseConnected,
-      authProvider: 'Supabase Auth (Email OTP)',
+      authProvider: 'Secure Email Link Verification',
       timestamp: new Date().toISOString()
     });
   });
@@ -83,7 +83,7 @@ async function startServer() {
 
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`🚀 Smart Citizen Grievance Portal running at http://0.0.0.0:${PORT}`);
-    console.log(`🔐 Authentication: Supabase Auth Email OTP system active`);
+    console.log(`🔐 Authentication: Secure Email Link Verification active`);
   });
 }
 

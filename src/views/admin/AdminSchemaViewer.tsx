@@ -16,8 +16,8 @@ export const AdminSchemaViewer: React.FC = () => {
   }, []);
 
   const schemaSql = `-- ============================================================
--- SMART CITIZEN GRIEVANCE PORTAL - SUPABASE POSTGRESQL SCHEMA
--- Academic B.Tech Capstone Project
+-- SMART CITIZEN GRIEVANCE PORTAL - POSTGRESQL RELATIONAL SCHEMA
+-- Civic Infrastructure & Municipal Redressal Platform
 -- ============================================================
 
 CREATE TYPE user_role AS ENUM ('CITIZEN', 'OFFICER', 'ADMIN');

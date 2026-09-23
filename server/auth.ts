@@ -31,38 +31,6 @@ export function verifyPassword(password: string, storedHash: string): boolean {
   return false;
 }
 
-/**
- * Generates a cryptographically random 6-digit numeric OTP (100000 - 999999)
- */
-export function generateSecureOtp(): string {
-  return crypto.randomInt(100000, 1000000).toString();
-}
-
-/**
- * Hashes a 6-digit OTP using SHA-256 with a unique random 16-byte salt.
- * Plaintext OTP is NEVER stored in database or memory.
- */
-export function hashOtp(otp: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.pbkdf2Sync(otp, salt, 1000, 32, 'sha256').toString('hex');
-  return `${salt}:${hash}`;
-}
-
-/**
- * Secure constant-time verification of an entered OTP against stored hash.
- */
-export function verifyOtpHash(enteredOtp: string, storedHash: string): boolean {
-  try {
-    const [salt, originalHash] = storedHash.split(':');
-    if (!salt || !originalHash) return false;
-    const computedHash = crypto.pbkdf2Sync(enteredOtp, salt, 1000, 32, 'sha256').toString('hex');
-    return crypto.timingSafeEqual(Buffer.from(computedHash), Buffer.from(originalHash));
-  } catch {
-    return false;
-  }
-}
-
-
 export function generateToken(payload: Omit<TokenPayload, 'exp'>): string {
   const exp = Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60); // 7 days
   const tokenData: TokenPayload = { ...payload, exp };

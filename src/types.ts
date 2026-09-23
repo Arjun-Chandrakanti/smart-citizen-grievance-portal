@@ -18,6 +18,7 @@ export interface UserProfile {
   departmentId?: string;
   departmentName?: string;
   isActive: boolean;
+  isEmailVerified?: boolean;
   createdAt: string;
 }
 
@@ -27,6 +28,15 @@ export interface Department {
   code: string;
   description?: string;
   createdAt?: string;
+}
+
+export interface PublicOfficer {
+  id: string;
+  fullName: string;
+  departmentName: string;
+  designation: string;
+  mobile: string;
+  email: string;
 }
 
 export interface Category {

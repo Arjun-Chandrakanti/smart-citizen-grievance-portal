@@ -8,6 +8,7 @@ import type {
   AdminStats, 
   Category, 
   Department, 
+  PublicOfficer,
   NotificationItem, 
   PublicGrievanceTrackResult,
   GrievanceStatus 
@@ -67,8 +68,14 @@ export const apiClient = {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      const errorMsg = data.error || data.message || `Request failed with status ${response.status}`;
-      throw new Error(errorMsg);
+      const errorMsg = data.details 
+        ? `${data.error || 'Request failed'}: ${data.details}`
+        : (data.error || data.message || `Request failed with status ${response.status}`);
+      const err: any = new Error(errorMsg);
+      err.status = response.status;
+      err.details = data.details;
+      err.isUnverified = data.isUnverified;
+      throw err;
     }
 
     return data as T;
@@ -77,64 +84,54 @@ export const apiClient = {
   // Auth endpoints
   async login(email: string, password: string, requestedRole: UserRole) {
     return this.request<{ 
-      requiresOtp?: boolean;
       message: string; 
-      notice?: string;
-      email?: string;
-      token?: string; 
-      user?: UserProfile;
-      cooldownSeconds?: number;
+      token: string; 
+      user: UserProfile;
     }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password, requestedRole })
     });
   },
 
-  async requestOtp(email: string, requestedRole: UserRole) {
-    return this.request<{
-      success: boolean;
-      requiresOtp: boolean;
-      email: string;
-      notice?: string;
-      message: string;
-      cooldownSeconds: number;
-    }>('/api/auth/request-otp', {
-      method: 'POST',
-      body: JSON.stringify({ email, requestedRole })
-    });
-  },
-
-  async verifyOtp(email: string, otp: string, requestedRole?: UserRole) {
-    return this.request<{ message: string; token: string; user: UserProfile }>('/api/auth/verify-otp', {
-      method: 'POST',
-      body: JSON.stringify({ email, otp, requestedRole })
-    });
-  },
-
-  async resendOtp(email: string) {
-    return this.request<{ 
-      message: string; 
-      notice?: string;
-      deliveredTo?: string;
-      isTestingRedirect?: boolean;
-      cooldownSeconds: number;
-    }>('/api/auth/resend-otp', {
-      method: 'POST',
-      body: JSON.stringify({ email })
-    });
-  },
-
   async registerCitizen(data: {
     fullName: string;
     email: string;
-    mobile?: string;
+    confirmEmail?: string;
+    mobile: string;
+    confirmMobile?: string;
     password: string;
     confirmPassword: string;
     address?: string;
   }) {
-    return this.request<{ message: string; token: string; user: UserProfile }>('/api/auth/register', {
+    return this.request<{
+      success: boolean;
+      message: string;
+      email: string;
+    }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(data)
+    });
+  },
+
+  async verifyEmail(token: string) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      email: string;
+    }>('/api/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token })
+    });
+  },
+
+  async resendVerificationEmail(email: string) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      cooldownSeconds?: number;
+    }>('/api/auth/resend-verification', {
+      method: 'POST',
+      body: JSON.stringify({ email })
     });
   },
 
@@ -156,6 +153,10 @@ export const apiClient = {
   // Public endpoints
   async getPublicStats(): Promise<PublicStats> {
     return this.request<PublicStats>('/api/public/stats');
+  },
+
+  async getPublicOfficers(): Promise<PublicOfficer[]> {
+    return this.request<PublicOfficer[]>('/api/public/officers');
   },
 
   async trackPublicGrievance(trackingId: string): Promise<PublicGrievanceTrackResult> {

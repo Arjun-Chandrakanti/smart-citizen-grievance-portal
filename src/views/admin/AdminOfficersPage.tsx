@@ -40,7 +40,15 @@ export const AdminOfficersPage: React.FC = () => {
         apiClient.getOfficersList(),
         apiClient.getAdminDepartments().catch(() => [])
       ]);
-      setOfficers(list);
+      // Guarantee distinct officers by ID or email
+      const seen = new Set<string>();
+      const distinctOfficers = list.filter(o => {
+        const key = (o.email || o.id).toLowerCase().trim();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      setOfficers(distinctOfficers);
       setDepartments(depts);
       if (depts.length > 0 && !formData.departmentId) {
         setFormData(prev => ({ ...prev, departmentId: depts[0].id }));

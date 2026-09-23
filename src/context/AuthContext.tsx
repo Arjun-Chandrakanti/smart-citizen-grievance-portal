@@ -3,13 +3,7 @@ import { apiClient } from '../api/client.ts';
 import type { UserProfile, UserRole, NotificationItem } from '../types.ts';
 
 export interface LoginResult {
-  requiresOtp?: boolean;
   message?: string;
-  notice?: string;
-  email?: string;
-  deliveredTo?: string;
-  isTestingRedirect?: boolean;
-  cooldownSeconds?: number;
   user?: UserProfile;
 }
 
@@ -19,23 +13,16 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string, requestedRole: UserRole, remember?: boolean) => Promise<LoginResult>;
-  requestOtp: (email: string, requestedRole: UserRole) => Promise<LoginResult>;
-  verifyOtp: (email: string, otp: string, requestedRole?: UserRole, remember?: boolean) => Promise<UserProfile>;
-  resendOtp: (email: string) => Promise<{
-    message: string;
-    notice?: string;
-    deliveredTo?: string;
-    isTestingRedirect?: boolean;
-    cooldownSeconds: number;
-  }>;
   registerCitizen: (data: {
     fullName: string;
     email: string;
-    mobile?: string;
+    confirmEmail?: string;
+    mobile: string;
+    confirmMobile?: string;
     password: string;
     confirmPassword: string;
     address?: string;
-  }) => Promise<UserProfile>;
+  }) => Promise<{ success: boolean; message: string; email: string }>;
   logout: () => void;
   refreshUser: () => Promise<void>;
   notifications: NotificationItem[];
@@ -103,72 +90,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string, requestedRole: UserRole, remember = true): Promise<LoginResult> => {
     const res = await apiClient.login(email, password, requestedRole);
-    if (res.requiresOtp) {
-      return {
-        requiresOtp: true,
-        email: res.email || email,
-        deliveredTo: res.deliveredTo,
-        isTestingRedirect: res.isTestingRedirect,
-        message: res.message,
-        notice: res.notice,
-        cooldownSeconds: res.cooldownSeconds || 45
-      };
-    }
     if (res.token && res.user) {
       apiClient.setAuth(res.token, res.user, remember);
       setUser(res.user);
       setToken(res.token);
       await fetchNotifications();
-      return { user: res.user };
+      return { user: res.user, message: res.message };
     }
     return {
-      requiresOtp: true,
-      email,
-      deliveredTo: res.deliveredTo,
-      isTestingRedirect: res.isTestingRedirect,
-      message: res.message,
-      notice: res.notice
+      message: res.message
     };
-  };
-
-  const requestOtp = async (email: string, requestedRole: UserRole): Promise<LoginResult> => {
-    const res = await apiClient.requestOtp(email, requestedRole);
-    return {
-      requiresOtp: true,
-      email: res.email || email,
-      message: res.message,
-      notice: res.notice,
-      cooldownSeconds: res.cooldownSeconds || 45
-    };
-  };
-
-  const verifyOtp = async (email: string, otp: string, requestedRole?: UserRole, remember = true): Promise<UserProfile> => {
-    const res = await apiClient.verifyOtp(email, otp, requestedRole);
-    apiClient.setAuth(res.token, res.user, remember);
-    setUser(res.user);
-    setToken(res.token);
-    await fetchNotifications();
-    return res.user;
-  };
-
-  const resendOtp = async (email: string): Promise<{ message: string; cooldownSeconds: number }> => {
-    return apiClient.resendOtp(email);
   };
 
   const registerCitizen = async (data: {
     fullName: string;
     email: string;
-    mobile?: string;
+    confirmEmail?: string;
+    mobile: string;
+    confirmMobile?: string;
     password: string;
     confirmPassword: string;
     address?: string;
-  }): Promise<UserProfile> => {
-    const res = await apiClient.registerCitizen(data);
-    apiClient.setAuth(res.token, res.user, true);
-    setUser(res.user);
-    setToken(res.token);
-    await fetchNotifications();
-    return res.user;
+  }): Promise<{ success: boolean; message: string; email: string }> => {
+    return await apiClient.registerCitizen(data);
   };
 
   const logout = () => {
@@ -206,9 +150,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: Boolean(user && token),
         isLoading,
         login,
-        requestOtp,
-        verifyOtp,
-        resendOtp,
         registerCitizen,
         logout,
         refreshUser,

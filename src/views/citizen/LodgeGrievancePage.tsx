@@ -7,9 +7,11 @@ import {
   AlertCircle, 
   Navigation, 
   Clock, 
-  Image as ImageIcon,
   X,
-  ArrowRight
+  ArrowRight,
+  RefreshCw,
+  ExternalLink,
+  Crosshair
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import type { Category, Grievance } from '../../types.ts';
@@ -29,15 +31,20 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
   const [description, setDescription] = useState('');
   const [locationAddress, setLocationAddress] = useState('');
   const [wardArea, setWardArea] = useState('');
+  
+  // GPS Automatic Detection State
   const [latitude, setLatitude] = useState<number | undefined>(undefined);
   const [longitude, setLongitude] = useState<number | undefined>(undefined);
+  const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
   const [isGettingLocation, setIsGettingLocation] = useState(false);
-  const [locationSuccess, setLocationSuccess] = useState(false);
+  const [locationError, setLocationError] = useState<string | null>(null);
+  const [reverseGeocodingNotice, setReverseGeocodingNotice] = useState<string | null>(null);
 
   // Evidence upload
   const [evidencePreview, setEvidencePreview] = useState<string | null>(null);
   const [evidenceBase64, setEvidenceBase64] = useState<string | null>(null);
   const [evidenceFileName, setEvidenceFileName] = useState<string>('');
+  const [fileError, setFileError] = useState<string | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,37 +59,93 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
     }).catch(() => {});
   }, []);
 
-  const handleGetCurrentLocation = () => {
+  // Automatic GPS Coordinate Detection
+  const handleDetectLocation = () => {
+    setLocationError(null);
+    setReverseGeocodingNotice(null);
+
     if (!navigator.geolocation) {
-      alert('Geolocation is not supported by your browser.');
+      setLocationError('Geolocation is not supported by your browser or current device.');
       return;
     }
 
     setIsGettingLocation(true);
-    setLocationSuccess(false);
 
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLatitude(parseFloat(position.coords.latitude.toFixed(6)));
-        setLongitude(parseFloat(position.coords.longitude.toFixed(6)));
+      async (position) => {
+        const lat = parseFloat(position.coords.latitude.toFixed(6));
+        const lng = parseFloat(position.coords.longitude.toFixed(6));
+        const acc = position.coords.accuracy ? Math.round(position.coords.accuracy) : null;
+        
+        setLatitude(lat);
+        setLongitude(lng);
+        setLocationAccuracy(acc);
         setIsGettingLocation(false);
-        setLocationSuccess(true);
+
+        // Attempt reverse geocoding to suggest address & ward/locality
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`, {
+            headers: { 'Accept': 'application/json' }
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.address) {
+              const road = data.address.road || data.address.pedestrian || data.address.suburb || '';
+              const area = data.address.neighbourhood || data.address.suburb || data.address.city_district || data.address.city || '';
+              
+              if (!locationAddress.trim() && (road || area)) {
+                const parts = [road, data.address.house_number, area].filter(Boolean).join(', ');
+                setLocationAddress(parts || data.display_name?.split(',').slice(0, 3).join(', ') || '');
+              }
+              if (!wardArea.trim() && area) {
+                setWardArea(area);
+              }
+              setReverseGeocodingNotice('Street address and locality automatically suggested from detected GPS coordinates.');
+            }
+          }
+        } catch {
+          // Geocoding helper failed silently, coordinates are already successfully locked
+        }
       },
       (err) => {
-        console.warn('Geolocation error:', err);
         setIsGettingLocation(false);
-        alert('Could not retrieve GPS coordinates. Please ensure location permissions are enabled.');
+        if (err.code === 1) {
+          // PERMISSION_DENIED
+          setLocationError('Location permission was denied. Please allow location access in your browser or device settings.');
+        } else if (err.code === 2) {
+          // POSITION_UNAVAILABLE
+          setLocationError('GPS signal is currently unavailable. Please verify your device location settings.');
+        } else if (err.code === 3) {
+          // TIMEOUT
+          setLocationError('GPS location request timed out. Please click retry to detect again.');
+        } else {
+          setLocationError(err.message || 'Unable to detect GPS coordinates.');
+        }
       },
-      { timeout: 10000, enableHighAccuracy: true }
+      { timeout: 15000, enableHighAccuracy: true, maximumAge: 0 }
     );
   };
 
+  const clearLocation = () => {
+    setLatitude(undefined);
+    setLongitude(undefined);
+    setLocationAccuracy(null);
+    setLocationError(null);
+    setReverseGeocodingNotice(null);
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFileError(null);
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file (JPEG, PNG, WebP).');
+      setFileError('Please select a valid image file (JPEG, PNG, WebP).');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setFileError('File size exceeds 5MB limit.');
       return;
     }
 
@@ -100,6 +163,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
     setEvidencePreview(null);
     setEvidenceBase64(null);
     setEvidenceFileName('');
+    setFileError(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -162,58 +226,53 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
   // Success Confirmation Screen
   if (createdGrievance) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-8 animate-in fade-in zoom-in-95 duration-200">
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center shadow-xs">
-          <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4">
+      <div className="max-w-2xl mx-auto py-8">
+        <div className="bg-white rounded-2xl border border-emerald-200 shadow-sm p-6 sm:p-8 text-center">
+          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-4">
             <CheckCircle2 className="w-8 h-8" />
           </div>
-          <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider block mb-1">
-            Grievance Registered Successfully
-          </span>
-          <h2 className="text-2xl font-bold text-slate-900 mb-2">
-            Tracking ID: <span className="font-mono text-blue-600">{createdGrievance.trackingId}</span>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">
+            Grievance Registered Successfully!
           </h2>
-          <p className="text-sm text-slate-600 max-w-md mx-auto mb-6">
-            Your complaint has been logged into the live Supabase database with initial status <strong>SUBMITTED</strong>. 
-            The central administrator has been notified to review and assign a field officer.
+          <p className="text-slate-600 text-sm mt-1">
+            Your grievance has been submitted to the municipal portal and dispatched to the concerned department.
           </p>
 
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-left max-w-md mx-auto mb-8 text-xs space-y-2">
-            <div className="flex justify-between">
-              <span className="text-slate-500">Category:</span>
-              <span className="font-semibold text-slate-800">{createdGrievance.categoryName}</span>
+          <div className="my-6 p-4 rounded-xl bg-slate-50 border border-slate-200 inline-block text-left w-full max-w-md">
+            <div className="flex justify-between items-center py-1 border-b border-slate-200">
+              <span className="text-xs text-slate-500 font-medium">Tracking ID:</span>
+              <span className="text-sm font-mono font-bold text-blue-700">{createdGrievance.trackingId}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Ward / Area:</span>
-              <span className="font-semibold text-slate-800">{createdGrievance.wardArea}</span>
+            <div className="flex justify-between items-center py-1 border-b border-slate-200">
+              <span className="text-xs text-slate-500 font-medium">Department:</span>
+              <span className="text-xs font-semibold text-slate-800">{createdGrievance.departmentName}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">Standard SLA Turnaround:</span>
-              <span className="font-semibold text-slate-800">{selectedCategoryObj?.slaDays || 3} Days</span>
+            <div className="flex justify-between items-center py-1 border-b border-slate-200">
+              <span className="text-xs text-slate-500 font-medium">Category:</span>
+              <span className="text-xs font-semibold text-slate-800">{createdGrievance.categoryName}</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-slate-500">SLA Due Date:</span>
-              <span className="font-semibold text-blue-700">
-                {new Date(createdGrievance.slaDueAt).toLocaleString()}
-              </span>
+            <div className="flex justify-between items-center py-1">
+              <span className="text-xs text-slate-500 font-medium">Location:</span>
+              <span className="text-xs font-semibold text-slate-800 truncate max-w-[200px]">{createdGrievance.wardArea}</span>
             </div>
+            {createdGrievance.latitude && createdGrievance.longitude && (
+              <div className="flex justify-between items-center pt-1 border-t border-slate-200">
+                <span className="text-xs text-slate-500 font-medium">GPS Coordinates:</span>
+                <span className="text-xs font-mono text-slate-700">
+                  {createdGrievance.latitude.toFixed(4)}, {createdGrievance.longitude.toFixed(4)}
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => onSelectGrievance(createdGrievance.id)}
-              className="w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
               View Grievance Details
               <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate('my-grievances')}
-              className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold cursor-pointer"
-            >
-              Go to My Grievances
             </button>
             <button
               type="button"
@@ -222,12 +281,16 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                 setDescription('');
                 setLocationAddress('');
                 setWardArea('');
+                setLatitude(undefined);
+                setLongitude(undefined);
+                setLocationAccuracy(null);
                 setEvidencePreview(null);
                 setEvidenceBase64(null);
+                setEvidenceFileName('');
               }}
-              className="w-full sm:w-auto px-5 py-2.5 text-slate-600 hover:text-slate-900 text-xs font-medium cursor-pointer"
+              className="w-full sm:w-auto px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer"
             >
-              + Lodge Another
+              Lodge Another Grievance
             </button>
           </div>
         </div>
@@ -236,18 +299,23 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 py-6">
-      <div className="mb-6">
+    <div className="max-w-3xl mx-auto space-y-6">
+      {/* Header */}
+      <div>
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-semibold mb-2">
+          <PlusCircle className="w-3.5 h-3.5" />
+          Civic Complaint Registration
+        </div>
         <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-          Lodge a Civic Grievance
+          Lodge a New Grievance
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1">
-          Provide accurate details and photos to help municipal authorities inspect and resolve the issue quickly.
+          Submit municipal issues with automatic GPS location and photographic proof for swift officer dispatch.
         </p>
       </div>
 
       {error && (
-        <div className="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-3">
+        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
@@ -267,14 +335,13 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
           >
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
-                {cat.name} — SLA: {cat.slaDays} Days ({cat.departmentName || 'General Civic'})
+                {cat.name} ({cat.departmentName || 'General Civic'})
               </option>
             ))}
           </select>
           {selectedCategoryObj && (
-            <p className="text-[11px] text-slate-500 mt-1 flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-blue-600" />
-              Standard resolution SLA: <strong>{selectedCategoryObj.slaDays} business days</strong>
+            <p className="text-[11px] text-slate-500 mt-1">
+              {selectedCategoryObj.description}
             </p>
           )}
         </div>
@@ -293,6 +360,132 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50"
           />
           <span className="text-[11px] text-slate-400">Minimum 15 characters.</span>
+        </div>
+
+        {/* GPS LOCATION SECTION - Automatic Coordinate Detection */}
+        <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-1.5">
+                <Crosshair className="w-4 h-4 text-blue-600" />
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  GPS Location Capture
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Automatically capture exact physical coordinates via your device's GPS for precise field inspection.
+              </p>
+            </div>
+
+            {/* "Use Current Location" button */}
+            {latitude === undefined ? (
+              <button
+                type="button"
+                onClick={handleDetectLocation}
+                disabled={isGettingLocation}
+                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs shrink-0"
+              >
+                {isGettingLocation ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Detecting location...</span>
+                  </>
+                ) : (
+                  <>
+                    <Navigation className="w-4 h-4" />
+                    <span>Use Current Location</span>
+                  </>
+                )}
+              </button>
+            ) : (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleDetectLocation}
+                  disabled={isGettingLocation}
+                  className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${isGettingLocation ? 'animate-spin' : ''}`} />
+                  <span>Re-detect</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={clearLocation}
+                  className="px-2.5 py-1.5 text-rose-600 hover:bg-rose-50 rounded-lg text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Loading state indicator */}
+          {isGettingLocation && (
+            <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs flex items-center gap-2">
+              <RefreshCw className="w-4 h-4 text-blue-600 animate-spin shrink-0" />
+              <span>Acquiring GPS satellite fix and device coordinates...</span>
+            </div>
+          )}
+
+          {/* Error message with retry */}
+          {locationError && (
+            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start justify-between gap-2">
+              <div className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <span>{locationError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleDetectLocation}
+                className="text-xs font-semibold text-rose-700 hover:text-rose-900 underline shrink-0 cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+
+          {/* Success state display */}
+          {latitude !== undefined && longitude !== undefined && (
+            <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-emerald-900 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold flex items-center gap-1.5 text-emerald-800">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  GPS Coordinates Locked
+                </span>
+                {locationAccuracy !== null && (
+                  <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    Accurate to ±{locationAccuracy}m
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-xs font-mono pt-1">
+                <div className="bg-white px-3 py-1.5 rounded-lg border border-emerald-200">
+                  <span className="text-slate-500 font-sans mr-1.5">Latitude:</span>
+                  <span className="font-bold text-slate-800">{latitude.toFixed(6)}</span>
+                </div>
+                <div className="bg-white px-3 py-1.5 rounded-lg border border-emerald-200">
+                  <span className="text-slate-500 font-sans mr-1.5">Longitude:</span>
+                  <span className="font-bold text-slate-800">{longitude.toFixed(6)}</span>
+                </div>
+                <a
+                  href={`https://www.openstreetmap.org/?mlat=${latitude}&mlon=${longitude}#map=17/${latitude}/${longitude}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-700 hover:underline font-sans text-xs flex items-center gap-1 py-1"
+                >
+                  <span>Preview on Map</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+
+              {reverseGeocodingNotice && (
+                <p className="text-[11px] text-emerald-700 pt-1">
+                  ✓ {reverseGeocodingNotice}
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Location & Ward Info */}
@@ -329,61 +522,6 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
           </div>
         </div>
 
-        {/* GPS Coordinates & Geolocation helper */}
-        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-            <div>
-              <span className="text-xs font-semibold text-slate-800 block">
-                GPS Geolocation Coordinates (Optional but Recommended)
-              </span>
-              <span className="text-[11px] text-slate-500">
-                Helps the field officer locate the exact physical site immediately.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleGetCurrentLocation}
-              disabled={isGettingLocation}
-              className="px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
-            >
-              <Navigation className={`w-3.5 h-3.5 ${isGettingLocation ? 'animate-spin' : ''}`} />
-              {isGettingLocation ? 'Detecting GPS...' : 'Use My Current Location'}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div>
-              <label className="block text-slate-500 mb-1">Latitude</label>
-              <input
-                type="number"
-                step="any"
-                value={latitude !== undefined ? latitude : ''}
-                onChange={(e) => setLatitude(e.target.value ? parseFloat(e.target.value) : undefined)}
-                placeholder="e.g. 28.6139"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
-              />
-            </div>
-            <div>
-              <label className="block text-slate-500 mb-1">Longitude</label>
-              <input
-                type="number"
-                step="any"
-                value={longitude !== undefined ? longitude : ''}
-                onChange={(e) => setLongitude(e.target.value ? parseFloat(e.target.value) : undefined)}
-                placeholder="e.g. 77.2090"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white"
-              />
-            </div>
-          </div>
-
-          {locationSuccess && (
-            <p className="text-[11px] text-emerald-700 mt-2 flex items-center gap-1">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Accurate GPS coordinates successfully locked from browser.
-            </p>
-          )}
-        </div>
-
         {/* Evidence Photo Upload */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -392,6 +530,12 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
           <p className="text-[11px] text-slate-500 mb-2">
             Attach a clear photo of the site to substantiate the complaint.
           </p>
+
+          {fileError && (
+            <div className="mb-2 p-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+              {fileError}
+            </div>
+          )}
 
           {evidencePreview ? (
             <div className="relative rounded-xl border border-slate-200 p-2 bg-slate-50 inline-block">
@@ -448,7 +592,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
           >
             {isLoading ? (
               <>
-                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <RefreshCw className="w-4 h-4 animate-spin" />
                 Submitting Grievance...
               </>
             ) : (

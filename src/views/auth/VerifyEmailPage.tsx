@@ -1,0 +1,301 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  CheckCircle2, 
+  AlertCircle, 
+  RefreshCw, 
+  ArrowRight, 
+  ShieldCheck, 
+  Mail
+} from 'lucide-react';
+import { apiClient } from '../../api/client.ts';
+import { supabase } from '../../lib/supabase.ts';
+
+interface VerifyEmailPageProps {
+  token?: string;
+  onNavigateToLogin: (prefilledEmail?: string, verifiedBanner?: boolean) => void;
+}
+
+export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
+  token: initialToken,
+  onNavigateToLogin
+}) => {
+  const [token, setToken] = useState<string>(initialToken || '');
+  const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
+  const [message, setMessage] = useState<string>('');
+  const [verifiedEmail, setVerifiedEmail] = useState<string>('');
+  
+  // Resend state
+  const [resendEmail, setResendEmail] = useState<string>('');
+  const [isResending, setIsResending] = useState<boolean>(false);
+  const [resendNotice, setResendNotice] = useState<string | null>(null);
+  const [resendError, setResendError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isCancelled = false;
+
+    const checkVerification = async () => {
+      // 1. Check if redirected from Supabase with hash tokens (e.g. #access_token=...&type=signup)
+      if (typeof window !== 'undefined') {
+        const hash = window.location.hash;
+        if (hash && (hash.includes('access_token') || hash.includes('type=signup'))) {
+          console.log('[Supabase Auth] Detected confirmation hash in URL:', hash);
+          try {
+            const { data, error } = await supabase.auth.getSession();
+            if (!isCancelled) {
+              if (data?.session?.user) {
+                const email = data.session.user.email || '';
+                setStatus('success');
+                setMessage('Email verified successfully! Your account is now active.');
+                setVerifiedEmail(email);
+                setResendEmail(email);
+                // Clear hash for clean URL
+                window.history.replaceState(null, '', window.location.pathname);
+                return;
+              }
+            }
+          } catch (e) {
+            console.warn('Session check error from hash:', e);
+          }
+        }
+      }
+
+      // 2. Read token or token_hash from query string
+      let activeToken = initialToken;
+      let tokenHash = '';
+      let type = 'signup';
+
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        if (!activeToken) {
+          activeToken = params.get('token') || '';
+        }
+        tokenHash = params.get('token_hash') || '';
+        if (params.get('type')) {
+          type = params.get('type')!;
+        }
+      }
+
+      if (!activeToken && !tokenHash) {
+        // Also check if current session is already confirmed
+        const { data } = await supabase.auth.getSession();
+        if (data?.session?.user && (data.session.user.confirmed_at || (data.session.user as any).email_confirmed_at)) {
+          if (!isCancelled) {
+            setStatus('success');
+            setMessage('Email verified successfully! Your account is active.');
+            setVerifiedEmail(data.session.user.email || '');
+            return;
+          }
+        }
+
+        if (!isCancelled) {
+          setStatus('error');
+          setMessage('No verification token found. Please check your verification link or request a new one.');
+        }
+        return;
+      }
+
+      setToken(activeToken || tokenHash);
+
+      // 3. Verify with Supabase Auth or API backend
+      try {
+        if (tokenHash) {
+          const { data, error } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: type as any
+          });
+
+          if (error) {
+            throw error;
+          }
+
+          if (!isCancelled) {
+            setStatus('success');
+            setMessage('Email verified successfully! Your account is now active.');
+            if (data.user?.email) {
+              setVerifiedEmail(data.user.email);
+              setResendEmail(data.user.email);
+            }
+          }
+          return;
+        }
+
+        // Standard token verification via API client
+        const res = await apiClient.verifyEmail(activeToken!);
+        if (!isCancelled) {
+          setStatus('success');
+          setMessage(res.message || 'Email verified successfully! Your account is now active.');
+          if (res.email) {
+            setVerifiedEmail(res.email);
+            setResendEmail(res.email);
+          }
+        }
+      } catch (err: any) {
+        if (!isCancelled) {
+          setStatus('error');
+          setMessage(err.message || 'This verification link is invalid or has expired. Please request a new verification email.');
+        }
+      }
+    };
+
+    checkVerification();
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [initialToken]);
+
+  const handleResend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resendEmail.trim() || isResending) return;
+
+    setIsResending(true);
+    setResendNotice(null);
+    setResendError(null);
+
+    try {
+      await apiClient.resendVerificationEmail(resendEmail.trim().toLowerCase());
+      setResendNotice('Verification email sent. Please check your inbox and click the verification link to activate your account.');
+    } catch (err: any) {
+      console.error('[Supabase Resend Error]:', err);
+      setResendError(err.message || 'Unable to send verification email. Please try again.');
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="flex justify-center mb-3">
+          <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-md">
+            <ShieldCheck className="w-8 h-8" />
+          </div>
+        </div>
+        <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900">
+          Account Verification
+        </h2>
+        <p className="mt-1 text-center text-xs sm:text-sm text-slate-500">
+          Smart Citizen Grievance Portal &bull; Supabase Authentication
+        </p>
+      </div>
+
+      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
+        <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-2xl text-center space-y-6">
+          
+          {/* STATE 1: VERIFYING IN PROGRESS */}
+          {status === 'verifying' && (
+            <div className="py-6 space-y-4">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 text-blue-600 animate-spin">
+                <RefreshCw className="w-7 h-7" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-900">Verifying Email Address...</h3>
+              <p className="text-sm text-slate-500 max-w-xs mx-auto">
+                Please wait while we validate your Supabase verification token and activate your account.
+              </p>
+            </div>
+          )}
+
+          {/* STATE 2: VERIFICATION SUCCESSFUL */}
+          {status === 'success' && (
+            <div className="py-4 space-y-5">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 border-2 border-emerald-200">
+                <CheckCircle2 className="w-9 h-9" />
+              </div>
+              
+              <div className="space-y-2">
+                <h3 className="text-xl font-bold text-slate-900">Email Verified Successfully!</h3>
+                <p className="text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
+                  Your email address has been verified and your account is now activated. You can now log in to the portal and start using municipal grievance services.
+                </p>
+                {verifiedEmail && (
+                  <div className="inline-block mt-2 px-3 py-1 bg-emerald-50 border border-emerald-200 rounded-full text-xs font-semibold text-emerald-800">
+                    {verifiedEmail}
+                  </div>
+                )}
+              </div>
+
+              <div className="pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => onNavigateToLogin(verifiedEmail, true)}
+                  className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Proceed to Login</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STATE 3: VERIFICATION ERROR / EXPIRED */}
+          {status === 'error' && (
+            <div className="py-4 space-y-5 text-left">
+              <div className="text-center">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-rose-50 text-rose-600 border-2 border-rose-200 mb-3">
+                  <AlertCircle className="w-9 h-9" />
+                </div>
+                <h3 className="text-lg font-bold text-slate-900">Verification Link Invalid or Expired</h3>
+                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                  {message || 'This verification link is invalid, has expired, or has already been used.'}
+                </p>
+              </div>
+
+              {resendNotice && (
+                <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{resendNotice}</span>
+                </div>
+              )}
+
+              {resendError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{resendError}</span>
+                </div>
+              )}
+
+              {/* Resend Verification Form */}
+              <form onSubmit={handleResend} className="space-y-3 pt-2 border-t border-slate-100">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                  Request a New Verification Link:
+                </label>
+                <div className="relative">
+                  <input
+                    type="email"
+                    required
+                    value={resendEmail}
+                    onChange={(e) => setResendEmail(e.target.value)}
+                    placeholder="Enter your registered email"
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900"
+                  />
+                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isResending || !resendEmail.trim()}
+                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <RefreshCw className={`w-4 h-4 ${isResending ? 'animate-spin' : ''}`} />
+                  <span>{isResending ? 'Sending...' : 'Resend Verification Email'}</span>
+                </button>
+              </form>
+
+              <div className="pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => onNavigateToLogin()}
+                  className="text-xs text-slate-500 hover:text-slate-800 font-medium underline"
+                >
+                  Return to Login
+                </button>
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+    </div>
+  );
+};
+export default VerifyEmailPage;

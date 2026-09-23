@@ -12,7 +12,7 @@ import nodemailer, { type Transporter } from 'nodemailer';
  * - Optional: SMTP_FROM (defaults to '"Smart Citizen Grievance Portal" <SMTP_USER>')
  *
  * Security:
- * - Passwords, credentials, and OTP values are NEVER logged.
+ * - Passwords, credentials, and verification tokens are NEVER logged.
  * - SMTP credentials are strictly server-side and never exposed to the client.
  */
 
@@ -95,7 +95,7 @@ function getFromEmail(): string {
 /**
  * Returns the configured portal base URL for transactional CTAs.
  */
-function getPortalUrl(): string {
+export function getPortalUrl(): string {
   const url = process.env.APP_URL || '';
   if (url && url !== 'MY_APP_URL') {
     return url.replace(/\/$/, '');
@@ -133,14 +133,14 @@ export interface EmailDispatchResult {
 /**
  * Dispatches an email via Gmail SMTP (Nodemailer) with error handling.
  * Delivers directly to the recipient's inbox without sandbox redirection.
- * CRITICAL: Never logs OTP plaintext, passwords, or private keys.
+ * CRITICAL: Never logs passwords, tokens, or private keys.
  */
 async function sendMail(params: {
   to: string;
   subject: string;
   html: string;
   text: string;
-  type: 'OTP' | 'GRIEVANCE_SUBMITTED' | 'GRIEVANCE_ASSIGNED' | 'GRIEVANCE_STATUS' | 'GRIEVANCE_RESOLVED';
+  type: 'VERIFY_EMAIL' | 'GRIEVANCE_SUBMITTED' | 'GRIEVANCE_ASSIGNED' | 'GRIEVANCE_STATUS' | 'GRIEVANCE_RESOLVED';
   trackingId?: string;
 }): Promise<EmailDispatchResult> {
   const { to, subject, html, text, type, trackingId } = params;
@@ -296,71 +296,74 @@ function wrapEmailTemplate(contentHtml: string, previewText: string): string {
 }
 
 // =========================================================================
-// 1. SEND OTP EMAIL
+// 1. SEND ACCOUNT VERIFICATION EMAIL (SECURE VERIFICATION LINK)
 // =========================================================================
 
 /**
- * Sends a 6-digit login verification OTP via Gmail SMTP.
- * Security: OTP plaintext is never logged to the server or exposed.
+ * Sends a secure email verification link to activate a new citizen account.
+ * Security: Uses a cryptographically random token with expiration; no passwords or sensitive data in URL.
  */
-export async function sendOtpEmail(
+export async function sendVerificationEmail(
   email: string,
-  otp: string,
+  verificationUrl: string,
   citizenName?: string
 ): Promise<EmailDispatchResult> {
   const recipientName = citizenName ? citizenName.trim() : 'Citizen';
-  const subject = 'Your Smart Citizen Grievance Portal verification code';
-  const previewText = `Your 6-digit verification code is ${otp}. Valid for 5 minutes.`;
+  const subject = 'Verify Your Email Address - Smart Citizen Grievance Portal';
+  const previewText = `Click the verification link to activate your Smart Citizen Grievance Portal account.`;
 
   const contentHtml = `
-    <div style="margin-bottom: 20px;">
-      <h2 style="margin: 0 0 8px 0; font-size: 20px; font-weight: 700; color: #0f172a;">
-        Verify Your Identity
+    <div style="margin-bottom: 24px;">
+      <h2 style="margin: 0 0 10px 0; font-size: 22px; font-weight: 700; color: #0f172a;">
+        Verify Your Email Address
       </h2>
       <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.6;">
         Hello <strong>${recipientName}</strong>,
       </p>
-      <p style="margin: 8px 0 0 0; font-size: 14px; color: #475569; line-height: 1.6;">
-        We received a request to sign in to your Smart Citizen Grievance Portal account. Use the one-time verification code below to complete your authentication.
+      <p style="margin: 10px 0 0 0; font-size: 14px; color: #475569; line-height: 1.6;">
+        Thank you for registering an account on the <strong>Smart Citizen Grievance Portal</strong>. To activate your account and access municipal services, please click the button below to verify your email address.
       </p>
     </div>
 
-    <!-- OTP Display Box -->
-    <div style="background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 100%); border: 2px dashed #93c5fd; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
-      <div style="font-size: 11px; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px;">
-        One-Time Verification Code
-      </div>
-      <div style="font-family: 'Courier New', Courier, monospace; font-size: 38px; font-weight: 800; letter-spacing: 12px; color: #1e3a8a; line-height: 1.2; padding-left: 12px;">
-        ${otp}
-      </div>
-      <div style="display: inline-block; background-color: #ffffff; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 600; color: #1e40af; margin-top: 12px; border: 1px solid #bfdbfe;">
-        ⏱️ This code expires in 5 minutes
+    <!-- CTA Button Box -->
+    <div style="text-align: center; margin: 32px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px 20px;">
+      <a href="${verificationUrl}" target="_blank" rel="noopener noreferrer" style="background-color: #2563eb; color: #ffffff; padding: 14px 36px; border-radius: 8px; font-size: 15px; font-weight: 700; text-decoration: none; display: inline-block; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);">
+        Verify Email Address
+      </a>
+      <div style="margin-top: 14px; font-size: 12px; color: #64748b;">
+        ⏱️ This link is valid for 24 hours and can only be used once.
       </div>
     </div>
 
-    <!-- Security Warning -->
-    <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 6px; margin: 20px 0;">
+    <!-- Direct URL Box -->
+    <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 20px 0;">
+      <div style="font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">
+        Button not working? Copy and paste this URL into your browser:
+      </div>
+      <div style="word-break: break-all; font-family: monospace; font-size: 11px; color: #2563eb; line-height: 1.5;">
+        <a href="${verificationUrl}" style="color: #2563eb; text-decoration: underline;">${verificationUrl}</a>
+      </div>
+    </div>
+
+    <!-- Security Notice -->
+    <div style="background-color: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px 16px; border-radius: 6px; margin: 24px 0;">
       <div style="font-size: 12px; font-weight: 700; color: #92400e; margin-bottom: 4px;">
         🛡️ Security Notice
       </div>
       <div style="font-size: 12px; color: #78350f; line-height: 1.5;">
-        This code is single-use and will expire in 5 minutes. Never share this code with anyone, including portal officials or customer support staff. We will never call or message you asking for this OTP.
+        If you did not register for an account on the Smart Citizen Grievance Portal, please disregard this email. Your email will not be activated without clicking this verification link.
       </div>
     </div>
-
-    <p style="margin: 16px 0 0 0; font-size: 12px; color: #64748b; line-height: 1.5;">
-      If you did not initiate this login attempt, please disregard this email or review your account credentials immediately.
-    </p>
   `;
 
-  const text = `Your Smart Citizen Grievance Portal verification code is: ${otp}\n\nThis code expires in 5 minutes.\n\nSecurity notice: Do not share this code with anyone.`;
+  const text = `Hello ${recipientName},\n\nThank you for registering on the Smart Citizen Grievance Portal.\n\nPlease verify your email address to activate your account by clicking the link below:\n\n${verificationUrl}\n\nThis verification link is valid for 24 hours and can only be used once.\n\nIf you did not register for an account, please ignore this email.`;
 
   return sendMail({
     to: email,
     subject,
     html: wrapEmailTemplate(contentHtml, previewText),
     text,
-    type: 'OTP'
+    type: 'VERIFY_EMAIL'
   });
 }
 

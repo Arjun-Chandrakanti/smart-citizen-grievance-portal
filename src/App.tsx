@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import type { UserRole } from './types.ts';
 
@@ -10,6 +10,7 @@ import { AboutPage } from './views/public/AboutPage.tsx';
 import { ContactPage } from './views/public/ContactPage.tsx';
 import { LoginPage } from './views/auth/LoginPage.tsx';
 import { RegisterPage } from './views/auth/RegisterPage.tsx';
+import { VerifyEmailPage } from './views/auth/VerifyEmailPage.tsx';
 
 // Citizen Views & Layout
 import { CitizenLayout, type CitizenTab } from './components/layout/CitizenLayout.tsx';
@@ -35,14 +36,49 @@ import { AdminCategoriesPage } from './views/admin/AdminCategoriesPage.tsx';
 import { AdminReportsPage } from './views/admin/AdminReportsPage.tsx';
 import { AdminSchemaViewer } from './views/admin/AdminSchemaViewer.tsx';
 
-type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register';
+type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email';
 
 const MainContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
 
+  // Parse verification token or action from URL parameters if present
+  const [verifyToken, setVerifyToken] = useState<string | undefined>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const action = params.get('action');
+      const token = params.get('token');
+      const hash = window.location.hash;
+      if (action === 'verify-email' || token || (hash && hash.includes('type=signup'))) {
+        return token || undefined;
+      }
+    }
+    return undefined;
+  });
+
   // Public routing state
-  const [publicView, setPublicView] = useState<PublicNav>('home');
+  const [publicView, setPublicView] = useState<PublicNav>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const hash = window.location.hash;
+      if (params.get('action') === 'verify-email' || params.get('token') || (hash && hash.includes('type=signup'))) {
+        return 'verify-email';
+      }
+      if (params.get('verified') === 'true') {
+        return 'login';
+      }
+    }
+    return 'home';
+  });
+
   const [loginRole, setLoginRole] = useState<UserRole>('CITIZEN');
+  const [loginEmail, setLoginEmail] = useState<string>('');
+  const [loginVerifiedBanner, setLoginVerifiedBanner] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('verified') === 'true' || params.get('status') === 'success';
+    }
+    return false;
+  });
 
   // Role-specific Tab states
   const [citizenTab, setCitizenTab] = useState<CitizenTab>('dashboard');
@@ -168,9 +204,22 @@ const MainContent: React.FC = () => {
 
         {publicView === 'contact' && <ContactPage />}
 
+        {publicView === 'verify-email' && (
+          <VerifyEmailPage
+            token={verifyToken}
+            onNavigateToLogin={(email, verified) => {
+              if (email) setLoginEmail(email);
+              if (verified) setLoginVerifiedBanner(true);
+              setPublicView('login');
+            }}
+          />
+        )}
+
         {publicView === 'login' && (
           <LoginPage
             initialRole={loginRole}
+            prefilledEmail={loginEmail}
+            verifiedBanner={loginVerifiedBanner}
             onNavigateToRegister={() => setPublicView('register')}
             onSuccess={() => {
               // Context will automatically update state and trigger role view
@@ -180,7 +229,10 @@ const MainContent: React.FC = () => {
 
         {publicView === 'register' && (
           <RegisterPage
-            onNavigateToLogin={() => setPublicView('login')}
+            onNavigateToLogin={(email) => {
+              if (email) setLoginEmail(email);
+              setPublicView('login');
+            }}
             onSuccess={() => {
               // Context registers and sets citizen state automatically
             }}

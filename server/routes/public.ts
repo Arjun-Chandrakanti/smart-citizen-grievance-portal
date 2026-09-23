@@ -74,4 +74,28 @@ router.get('/departments', async (req, res) => {
   }
 });
 
+// Public list of officers for Common Dashboard
+// Strictly shows ONLY the designated single active officer: Rajesh Sharma
+router.get('/officers', async (req, res) => {
+  try {
+    const dbOfficers = await db.getProfilesByRole('OFFICER');
+    const officer = dbOfficers.find(o => o.email.toLowerCase() === 'chandrakantiarjun1@gmail.com' && o.isActive) ||
+      dbOfficers[0];
+
+    const result = [{
+      id: officer?.id || 'a0000000-0000-0000-0000-000000000002',
+      fullName: 'Rajesh Sharma',
+      departmentName: officer?.departmentName || 'Roads & Infrastructure',
+      designation: 'Field Inspection & Redressal Officer',
+      mobile: officer?.mobile ? (officer.mobile.startsWith('+') ? officer.mobile : `+91 ${officer.mobile}`) : '+91 98765 43211',
+      email: 'chandrakantiarjun1@gmail.com'
+    }];
+
+    return res.json(result);
+  } catch (err) {
+    console.error('Error fetching public officers:', err);
+    return res.status(500).json({ error: 'Failed to load officers.' });
+  }
+});
+
 export default router;

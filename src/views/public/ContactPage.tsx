@@ -25,7 +25,7 @@ export const ContactPage: React.FC = () => {
             <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
             <h3 className="text-lg font-bold text-slate-900">Message Received</h3>
             <p className="text-xs sm:text-sm text-slate-600 max-w-sm mx-auto">
-              Thank you for reaching out. Inquiries regarding this capstone project are routed to the project development team.
+              Thank you for reaching out. Inquiries regarding portal operations and municipal administrative support are routed to the portal administration desk.
             </p>
             <button
               type="button"
@@ -69,7 +69,7 @@ export const ContactPage: React.FC = () => {
                 required
                 value={form.subject}
                 onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                placeholder="e.g. Demonstration setup inquiry / System feedback"
+                placeholder="e.g. Portal inquiry / System feedback"
                 className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -100,8 +100,8 @@ export const ContactPage: React.FC = () => {
       <div className="p-4 rounded-xl bg-slate-100 border border-slate-200 text-xs text-slate-600 flex items-start gap-3">
         <ShieldAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
         <p>
-          Note: This form is intended for academic evaluation and demonstration questions. For active grievances, 
-          please register as a Citizen and submit a complaint through the authenticated portal with real photographic evidence.
+          Note: This inquiry desk is for portal questions and technical support. For lodging complaints regarding civic infrastructure or municipal services, 
+          please register or sign in as a Citizen to submit a grievance with automatic GPS coordinates and photographic proof.
         </p>
       </div>
     </div>

@@ -5,13 +5,13 @@ import {
   Search, 
   UserCheck, 
   Wrench, 
-  KeyRound, 
+  Lock, 
   Mail, 
   CheckCircle2, 
   Clock, 
   ShieldCheck, 
-  Sparkles,
-  ArrowRight
+  MapPin,
+  Users
 } from 'lucide-react';
 
 export const AboutPage: React.FC = () => {
@@ -27,7 +27,7 @@ export const AboutPage: React.FC = () => {
           About Smart Citizen Grievance Portal
         </h1>
         <p className="text-slate-600 text-sm sm:text-base mt-3 leading-relaxed">
-          A centralized digital platform engineered to bridge the gap between citizens, municipal administrators, 
+          A centralized digital platform engineered to connect citizens, municipal administrators, 
           and field officers for transparent, accountable, and time-bound grievance resolution.
         </p>
       </div>
@@ -40,7 +40,7 @@ export const AboutPage: React.FC = () => {
           </div>
           <h2 className="text-lg font-bold text-slate-900">What is the Portal?</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            The Smart Citizen Grievance Portal is a web-based public service platform that allows citizens to report civic problems—such as pothole repairs, street lighting failures, sanitation issues, and water supply disruptions—directly to the concerned municipal authorities.
+            The Smart Citizen Grievance Portal is a real-world civic governance and municipal service management platform that empowers citizens to report civic problems—such as pothole repairs, street lighting failures, sanitation issues, and water supply disruptions—directly to designated municipal departments.
           </p>
         </div>
 
@@ -50,7 +50,7 @@ export const AboutPage: React.FC = () => {
           </div>
           <h2 className="text-lg font-bold text-slate-900">Purpose of the System</h2>
           <p className="text-slate-600 text-xs sm:text-sm leading-relaxed">
-            The core purpose of this system is to replace manual, paper-driven complaint procedures with an automated, transparent workflow. By tracking grievances under strict Service Level Agreements (SLAs), the portal ensures municipal accountability and prompt redressal.
+            The core purpose of this system is to replace manual, paper-driven complaint procedures with an automated, transparent workflow. By assigning dedicated field officers, enforcing SLA turnaround guidelines, and providing live tracking, the portal ensures municipal accountability and prompt redressal.
           </p>
         </div>
       </div>
@@ -69,13 +69,13 @@ export const AboutPage: React.FC = () => {
               <span>Submitting a Grievance</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Citizens can register or sign in to lodge complaints in just a few steps:
+              Citizens can register with email and phone confirmation to lodge complaints in just a few steps:
             </p>
             <ul className="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
               <li>Select the municipal department and grievance category.</li>
-              <li>Provide a clear title, description, and location details (ward/area).</li>
+              <li>Provide description and automatically detect device GPS coordinates.</li>
               <li>Attach optional photographic proof of the ground issue.</li>
-              <li>Receive an instant unique tracking ID (e.g., <span className="font-mono font-medium text-slate-800">GRV-2026-00001</span>) and email confirmation.</li>
+              <li>Receive an instant unique tracking ID (e.g., <span className="font-mono font-medium text-slate-800">GRV-2026-0001</span>) and email confirmation.</li>
             </ul>
           </div>
 
@@ -89,7 +89,7 @@ export const AboutPage: React.FC = () => {
             </p>
             <ul className="text-xs text-slate-600 space-y-1.5 list-disc list-inside">
               <li>Public Search: Check current progress using only the tracking ID without logging in.</li>
-              <li>Citizen Dashboard: View an active timeline of all lodged grievances, assigned officers, and estimated resolution dates.</li>
+              <li>Citizen Dashboard: View an active timeline of all lodged grievances and assigned officers.</li>
               <li>Status History: Inspect timestamped remarks and audit trails at every step of redressal.</li>
             </ul>
           </div>
@@ -110,7 +110,7 @@ export const AboutPage: React.FC = () => {
               <span>Administrator Oversight</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Administrators oversee all incoming grievances across departments, monitor real-time resolution metrics, verify category SLA compliance, and address overdue tickets.
+              Administrators oversee all incoming grievances across departments, monitor real-time resolution metrics, verify jurisdictional alignment, and address escalated issues.
             </p>
           </div>
 
@@ -120,7 +120,7 @@ export const AboutPage: React.FC = () => {
               <span>Officer Assignment</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Administrators route grievances to qualified departmental field officers based on location, department, and active workload, triggering immediate assignment notifications.
+              Administrators route grievances to qualified departmental field officers based on ward location, department, and active workload, triggering immediate assignment notifications.
             </p>
           </div>
 
@@ -130,27 +130,27 @@ export const AboutPage: React.FC = () => {
               <span>Field Officer Action</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              Assigned officers conduct site inspections, update status to <span className="font-semibold text-amber-700">In Progress</span>, and mark grievances as <span className="font-semibold text-emerald-700">Resolved</span> with completion remarks and evidence.
+              Assigned officers conduct site inspections using GPS coordinates, update status to <span className="font-semibold text-amber-700">In Progress</span>, and mark grievances as <span className="font-semibold text-emerald-700">Resolved</span> with completion remarks.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Security & Communication: OTP and Email Notifications */}
+      {/* Security & Communication */}
       <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs space-y-6">
         <div>
           <span className="text-xs font-bold uppercase tracking-wider text-blue-600">Security & Communication</span>
-          <h2 className="text-xl font-bold text-slate-900 mt-1">Authentication & Email Notifications</h2>
+          <h2 className="text-xl font-bold text-slate-900 mt-1">Authentication & Automated Notifications</h2>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="p-5 rounded-xl bg-blue-50/50 border border-blue-100 space-y-2.5">
             <div className="flex items-center gap-2 text-blue-950 font-semibold text-sm">
-              <KeyRound className="w-4 h-4 text-blue-600" />
-              <span>Email OTP Verification</span>
+              <Lock className="w-4 h-4 text-blue-600" />
+              <span>Secure Authentication & Confirmation</span>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
-              To protect user accounts, logging in requires two-factor email verification. A time-limited 6-digit One-Time Password (OTP) is dispatched to the user’s registered email address. Codes are cryptographically hashed, subject to cooldown rate limits, and expire automatically after 5 minutes.
+              Citizen accounts are safeguarded by cryptographic password hashing and rigorous dual-contact confirmation (email and mobile validation). Access controls strictly segment permissions between Citizens, Field Officers, and Municipal Administrators.
             </p>
           </div>
 
@@ -190,7 +190,7 @@ export const AboutPage: React.FC = () => {
             </div>
             <h3 className="font-semibold text-slate-800 text-xs">Time-Bound Redressal</h3>
             <p className="text-[11px] leading-relaxed text-slate-500">
-              Departmental SLAs set clear deadlines, helping officers resolve citizen problems within expected timelines.
+              Structured departmental workflows set clear targets, helping officers resolve citizen problems promptly.
             </p>
           </div>
 
@@ -210,17 +210,17 @@ export const AboutPage: React.FC = () => {
             </div>
             <h3 className="font-semibold text-slate-800 text-xs">Secure Access</h3>
             <p className="text-[11px] leading-relaxed text-slate-500">
-              Strict role-based permissions and email OTP verification safeguard citizen data and municipal records.
+              Strict role-based permissions and secure sessions safeguard citizen data and municipal records.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Project Note */}
+      {/* Platform Architecture & Infrastructure Note */}
       <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-600 leading-relaxed space-y-1">
-        <p className="font-semibold text-slate-800">B.Tech Project Overview</p>
+        <p className="font-semibold text-slate-800">Municipal Platform & Digital Governance Standards</p>
         <p>
-          This application was developed as a B.Tech project in Computer Science and Engineering to demonstrate the practical application of modern web technologies in civic administration. It provides a full-stack implementation of citizen service delivery, administrative workload balancing, and multi-channel notification architecture.
+          The Smart Citizen Grievance Portal is engineered to enterprise civic technology standards, delivering resilient citizen complaint intake, automated department routing, GPS location verification, transparent audit trails, and multi-tier administrative governance for municipal corporations and local government bodies.
         </p>
       </div>
     </div>

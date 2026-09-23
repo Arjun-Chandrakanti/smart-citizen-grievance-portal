@@ -25,14 +25,15 @@ import {
 
 export interface StoredProfile extends UserProfile {
   passwordHash: string;
+  isEmailVerified?: boolean;
 }
 
-export interface EmailOtpRecord {
+export interface EmailVerificationToken {
   id: string;
+  userId: string;
   email: string;
-  otpHash: string;
+  token: string;
   expiresAt: string;
-  attempts: number;
   used: boolean;
   createdAt: string;
 }
@@ -113,6 +114,7 @@ function mapProfileRow(row: any): StoredProfile {
     departmentId: row.department_id || undefined,
     departmentName: row.department?.name || undefined,
     isActive: row.is_active ?? true,
+    isEmailVerified: row.is_email_verified ?? (row.is_active ?? true),
     createdAt: row.created_at
   };
 }
@@ -208,7 +210,7 @@ class CentralizedDatabase {
   private memRemarks = new Map<string, RemarkItem[]>();
   private memFeedback = new Map<string, GrievanceFeedback>();
   private memNotifications: NotificationItem[] = [];
-  private memOtps: EmailOtpRecord[] = [];
+  private memVerificationTokens: EmailVerificationToken[] = [];
 
   constructor() {
     this.seedInMemoryStore();
@@ -336,6 +338,7 @@ class CentralizedDatabase {
       mobile: '9876543210',
       role: 'ADMIN',
       isActive: true,
+      isEmailVerified: true,
       createdAt: '2026-01-01T00:00:00.000Z'
     };
 
@@ -343,12 +346,13 @@ class CentralizedDatabase {
       id: 'a0000000-0000-0000-0000-000000000002',
       email: 'chandrakantiarjun1@gmail.com',
       passwordHash: defaultPasswordHash,
-      fullName: 'Officer Vikram Sharma',
+      fullName: 'Rajesh Sharma',
       mobile: '9876543211',
       role: 'OFFICER',
       departmentId: deptRoads.id,
       departmentName: deptRoads.name,
       isActive: true,
+      isEmailVerified: true,
       createdAt: '2026-01-01T00:00:00.000Z'
     };
 
@@ -357,12 +361,13 @@ class CentralizedDatabase {
       id: 'a0000000-0000-0000-0000-000000000008',
       email: 'chandrkantiarjun1@gmail.com',
       passwordHash: defaultPasswordHash,
-      fullName: 'Officer Vikram Sharma',
+      fullName: 'Rajesh Sharma',
       mobile: '9876543211',
       role: 'OFFICER',
       departmentId: deptRoads.id,
       departmentName: deptRoads.name,
       isActive: true,
+      isEmailVerified: true,
       createdAt: '2026-01-01T00:00:00.000Z'
     };
 
@@ -375,6 +380,7 @@ class CentralizedDatabase {
       address: 'Flat 302, Green Valley Apartments, Ward 14',
       role: 'CITIZEN',
       isActive: true,
+      isEmailVerified: true,
       createdAt: '2026-01-01T00:00:00.000Z'
     };
 
@@ -525,7 +531,7 @@ class CentralizedDatabase {
         grievanceId: grv1Id,
         trackingId: grv1.trackingId,
         title: 'Grievance Assigned',
-        message: `Your grievance ${grv1.trackingId} has been assigned to Officer Vikram Sharma.`,
+        message: `Your grievance ${grv1.trackingId} has been assigned to Rajesh Sharma.`,
         isRead: false,
         createdAt: grv1.updatedAt!
       },
@@ -610,18 +616,36 @@ class CentralizedDatabase {
   public async getProfilesByRole(role: UserRole): Promise<StoredProfile[]> {
     if (this.supabase && this.isSupabaseConnected) {
       try {
-        const { data, error } = await this.supabase
+        let query = this.supabase
           .from('profiles')
           .select('*, department:departments(name, code)')
-          .eq('role', role)
-          .order('created_at', { ascending: false });
+          .eq('role', role);
 
-        if (!error && data) {
-          const profiles = data.map(mapProfileRow);
+        if (role === 'OFFICER') {
+          query = query.ilike('email', 'chandrakantiarjun1@gmail.com');
+        }
+
+        const { data, error } = await query.order('created_at', { ascending: false });
+
+        if (!error && data && data.length > 0) {
+          const profiles = data.map(mapProfileRow).map(p => {
+            if (p.role === 'OFFICER') {
+              return { ...p, fullName: 'Rajesh Sharma' };
+            }
+            return p;
+          });
           profiles.forEach(p => this.memProfiles.set(p.id, p));
           return profiles;
         }
       } catch {}
+    }
+
+    if (role === 'OFFICER') {
+      const officer = Array.from(this.memProfiles.values())
+        .find(p => p.role === 'OFFICER' && p.email.toLowerCase() === 'chandrakantiarjun1@gmail.com');
+      if (officer) {
+        return [{ ...officer, fullName: 'Rajesh Sharma' }];
+      }
     }
 
     return Array.from(this.memProfiles.values())
@@ -636,7 +660,8 @@ class CentralizedDatabase {
       id,
       email: profile.email.toLowerCase().trim(),
       fullName: profile.fullName.trim(),
-      isActive: profile.isActive ?? true,
+      isActive: profile.isActive ?? false,
+      isEmailVerified: profile.isEmailVerified ?? false,
       createdAt: profile.createdAt || new Date().toISOString()
     };
 
@@ -667,6 +692,9 @@ class CentralizedDatabase {
 
         if (!error && data) {
           const mapped = mapProfileRow(data);
+          // Preserve memory flags if Supabase schema doesn't have is_email_verified column yet
+          mapped.isEmailVerified = created.isEmailVerified;
+          mapped.isActive = created.isActive;
           this.memProfiles.set(mapped.id, mapped);
           return mapped;
         }
@@ -1880,144 +1908,74 @@ class CentralizedDatabase {
   }
 
   // ==========================================
-  // 9. OTP SECURE STORAGE
+  // 9. EMAIL VERIFICATION TOKEN SECURE STORAGE
   // ==========================================
 
-  public async storeOtp(params: { email: string; otpHash: string; expiresAt: Date }): Promise<void> {
+  public async storeVerificationToken(params: {
+    userId: string;
+    email: string;
+    token: string;
+    expiresAt: Date;
+  }): Promise<void> {
     const id = crypto.randomUUID();
     const nowIso = new Date().toISOString();
     const expiresIso = params.expiresAt.toISOString();
     const normalizedEmail = params.email.toLowerCase().trim();
 
-    const record: EmailOtpRecord = {
+    const record: EmailVerificationToken = {
       id,
+      userId: params.userId,
       email: normalizedEmail,
-      otpHash: params.otpHash,
+      token: params.token,
       expiresAt: expiresIso,
-      attempts: 0,
       used: false,
       createdAt: nowIso
     };
 
-    // Invalidate previous OTPs for this email in memory
-    this.memOtps.forEach(o => {
-      if (o.email === normalizedEmail) o.used = true;
+    // Invalidate previous verification tokens for this user/email
+    this.memVerificationTokens.forEach(t => {
+      if (t.email === normalizedEmail || t.userId === params.userId) {
+        t.used = true;
+      }
     });
-    this.memOtps.push(record);
-
-    if (this.supabase && this.isSupabaseConnected) {
-      try {
-        await this.supabase
-          .from('email_otps')
-          .update({ used: true })
-          .ilike('email', normalizedEmail)
-          .eq('used', false);
-
-        await this.supabase
-          .from('email_otps')
-          .insert({
-            id,
-            email: normalizedEmail,
-            otp_hash: params.otpHash,
-            expires_at: expiresIso,
-            attempts: 0,
-            used: false,
-            created_at: nowIso
-          });
-      } catch {}
-    }
+    this.memVerificationTokens.push(record);
   }
 
-  public async getLatestActiveOtp(email: string): Promise<EmailOtpRecord | null> {
-    const normalizedEmail = email.toLowerCase().trim();
-
-    if (this.supabase && this.isSupabaseConnected) {
-      try {
-        const { data, error } = await this.supabase
-          .from('email_otps')
-          .select('*')
-          .ilike('email', normalizedEmail)
-          .eq('used', false)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (!error && data) {
-          return {
-            id: data.id,
-            email: data.email,
-            otpHash: data.otp_hash,
-            expiresAt: data.expires_at,
-            attempts: data.attempts || 0,
-            used: data.used || false,
-            createdAt: data.created_at
-          };
-        }
-      } catch {}
-    }
-
-    const matched = this.memOtps
-      .filter(o => o.email === normalizedEmail && !o.used)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-    return matched[0] || null;
+  public async findVerificationToken(token: string): Promise<EmailVerificationToken | null> {
+    const cleanToken = token.trim();
+    const found = this.memVerificationTokens.find(t => t.token === cleanToken);
+    return found || null;
   }
 
-  public async incrementOtpAttempts(id: string, email: string): Promise<number> {
-    const item = this.memOtps.find(o => o.id === id);
-    let attempts = 1;
-    if (item) {
-      item.attempts += 1;
-      attempts = item.attempts;
-    }
-
-    if (this.supabase && this.isSupabaseConnected) {
-      try {
-        await this.supabase
-          .from('email_otps')
-          .update({ attempts })
-          .eq('id', id);
-      } catch {}
-    }
-
-    return attempts;
-  }
-
-  public async markOtpUsed(id: string, email: string): Promise<void> {
-    const item = this.memOtps.find(o => o.id === id);
+  public async markVerificationTokenUsed(tokenId: string): Promise<void> {
+    const item = this.memVerificationTokens.find(t => t.id === tokenId);
     if (item) item.used = true;
+  }
+
+  public async verifyUserProfileEmail(userId: string): Promise<StoredProfile | null> {
+    const profile = this.memProfiles.get(userId);
+    if (profile) {
+      profile.isEmailVerified = true;
+      profile.isActive = true;
+      this.memProfiles.set(userId, profile);
+    }
 
     if (this.supabase && this.isSupabaseConnected) {
       try {
         await this.supabase
-          .from('email_otps')
-          .update({ used: true })
-          .eq('id', id);
+          .from('profiles')
+          .update({ is_active: true, is_email_verified: true })
+          .eq('id', userId);
       } catch {}
     }
+
+    return profile || null;
   }
 
-  public async getLastOtpSentAt(email: string): Promise<Date | null> {
+  public async getLastVerificationEmailSentAt(email: string): Promise<Date | null> {
     const normalizedEmail = email.toLowerCase().trim();
-
-    if (this.supabase && this.isSupabaseConnected) {
-      try {
-        const { data, error } = await this.supabase
-          .from('email_otps')
-          .select('created_at')
-          .ilike('email', normalizedEmail)
-          .order('created_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        if (!error && data?.created_at) {
-          return new Date(data.created_at);
-        }
-      } catch {}
-    }
-
-    const matched = this.memOtps
-      .filter(o => o.email === normalizedEmail)
+    const matched = this.memVerificationTokens
+      .filter(t => t.email === normalizedEmail)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
     if (matched.length > 0) {
