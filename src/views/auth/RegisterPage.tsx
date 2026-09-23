@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   User, 
   Mail, 
@@ -7,11 +7,8 @@ import {
   MapPin, 
   AlertCircle, 
   ArrowRight, 
-  CheckCircle2, 
   ShieldCheck, 
-  RefreshCw,
-  Send,
-  Inbox
+  RefreshCw
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 
@@ -20,13 +17,10 @@ interface RegisterPageProps {
   onSuccess?: () => void;
 }
 
-type RegistrationStep = 'form' | 'verification_sent';
-
 export const RegisterPage: React.FC<RegisterPageProps> = ({
   onNavigateToLogin,
+  onSuccess
 }) => {
-  const [step, setStep] = useState<RegistrationStep>('form');
-  
   // Registration Form State
   const [formData, setFormData] = useState({
     fullName: '',
@@ -39,24 +33,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     address: ''
   });
 
-  // Verification state & Cooldown
-  const [registeredEmail, setRegisteredEmail] = useState('');
-  const [verificationUrl, setVerificationUrl] = useState<string>('');
-  const [cooldownSeconds, setCooldownSeconds] = useState(0);
-
   // Status & Feedback
   const [error, setError] = useState<string | null>(null);
-  const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-
-  // Cooldown countdown timer
-  useEffect(() => {
-    if (cooldownSeconds <= 0) return;
-    const timer = setInterval(() => {
-      setCooldownSeconds(prev => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [cooldownSeconds]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -64,11 +43,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     if (error) setError(null);
   };
 
-  // STEP 1: Validate Form & Register Account in Pending Verification State
+  // Validate Form & Register Account Immediately
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSuccessNotice(null);
 
     // 1. Mandatory Fields Validation
     if (!formData.fullName.trim()) {
@@ -149,7 +127,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     setIsLoading(true);
 
     try {
-      const res = await apiClient.registerCitizen({
+      await apiClient.registerCitizen({
         fullName: formData.fullName.trim(),
         email: cleanEmail,
         confirmEmail: cleanConfirmEmail,
@@ -160,13 +138,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         address: formData.address.trim()
       });
 
-      setRegisteredEmail(cleanEmail);
-      if (res.verificationUrl) {
-        setVerificationUrl(res.verificationUrl);
+      // Account is created immediately; direct citizen to login
+      onNavigateToLogin(cleanEmail);
+      if (onSuccess) {
+        onSuccess();
       }
-      setSuccessNotice('Registration successful. Please check your email and click the confirmation link to activate your account.');
-      setCooldownSeconds(30);
-      setStep('verification_sent');
     } catch (err: any) {
       console.error('[Registration Error in Browser]:', err);
       const detail = err.details || err.message || '';
@@ -180,153 +156,6 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     }
   };
 
-  // STEP 2: Resend Verification Email
-  const handleResendVerification = async () => {
-    if (cooldownSeconds > 0 || isLoading || !registeredEmail) return;
-
-    setError(null);
-    setSuccessNotice(null);
-    setIsLoading(true);
-
-    try {
-      const res = await apiClient.resendVerificationEmail(registeredEmail);
-      if (res.verificationUrl) {
-        setVerificationUrl(res.verificationUrl);
-      }
-      setSuccessNotice('Registration successful. Please check your email and click the confirmation link to activate your account.');
-      setCooldownSeconds(res.cooldownSeconds || 30);
-    } catch (err: any) {
-      console.error('[Resend Error in Browser]:', err);
-      const detail = err.details || err.message || '';
-      setError(`Unable to send verification email. Please try again.${detail ? ` (${detail})` : ''}`);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // RENDER: STEP 2 - VERIFICATION EMAIL SENT SCREEN
-  if (step === 'verification_sent') {
-    return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="flex justify-center mb-3">
-            <div className="w-16 h-16 bg-blue-50 border-2 border-blue-200 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm">
-              <Inbox className="w-8 h-8 animate-pulse text-blue-600" />
-            </div>
-          </div>
-          <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900">
-            Confirm Your Email Address
-          </h2>
-          <p className="mt-1 text-center text-sm text-slate-600 max-w-sm mx-auto">
-            Your account has been registered and is pending email confirmation.
-          </p>
-        </div>
-
-        <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-          <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-xl space-y-6">
-            
-            {/* Required Notification Banner */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-5 text-blue-900">
-              <div className="flex items-start gap-3.5">
-                <Send className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                <div className="space-y-2">
-                  <div className="font-bold text-sm text-blue-950">
-                    Registration successful!
-                  </div>
-                  <p className="text-xs text-blue-800 leading-relaxed">
-                    Please check your email and click the verification link to activate your account.
-                  </p>
-                  <div className="pt-2 border-t border-blue-200/60">
-                    <span className="text-[11px] font-medium text-blue-700 block uppercase tracking-wider">
-                      Verification email sent to:
-                    </span>
-                    <span className="text-sm font-bold text-blue-950 break-all block mt-0.5">
-                      {registeredEmail}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-blue-700 italic pt-1">
-                    After verification, return to the portal and sign in.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {error && (
-              <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-lg flex items-start gap-2.5 text-rose-800 text-sm">
-                <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-                <span className="flex-1 leading-snug">{error}</span>
-              </div>
-            )}
-
-            {successNotice && (
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg flex items-center gap-2 text-emerald-800 text-xs">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>{successNotice}</span>
-              </div>
-            )}
-
-            {/* How It Works Steps */}
-            <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-lg p-4 text-xs text-slate-600">
-              <div className="font-semibold text-slate-800 text-xs uppercase tracking-wider">
-                Next Steps to Activate:
-              </div>
-              <div className="flex items-center gap-2.5 text-slate-700">
-                <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                <span>Open the confirmation email sent to your inbox.</span>
-              </div>
-              <div className="flex items-center gap-2.5 text-slate-700">
-                <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                <span>Click the <strong>"Confirm Email Address"</strong> button in the email.</span>
-              </div>
-              <div className="flex items-center gap-2.5 text-slate-700">
-                <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
-                <span>Return here and log in with your credentials to access your dashboard.</span>
-              </div>
-            </div>
-
-            {/* Resend Verification Email Section */}
-            <div className="pt-2 border-t border-slate-100 flex flex-col items-center gap-3">
-              <button
-                type="button"
-                onClick={handleResendVerification}
-                disabled={isLoading || cooldownSeconds > 0}
-                className={`inline-flex items-center gap-2 text-sm font-semibold transition-colors ${
-                  cooldownSeconds > 0 || isLoading
-                    ? 'text-slate-400 cursor-not-allowed'
-                    : 'text-blue-600 hover:text-blue-700 hover:underline'
-                }`}
-              >
-                <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
-                <span>
-                  {cooldownSeconds > 0 
-                    ? `Resend Confirmation Email (${cooldownSeconds}s)`
-                    : 'Resend Confirmation Email'}
-                </span>
-              </button>
-              <p className="text-xs text-slate-500 text-center">
-                Didn't receive the email? Check your spam/junk folder or click above to resend.
-              </p>
-            </div>
-
-            {/* Proceed to Login Button */}
-            <div className="pt-4 border-t border-slate-200">
-              <button
-                type="button"
-                onClick={() => onNavigateToLogin(registeredEmail)}
-                className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2"
-              >
-                <span>Proceed to Login</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // RENDER: STEP 1 - REGISTRATION FORM
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
@@ -524,26 +353,21 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               </div>
             </div>
 
-            {/* Verification Process Notice */}
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-600 leading-relaxed">
-              📧 <strong>Email Verification:</strong> A secure verification link will be sent to your email address. You will need to click the link to activate your account before logging in.
-            </div>
-
             {/* Submit Button */}
             <div className="pt-2">
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2"
+                className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 {isLoading ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Sending Verification Email...</span>
+                    <span>Creating Account...</span>
                   </>
                 ) : (
                   <>
-                    <span>Create Account & Send Verification Link</span>
+                    <span>Register</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -557,7 +381,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             <button
               type="button"
               onClick={() => onNavigateToLogin()}
-              className="text-blue-600 hover:text-blue-700 font-semibold hover:underline"
+              className="text-blue-600 hover:text-blue-700 font-semibold hover:underline cursor-pointer"
             >
               Sign In
             </button>
@@ -568,4 +392,5 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     </div>
   );
 };
+
 export default RegisterPage;

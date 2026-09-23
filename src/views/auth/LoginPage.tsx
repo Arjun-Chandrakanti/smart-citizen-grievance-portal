@@ -45,7 +45,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
-    verifiedBanner ? 'Email verified successfully! Please log in to access your dashboard.' : null
+    verifiedBanner ? 'Registration successful! Please log in to access your dashboard.' : null
   );
   const [isLoading, setIsLoading] = useState(false);
 
@@ -57,11 +57,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   useEffect(() => {
     if (prefilledEmail) {
       setEmail(prefilledEmail);
+      if (verifiedBanner) {
+        setNotice('Registration successful! Please log in to access your dashboard.');
+      }
     } else {
       setSelectedRole(initialRole);
       setEmail(REGISTERED_ROLE_EMAILS[initialRole] || '');
     }
-  }, [initialRole, prefilledEmail]);
+  }, [initialRole, prefilledEmail, verifiedBanner]);
 
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);

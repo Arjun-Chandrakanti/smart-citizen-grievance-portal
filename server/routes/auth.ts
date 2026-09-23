@@ -47,14 +47,16 @@ export function getAppUrl(req?: any): string {
 }
 
 // Initialize Supabase Auth clients
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://hfbvwouynrejssfqcsrw.supabase.co';
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8';
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 // Public client for user-level Auth flows (Sign Up, Resend, Password Login)
-const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: { persistSession: false, autoRefreshToken: false }
-});
+const supabaseAuth = (supabaseUrl && supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    })
+  : null;
 
 // Admin client for backend user management
 const supabaseAdmin = (supabaseUrl && supabaseServiceKey)
@@ -139,73 +141,36 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Check if verified account already exists
+    // Check if account already exists
     const existing = await db.findProfileByEmail(cleanEmail);
-    if (existing && existing.isActive && existing.isEmailVerified) {
+    if (existing) {
       return res.status(409).json({ 
         error: 'An account with this email address already exists. Please log in.' 
       });
     }
 
-    const appUrl = getAppUrl(req);
-    const verificationToken = crypto.randomBytes(32).toString('hex');
-    const redirectUrl = `${appUrl}/?action=verify-email&token=${verificationToken}`;
-    const pendingId = crypto.randomUUID();
+    const newId = crypto.randomUUID();
     const passwordHash = hashPassword(password);
     const now = new Date().toISOString();
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    // Store in pending registration (Account is NOT created until link/button is opened)
-    await db.storePendingRegistration({
-      id: pendingId,
+    // Account is created immediately without email verification requirement
+    await db.createProfile({
+      id: newId,
       email: cleanEmail,
       passwordHash,
       fullName: fullName.trim(),
       mobile: cleanMobile,
       address: address ? address.trim() : '',
-      token: verificationToken,
-      expiresAt,
+      role: 'CITIZEN',
+      isActive: true,
+      isEmailVerified: true,
       createdAt: now
     });
 
-    await db.storeVerificationToken({
-      userId: pendingId,
-      email: cleanEmail,
-      token: verificationToken,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
-    });
-
-    // Optional Supabase Auth integration (non-blocking if rate-limited or unconfigured)
-    if (supabaseAuth) {
-      supabaseAuth.auth.signUp({
-        email: cleanEmail,
-        password: password,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: {
-            full_name: fullName.trim(),
-            role: 'CITIZEN',
-            mobile: cleanMobile,
-            address: address ? address.trim() : ''
-          }
-        }
-      }).then(({ error }) => {
-        if (error) {
-          console.log('[Supabase Auth Background Note]:', error.message);
-        } else {
-          console.log('[Supabase Auth] SignUp dispatched for', cleanEmail);
-        }
-      }).catch(() => {});
-    }
-
-    // Optional SMTP dispatch if credentials configured; does not fail if not configured
-    sendVerificationEmail(cleanEmail, redirectUrl, fullName.trim()).catch(() => {});
-
     return res.status(201).json({
       success: true,
-      message: 'Registration successful. Please check your email and click the confirmation link to activate your account.',
-      email: cleanEmail,
-      verificationUrl: redirectUrl
+      message: 'Registration successful! You can now log in.',
+      email: cleanEmail
     });
 
   } catch (err: any) {
@@ -454,14 +419,25 @@ router.post('/login', async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Block login if account has a pending registration that has not been opened/verified yet
+    // If account has a pending registration, activate it immediately so Citizen can log in
     const pending = await db.findPendingRegistrationByEmail(cleanEmail);
     if (pending) {
-      return res.status(403).json({ 
-        error: 'Please verify your email address before logging in.',
-        isUnverified: true,
-        email: cleanEmail
-      });
+      let existingProfile = await db.findProfileByEmail(cleanEmail);
+      if (!existingProfile) {
+        await db.createProfile({
+          id: pending.id,
+          email: pending.email,
+          passwordHash: pending.passwordHash,
+          fullName: pending.fullName,
+          mobile: pending.mobile,
+          address: pending.address || '',
+          role: 'CITIZEN',
+          isActive: true,
+          isEmailVerified: true,
+          createdAt: pending.createdAt || new Date().toISOString()
+        });
+      }
+      await db.removePendingRegistration(pending.token);
     }
 
     // 1. Check with Supabase Auth if available
@@ -525,9 +501,8 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
-    // MANDATORY EMAIL VERIFICATION CHECK
-    // If an unverified user attempts to log in, block access and display required message
-    if (user.isEmailVerified === false || !supaUserConfirmed) {
+    // EMAIL VERIFICATION CHECK (Not required for Citizen accounts)
+    if (user.role !== 'CITIZEN' && (user.isEmailVerified === false || !supaUserConfirmed)) {
       return res.status(403).json({ 
         error: 'Please verify your email address before logging in.',
         isUnverified: true,

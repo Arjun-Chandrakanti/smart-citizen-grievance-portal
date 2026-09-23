@@ -230,11 +230,15 @@ const MainContent: React.FC = () => {
         {publicView === 'register' && (
           <RegisterPage
             onNavigateToLogin={(email) => {
-              if (email) setLoginEmail(email);
+              if (email) {
+                setLoginEmail(email);
+                setLoginRole('CITIZEN');
+                setLoginVerifiedBanner(true);
+              }
               setPublicView('login');
             }}
             onSuccess={() => {
-              // Context registers and sets citizen state automatically
+              setPublicView('login');
             }}
           />
         )}
