@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
+import { LanguageProvider } from './context/LanguageContext.tsx';
 import type { UserRole } from './types.ts';
 
 // Public Views & Layouts
@@ -72,6 +73,7 @@ const MainContent: React.FC = () => {
 
   const [loginRole, setLoginRole] = useState<UserRole>('CITIZEN');
   const [loginEmail, setLoginEmail] = useState<string>('');
+  const [loginNotice, setLoginNotice] = useState<string | undefined>(undefined);
   const [loginVerifiedBanner, setLoginVerifiedBanner] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -220,6 +222,7 @@ const MainContent: React.FC = () => {
             initialRole={loginRole}
             prefilledEmail={loginEmail}
             verifiedBanner={loginVerifiedBanner}
+            initialNotice={loginNotice}
             onNavigateToRegister={() => setPublicView('register')}
             onSuccess={() => {
               // Context will automatically update state and trigger role view
@@ -258,8 +261,10 @@ const MainContent: React.FC = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <MainContent />
-    </AuthProvider>
+    <LanguageProvider>
+      <AuthProvider>
+        <MainContent />
+      </AuthProvider>
+    </LanguageProvider>
   );
 }

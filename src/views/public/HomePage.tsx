@@ -20,6 +20,7 @@ import {
   Users
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import type { PublicStats, PublicGrievanceTrackResult, PublicOfficer } from '../../types.ts';
 import { StatusBadge } from '../../components/common/StatusBadge.tsx';
 
@@ -29,6 +30,7 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
+  const { t } = useLanguage();
   const [stats, setStats] = useState<PublicStats>({
     registeredToday: 0,
     totalGrievances: 0,
@@ -123,15 +125,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
         <div className="max-w-4xl mx-auto text-center px-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-100/70 border border-blue-200 text-blue-800 text-xs font-semibold mb-6">
             <ShieldCheck className="w-3.5 h-3.5" />
-            Civic Redressal & Accountability Portal
+            {t('heroBadge', 'Civic Redressal & Accountability Portal')}
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight sm:leading-tight mb-5">
-            Transparent Civic Redressal. <br className="hidden sm:inline" />
-            <span className="text-blue-700">Accountable Resolution.</span>
+            {t('heroTitle1', 'Transparent Civic Redressal.')} <br className="hidden sm:inline" />
+            <span className="text-blue-700">{t('heroTitle2', 'Accountable Resolution.')}</span>
           </h1>
           <p className="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed mb-8">
-            A centralized digital platform connecting citizens, administration, and ground-level officers 
-            for systematic resolution and public tracking of civic issues.
+            {t('heroSubtitle', 'A centralized digital platform connecting citizens, administration, and ground-level officers for systematic resolution and public tracking of civic issues.')}
           </p>
 
           {/* Hero Actions */}
@@ -142,7 +143,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Search className="w-4 h-4" />
-              Track Grievance
+              {t('trackGrievance', 'Track Grievance')}
             </button>
             <button
               type="button"
@@ -150,14 +151,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Users className="w-4 h-4 text-slate-600" />
-              View Officers List
+              {t('viewOfficers', 'View Officers List')}
             </button>
             <button
               type="button"
               onClick={() => onOpenLogin()}
               className="w-full sm:w-auto px-6 py-3.5 text-sm font-semibold rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
-              Login
+              {t('login', 'Login')}
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -172,10 +173,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               <Search className="w-5 h-5" />
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
-              PUBLIC GRIEVANCE TRACKER
+              {t('publicTrackerTitle', 'PUBLIC GRIEVANCE TRACKER')}
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Enter any Grievance ID to inspect its current status, handling department, and chronological progress directly from the database.
+              {t('publicTrackerSubtitle', 'Enter any Grievance ID to inspect its current status, handling department, and chronological progress directly from the database.')}
             </p>
           </div>
 
@@ -185,7 +186,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
                 type="text"
                 value={trackingIdInput}
                 onChange={(e) => setTrackingIdInput(e.target.value.toUpperCase())}
-                placeholder="Enter Grievance ID (e.g. GRV-2026-0001)"
+                placeholder={t('enterGrievanceId', 'Enter Grievance ID (e.g. GRV-2026-0001)')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-mono uppercase bg-slate-50/50"
                 required
               />
@@ -200,7 +201,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               ) : (
                 <Search className="w-4 h-4" />
               )}
-              Track Grievance
+              {t('trackNow', 'Track Grievance')}
             </button>
           </form>
 
@@ -311,7 +312,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Grievances Registered Today
+                {t('registeredToday', 'Grievances Registered Today')}
               </span>
               <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
                 <FileText className="w-4 h-4" />
@@ -327,7 +328,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Total Grievances
+                {t('totalGrievances', 'Total Grievances')}
               </span>
               <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
                 <Layers className="w-4 h-4" />
@@ -343,7 +344,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Grievances Under Process
+                {t('underProcess', 'Grievances Under Process')}
               </span>
               <div className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
                 <Clock className="w-4 h-4" />
@@ -359,7 +360,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Grievances Resolved
+                {t('resolved', 'Grievances Resolved')}
               </span>
               <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
                 <CheckCircle2 className="w-4 h-4" />

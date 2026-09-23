@@ -16,6 +16,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { NotificationsModal } from '../common/NotificationsModal.tsx';
+import { LanguageSelector } from '../common/LanguageSelector.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 export type AdminTab = 
   | 'dashboard' 
@@ -41,11 +43,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   children
 }) => {
   const { user, logout, unreadCount } = useAuth();
+  const { t } = useLanguage();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'dashboard', label: t('dashboard', 'Dashboard'), icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'grievances', label: 'Grievances', icon: <FileStack className="w-4 h-4" /> },
     { id: 'departments', label: 'Departments', icon: <Building2 className="w-4 h-4" /> },
     { id: 'officers', label: 'Officers', icon: <Users className="w-4 h-4" /> },
@@ -67,7 +70,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             </div>
             <div>
               <span className="font-bold text-slate-900 text-sm sm:text-base leading-none block">
-                ADMINISTRATION CONSOLE
+                {t('adminConsole', 'ADMINISTRATION CONSOLE')}
               </span>
               <span className="text-[11px] text-indigo-600 font-medium">
                 Admin: {user?.fullName}
@@ -96,6 +99,9 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
           {/* Right Controls */}
           <div className="flex items-center gap-2">
+            {/* Language Selector */}
+            <LanguageSelector variant="header" className="hidden sm:inline-block scale-95" />
+
             {/* Notification Bell */}
             <button
               type="button"

@@ -13,12 +13,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiClient } from '../../api/client.ts';
+import { LanguageSelector } from '../../components/common/LanguageSelector.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import type { UserRole } from '../../types.ts';
 
 interface LoginPageProps {
   initialRole?: UserRole;
   prefilledEmail?: string;
   verifiedBanner?: boolean;
+  initialNotice?: string;
   onNavigateToRegister: () => void;
   onSuccess: (role: UserRole) => void;
 }
@@ -34,10 +37,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   initialRole = 'CITIZEN',
   prefilledEmail,
   verifiedBanner = false,
+  initialNotice,
   onNavigateToRegister,
   onSuccess
 }) => {
   const { login } = useAuth();
+  const { t } = useLanguage();
   
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
   const [email, setEmail] = useState(prefilledEmail || REGISTERED_ROLE_EMAILS[initialRole] || '');
@@ -45,7 +50,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
-    verifiedBanner ? 'Registration successful! Please log in to access your dashboard.' : null
+    initialNotice || (verifiedBanner ? 'Registration successful! Please log in to access your dashboard.' : null)
   );
   const [isLoading, setIsLoading] = useState(false);
 
@@ -124,13 +129,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
   return (
     <div className="max-w-md mx-auto px-4 py-8 sm:py-12">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-6 sm:p-8">
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-6 sm:p-8 relative">
+        {/* Language selector in top right of login card */}
+        <div className="flex justify-end mb-2">
+          <LanguageSelector variant="compact" />
+        </div>
+
         {/* Header */}
         <div className="text-center mb-6">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 text-blue-600 mb-3">
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Portal Login</h2>
+          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{t('login', 'Portal Login')}</h2>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
             Authenticate to access your role-specific dashboard
           </p>
@@ -266,7 +276,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
               />
-              Keep me signed in
+              Keep me logged in
             </label>
           </div>
 
@@ -279,7 +289,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               'bg-indigo-600 hover:bg-indigo-700'
             }`}
           >
-            {isLoading ? 'Signing in...' : 'Sign In'}
+            {isLoading ? 'Logging in...' : t('login', 'Login')}
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>

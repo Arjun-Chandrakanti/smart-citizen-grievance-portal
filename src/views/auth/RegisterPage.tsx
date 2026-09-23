@@ -11,6 +11,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
+import { LanguageSelector } from '../../components/common/LanguageSelector.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 interface RegisterPageProps {
   onNavigateToLogin: (prefilledEmail?: string) => void;
@@ -21,6 +23,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   onNavigateToLogin,
   onSuccess
 }) => {
+  const { t } = useLanguage();
   // Registration Form State
   const [formData, setFormData] = useState({
     fullName: '',
@@ -159,13 +162,16 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="flex justify-end px-4 mb-2">
+          <LanguageSelector variant="compact" />
+        </div>
         <div className="flex justify-center mb-2">
           <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md">
             <ShieldCheck className="w-7 h-7" />
           </div>
         </div>
         <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900">
-          Create Citizen Account
+          {t('createAccount', 'Create Citizen Account')}
         </h2>
         <p className="mt-1 text-center text-sm text-slate-600">
           Register to file, track, and monitor public municipal grievances
@@ -383,7 +389,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               onClick={() => onNavigateToLogin()}
               className="text-blue-600 hover:text-blue-700 font-semibold hover:underline cursor-pointer"
             >
-              Sign In
+              {t('login', 'Login')}
             </button>
           </div>
 

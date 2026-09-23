@@ -138,6 +138,50 @@ export const apiClient = {
     });
   },
 
+  async requestPasswordReset(email: string) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      email: string;
+      code?: string;
+      token?: string;
+      resetUrl?: string;
+    }>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email })
+    });
+  },
+
+  async resetPassword(data: {
+    email: string;
+    code?: string;
+    token?: string;
+    newPassword: string;
+    confirmPassword?: string;
+  }) {
+    return this.request<{
+      success: boolean;
+      message: string;
+    }>('/api/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async changePassword(data: {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword?: string;
+  }) {
+    return this.request<{
+      success: boolean;
+      message: string;
+    }>('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
   async getMe() {
     return this.request<{ user: UserProfile }>('/api/auth/me');
   },

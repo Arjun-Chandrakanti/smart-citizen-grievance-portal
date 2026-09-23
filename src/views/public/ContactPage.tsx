@@ -101,7 +101,7 @@ export const ContactPage: React.FC = () => {
         <ShieldAlert className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
         <p>
           Note: This inquiry desk is for portal questions and technical support. For lodging complaints regarding civic infrastructure or municipal services, 
-          please register or sign in as a Citizen to submit a grievance with automatic GPS coordinates and photographic proof.
+          please register or log in as a Citizen to submit a grievance with automatic GPS coordinates and photographic proof.
         </p>
       </div>
     </div>

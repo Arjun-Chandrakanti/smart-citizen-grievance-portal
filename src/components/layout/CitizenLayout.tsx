@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { NotificationsModal } from '../common/NotificationsModal.tsx';
+import { LanguageSelector } from '../common/LanguageSelector.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 export type CitizenTab = 'dashboard' | 'lodge' | 'my-grievances' | 'track' | 'feedback';
 
@@ -31,15 +33,16 @@ export const CitizenLayout: React.FC<CitizenLayoutProps> = ({
   children
 }) => {
   const { user, logout, unreadCount } = useAuth();
+  const { t } = useLanguage();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems: { id: CitizenTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'lodge', label: 'Lodge Grievance', icon: <PlusCircle className="w-4 h-4" /> },
-    { id: 'my-grievances', label: 'My Grievances', icon: <FileText className="w-4 h-4" /> },
-    { id: 'track', label: 'Track Grievance', icon: <Search className="w-4 h-4" /> },
-    { id: 'feedback', label: 'Feedback', icon: <MessageSquare className="w-4 h-4" /> },
+    { id: 'dashboard', label: t('dashboard', 'Dashboard'), icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'lodge', label: t('lodgeGrievance', 'Lodge Grievance'), icon: <PlusCircle className="w-4 h-4" /> },
+    { id: 'my-grievances', label: t('myGrievances', 'My Grievances'), icon: <FileText className="w-4 h-4" /> },
+    { id: 'track', label: t('trackGrievance', 'Track Grievance'), icon: <Search className="w-4 h-4" /> },
+    { id: 'feedback', label: t('feedback', 'Feedback'), icon: <MessageSquare className="w-4 h-4" /> },
   ];
 
   return (
@@ -54,10 +57,10 @@ export const CitizenLayout: React.FC<CitizenLayoutProps> = ({
             </div>
             <div>
               <span className="font-bold text-slate-900 text-sm sm:text-base leading-none block">
-                CITIZEN PORTAL
+                {t('citizenPortal', 'CITIZEN PORTAL')}
               </span>
               <span className="text-[11px] text-slate-500">
-                Welcome, {user?.fullName || 'Citizen'}
+                {t('welcome', 'Welcome')}, {user?.fullName || 'Citizen'}
               </span>
             </div>
           </div>
@@ -83,6 +86,9 @@ export const CitizenLayout: React.FC<CitizenLayoutProps> = ({
 
           {/* Right Controls */}
           <div className="flex items-center gap-2">
+            {/* Language Selector */}
+            <LanguageSelector variant="header" className="hidden sm:inline-block scale-95" />
+
             {/* Notification Bell */}
             <button
               type="button"

@@ -9,7 +9,7 @@ import {
   authMiddleware, 
   AuthenticatedRequest
 } from '../auth.ts';
-import { getPortalUrl, sendVerificationEmail } from '../services/email.ts';
+import { getPortalUrl, sendVerificationEmail, getMailTransporter } from '../services/email.ts';
 import type { UserRole } from '../../src/types.ts';
 
 const router = Router();
@@ -648,6 +648,203 @@ router.post('/init-admin', async (req, res) => {
   } catch (err: any) {
     console.error('Admin init error:', err);
     return res.status(500).json({ error: 'Failed to initialize administrator' });
+  }
+});
+
+/**
+ * Password Reset - Request Code / Link
+ * POST /api/auth/forgot-password
+ */
+router.post('/forgot-password', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email || typeof email !== 'string') {
+      return res.status(400).json({ error: 'Please enter your registered email address.' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const profile = await db.findProfileByEmail(cleanEmail);
+
+    if (!profile) {
+      return res.status(404).json({
+        error: 'No account found with this email address. Please check your spelling or register as a citizen.'
+      });
+    }
+
+    // Generate 6-digit verification code and secure token
+    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins expiry
+
+    await db.storePasswordResetToken({
+      email: cleanEmail,
+      token: resetToken,
+      code: resetCode,
+      expiresAt
+    });
+
+    const appUrl = getAppUrl(req);
+    const resetUrl = `${appUrl}/?action=reset-password&token=${resetToken}&email=${encodeURIComponent(cleanEmail)}`;
+
+    // If SMTP mailer configured, dispatch email in background
+    const transporter = getMailTransporter();
+    if (transporter) {
+      transporter.sendMail({
+        from: process.env.SMTP_FROM || '"Smart Citizen Grievance Portal" <no-reply@civicportal.gov>',
+        to: cleanEmail,
+        subject: 'Password Reset Code - Smart Citizen Grievance Portal',
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
+            <div style="text-align: center; margin-bottom: 20px;">
+              <h2 style="color: #1e3a8a; margin: 0 0 6px 0;">Password Reset Request</h2>
+              <p style="color: #64748b; font-size: 14px; margin: 0;">Smart Citizen Grievance Portal</p>
+            </div>
+            <p style="color: #334155; font-size: 14px; line-height: 1.5;">Hello <strong>${profile.fullName}</strong>,</p>
+            <p style="color: #334155; font-size: 14px; line-height: 1.5;">We received a request to reset your password. Use the 6-digit verification code below to complete the reset process:</p>
+            <div style="background-color: #eff6ff; border: 1px dashed #3b82f6; border-radius: 8px; padding: 16px; text-align: center; margin: 20px 0;">
+              <span style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #1d4ed8; font-family: monospace;">${resetCode}</span>
+            </div>
+            <p style="color: #334155; font-size: 14px; line-height: 1.5;">Alternatively, you can click the direct reset link below:</p>
+            <div style="text-align: center; margin: 20px 0;">
+              <a href="${resetUrl}" style="background-color: #2563eb; color: #ffffff; padding: 10px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; display: inline-block;">Reset Password</a>
+            </div>
+            <p style="color: #64748b; font-size: 12px; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">This code expires in 15 minutes. If you did not request this reset, your account is safe and you can ignore this email.</p>
+          </div>
+        `
+      }).catch((mailErr) => {
+        console.warn('[Mail Notice]: Failed to send reset email via SMTP, returned in response:', mailErr.message);
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Reset verification code generated successfully.',
+      email: cleanEmail,
+      code: resetCode,
+      token: resetToken,
+      resetUrl
+    });
+
+  } catch (err: any) {
+    console.error('[Forgot Password Error]:', err);
+    return res.status(500).json({ error: 'Failed to process password reset request. Please try again.' });
+  }
+});
+
+/**
+ * Password Reset - Set New Password
+ * POST /api/auth/reset-password
+ */
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { email, code, token, newPassword, confirmPassword } = req.body;
+
+    if (!email || typeof email !== 'string') {
+      return res.status(400).json({ error: 'Email address is required.' });
+    }
+
+    if (!newPassword || typeof newPassword !== 'string') {
+      return res.status(400).json({ error: 'New password is required.' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
+    }
+
+    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'New password and confirm password do not match.' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const tokenOrCode = (code || token || '').toString().trim();
+
+    if (!tokenOrCode) {
+      return res.status(400).json({ error: 'Verification code or reset token is required.' });
+    }
+
+    // Verify token or code validity
+    const validReset = await db.findValidPasswordResetToken(cleanEmail, tokenOrCode);
+    if (!validReset) {
+      return res.status(400).json({
+        error: 'Invalid or expired reset code. Please request a new code.'
+      });
+    }
+
+    // Compute new password hash and update user profile
+    const newHash = hashPassword(newPassword);
+    const updated = await db.updateProfilePassword(cleanEmail, newHash);
+
+    if (!updated) {
+      return res.status(404).json({ error: 'Account not found.' });
+    }
+
+    // Mark token as used
+    await db.markPasswordResetTokenUsed(tokenOrCode);
+
+    // Synchronize with Supabase Auth admin user if available
+    if (supabaseAdmin) {
+      try {
+        const { data: supaUsers } = await supabaseAdmin.auth.admin.listUsers();
+        const matched = supaUsers?.users?.find(u => u.email?.toLowerCase() === cleanEmail);
+        if (matched) {
+          await supabaseAdmin.auth.admin.updateUserById(matched.id, { password: newPassword });
+        }
+      } catch (supaErr: any) {
+        console.warn('[Supabase Admin password update notice]:', supaErr.message);
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password reset successfully! You can now log in with your new password.'
+    });
+
+  } catch (err: any) {
+    console.error('[Reset Password Error]:', err);
+    return res.status(500).json({ error: 'Failed to reset password. Please try again.' });
+  }
+});
+
+/**
+ * Change Password for Authenticated User
+ * POST /api/auth/change-password
+ */
+router.post('/change-password', authMiddleware, async (req: AuthenticatedRequest, res) => {
+  try {
+    const { currentPassword, newPassword, confirmPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ error: 'Current password and new password are required.' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters long.' });
+    }
+
+    if (confirmPassword && newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'New password and confirm password do not match.' });
+    }
+
+    const user = await db.findProfileById(req.user!.id);
+    if (!user) {
+      return res.status(404).json({ error: 'User profile not found.' });
+    }
+
+    const isValid = verifyPassword(currentPassword, user.passwordHash);
+    if (!isValid) {
+      return res.status(401).json({ error: 'Current password is incorrect.' });
+    }
+
+    const newHash = hashPassword(newPassword);
+    await db.updateProfilePassword(user.id, newHash);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Password updated successfully!'
+    });
+  } catch (err: any) {
+    console.error('[Change Password Error]:', err);
+    return res.status(500).json({ error: 'Failed to change password.' });
   }
 });
 

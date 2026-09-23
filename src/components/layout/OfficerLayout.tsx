@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { NotificationsModal } from '../common/NotificationsModal.tsx';
+import { LanguageSelector } from '../common/LanguageSelector.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 export type OfficerTab = 'dashboard' | 'assigned' | 'profile';
 
@@ -28,11 +30,12 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
   children
 }) => {
   const { user, logout, unreadCount } = useAuth();
+  const { t } = useLanguage();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems: { id: OfficerTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'dashboard', label: t('dashboard', 'Dashboard'), icon: <LayoutDashboard className="w-4 h-4" /> },
     { id: 'assigned', label: 'Assigned Grievances', icon: <Briefcase className="w-4 h-4" /> },
     { id: 'profile', label: 'Officer Profile', icon: <User className="w-4 h-4" /> },
   ];
@@ -49,7 +52,7 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
             </div>
             <div>
               <span className="font-bold text-slate-900 text-sm sm:text-base leading-none block">
-                OFFICER WORKDESK
+                {t('officerWorkdesk', 'OFFICER WORKDESK')}
               </span>
               <span className="text-[11px] text-emerald-700 font-medium">
                 Field Officer: {user?.fullName}
@@ -78,6 +81,9 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
 
           {/* Right Controls */}
           <div className="flex items-center gap-2">
+            {/* Language Selector */}
+            <LanguageSelector variant="header" className="hidden sm:inline-block scale-95" />
+
             {/* Notification Bell */}
             <button
               type="button"

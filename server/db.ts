@@ -38,6 +38,16 @@ export interface EmailVerificationToken {
   createdAt: string;
 }
 
+export interface PasswordResetTokenRecord {
+  id: string;
+  email: string;
+  token: string;
+  code: string;
+  expiresAt: string;
+  used: boolean;
+  createdAt: string;
+}
+
 // SLA Calculation Helper
 export function computeSlaStatus(slaDueAtStr: string, currentStatus: GrievanceStatus): 'ON_TIME' | 'DUE_SOON' | 'OVERDUE' {
   if (currentStatus === 'RESOLVED' || currentStatus === 'CLOSED') {
@@ -224,6 +234,7 @@ class CentralizedDatabase {
   private memFeedback = new Map<string, GrievanceFeedback>();
   private memNotifications: NotificationItem[] = [];
   private memVerificationTokens: EmailVerificationToken[] = [];
+  private memPasswordResetTokens: PasswordResetTokenRecord[] = [];
 
   constructor() {
     this.seedInMemoryStore();
@@ -2051,6 +2062,107 @@ class CentralizedDatabase {
       if (reg.email.toLowerCase() === clean.toLowerCase() || reg.token === clean) {
         this.memPendingRegistrations.delete(key);
       }
+    }
+  }
+
+  // ==========================================
+  // 10. PASSWORD MANAGEMENT & RESET TOKENS
+  // ==========================================
+
+  public async updateProfilePassword(emailOrId: string, newPasswordHash: string): Promise<StoredProfile | null> {
+    const clean = emailOrId.toLowerCase().trim();
+    let foundProfile: StoredProfile | null = null;
+
+    for (const [id, profile] of this.memProfiles.entries()) {
+      if (id === emailOrId || profile.email.toLowerCase() === clean) {
+        profile.passwordHash = newPasswordHash;
+        this.memProfiles.set(id, profile);
+        foundProfile = profile;
+        break;
+      }
+    }
+
+    if (!foundProfile && this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data } = await this.supabase
+          .from('profiles')
+          .select('*, department:departments(name, code)')
+          .or(`id.eq.${emailOrId},email.ilike.${clean}`)
+          .maybeSingle();
+        if (data) {
+          foundProfile = mapProfileRow(data);
+          foundProfile.passwordHash = newPasswordHash;
+          this.memProfiles.set(foundProfile.id, foundProfile);
+        }
+      } catch {}
+    }
+
+    if (foundProfile && this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase
+          .from('profiles')
+          .update({ password_hash: newPasswordHash })
+          .eq('id', foundProfile.id);
+      } catch (err: any) {
+        console.warn('[DB] Supabase password update notice, preserved in memory:', err.message);
+      }
+    }
+
+    return foundProfile;
+  }
+
+  public async storePasswordResetToken(params: {
+    email: string;
+    token: string;
+    code: string;
+    expiresAt: Date;
+  }): Promise<PasswordResetTokenRecord> {
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const expiresIso = params.expiresAt.toISOString();
+    const normalizedEmail = params.email.toLowerCase().trim();
+
+    const record: PasswordResetTokenRecord = {
+      id,
+      email: normalizedEmail,
+      token: params.token,
+      code: params.code,
+      expiresAt: expiresIso,
+      used: false,
+      createdAt: nowIso
+    };
+
+    // Invalidate previous unused reset tokens for this email
+    this.memPasswordResetTokens.forEach(t => {
+      if (t.email === normalizedEmail) {
+        t.used = true;
+      }
+    });
+
+    this.memPasswordResetTokens.push(record);
+    return record;
+  }
+
+  public async findValidPasswordResetToken(email: string, tokenOrCode: string): Promise<PasswordResetTokenRecord | null> {
+    const cleanEmail = email.toLowerCase().trim();
+    const cleanTokenOrCode = tokenOrCode.trim();
+    const now = Date.now();
+
+    const found = this.memPasswordResetTokens.find(t => 
+      t.email === cleanEmail &&
+      !t.used &&
+      (t.code === cleanTokenOrCode || t.token === cleanTokenOrCode) &&
+      new Date(t.expiresAt).getTime() > now
+    );
+
+    return found || null;
+  }
+
+  public async markPasswordResetTokenUsed(tokenOrCode: string): Promise<void> {
+    const clean = tokenOrCode.trim();
+    const found = this.memPasswordResetTokens.find(t => t.token === clean || t.code === clean);
+    if (found) {
+      found.used = true;
     }
   }
 }

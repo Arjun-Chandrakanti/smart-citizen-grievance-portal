@@ -1,0 +1,109 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { ChevronDown, Globe, Check } from 'lucide-react';
+import { useLanguage, type LanguageOption } from '../../context/LanguageContext.tsx';
+
+interface LanguageSelectorProps {
+  variant?: 'header' | 'compact' | 'topbar';
+  className?: string;
+}
+
+export const LanguageSelector: React.FC<LanguageSelectorProps> = ({ 
+  variant = 'header',
+  className = ''
+}) => {
+  const { currentLang, languages, setLanguage } = useLanguage();
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isOpen]);
+
+  // Close on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+    if (isOpen) {
+      window.addEventListener('keydown', handleKeyDown);
+    }
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen]);
+
+  const handleSelect = (lang: LanguageOption) => {
+    setLanguage(lang.code);
+    setIsOpen(false);
+  };
+
+  return (
+    <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
+      {/* Trigger Button - crisp white background with high contrast */}
+      <button
+        type="button"
+        onClick={() => setIsOpen(!isOpen)}
+        aria-haspopup="true"
+        aria-expanded={isOpen}
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs sm:text-sm font-semibold rounded-md transition-colors cursor-pointer select-none bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 shadow-xs hover:border-slate-400 ${
+          isOpen ? 'ring-2 ring-blue-500/30 border-blue-500' : ''
+        }`}
+        title="Select Language / भाषा चुनें"
+      >
+        <Globe className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+        <span className="font-semibold text-slate-800 tracking-tight">
+          {currentLang.nativeLabel}
+        </span>
+        <ChevronDown 
+          className={`w-3.5 h-3.5 text-slate-500 transition-transform duration-150 ${
+            isOpen ? 'rotate-180 text-blue-600' : ''
+          }`} 
+        />
+      </button>
+
+      {/* Dropdown Menu - exact replica of the uploaded image list */}
+      {isOpen && (
+        <div 
+          className="absolute right-0 mt-1.5 w-56 max-h-96 overflow-y-auto bg-white rounded-lg shadow-xl border border-slate-200 py-1 z-50 divide-y divide-slate-100 focus:outline-none animate-in fade-in zoom-in-95 duration-100"
+          role="menu"
+          aria-orientation="vertical"
+        >
+          {languages.map((lang) => {
+            const isSelected = currentLang.code === lang.code;
+            return (
+              <button
+                key={lang.code}
+                type="button"
+                onClick={() => handleSelect(lang)}
+                role="menuitem"
+                className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm flex items-center justify-between transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-blue-50/90 text-blue-800 font-semibold'
+                    : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <span className="truncate">{lang.name}</span>
+                {isSelected && (
+                  <Check className="w-3.5 h-3.5 text-blue-600 shrink-0 ml-2" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
