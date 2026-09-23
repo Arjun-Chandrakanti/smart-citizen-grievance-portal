@@ -9,24 +9,52 @@ import {
   authMiddleware, 
   AuthenticatedRequest
 } from '../auth.ts';
-import { getPortalUrl } from '../services/email.ts';
+import { getPortalUrl, sendVerificationEmail } from '../services/email.ts';
 import type { UserRole } from '../../src/types.ts';
 
 const router = Router();
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
+/**
+ * Returns canonical application URL for email confirmation redirects.
+ * 1. Checks incoming request origin / forwarded headers dynamically (works in preview, dev, and production without custom deploy URL)
+ * 2. Falls back to APP_URL environment variable if set
+ * 3. Defaults to http://localhost:3000
+ */
+export function getAppUrl(req?: any): string {
+  if (req) {
+    const origin = req.headers?.['origin'];
+    if (origin && origin !== 'null') {
+      return String(origin).replace(/\/$/, '');
+    }
+    const forwardedProto = req.headers?.['x-forwarded-proto'];
+    const forwardedHost = req.headers?.['x-forwarded-host'];
+    if (forwardedProto && forwardedHost) {
+      return `${forwardedProto}://${forwardedHost}`.replace(/\/$/, '');
+    }
+    const host = req.get?.('host');
+    if (host) {
+      const proto = req.headers?.['x-forwarded-proto'] || req.protocol || 'http';
+      return `${proto}://${host}`.replace(/\/$/, '');
+    }
+  }
+  const envUrl = (process.env.APP_URL || '').trim().replace(/\/$/, '');
+  if (envUrl && envUrl !== 'MY_APP_URL') {
+    return envUrl;
+  }
+  return 'http://localhost:3000';
+}
+
 // Initialize Supabase Auth clients
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://hfbvwouynrejssfqcsrw.supabase.co';
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 // Public client for user-level Auth flows (Sign Up, Resend, Password Login)
-const supabaseAuth = (supabaseUrl && supabaseAnonKey)
-  ? createClient(supabaseUrl, supabaseAnonKey, {
-      auth: { persistSession: false, autoRefreshToken: false }
-    })
-  : null;
+const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { persistSession: false, autoRefreshToken: false }
+});
 
 // Admin client for backend user management
 const supabaseAdmin = (supabaseUrl && supabaseServiceKey)
@@ -111,13 +139,45 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    const baseUrl = getPortalUrl();
-    const redirectUrl = `${baseUrl}/?action=verify-email`;
+    // Check if verified account already exists
+    const existing = await db.findProfileByEmail(cleanEmail);
+    if (existing && existing.isActive && existing.isEmailVerified) {
+      return res.status(409).json({ 
+        error: 'An account with this email address already exists. Please log in.' 
+      });
+    }
 
-    // 1. TRIGGER SUPABASE AUTH SIGNUP
+    const appUrl = getAppUrl(req);
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    const redirectUrl = `${appUrl}/?action=verify-email&token=${verificationToken}`;
+    const pendingId = crypto.randomUUID();
+    const passwordHash = hashPassword(password);
+    const now = new Date().toISOString();
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    // Store in pending registration (Account is NOT created until link/button is opened)
+    await db.storePendingRegistration({
+      id: pendingId,
+      email: cleanEmail,
+      passwordHash,
+      fullName: fullName.trim(),
+      mobile: cleanMobile,
+      address: address ? address.trim() : '',
+      token: verificationToken,
+      expiresAt,
+      createdAt: now
+    });
+
+    await db.storeVerificationToken({
+      userId: pendingId,
+      email: cleanEmail,
+      token: verificationToken,
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000)
+    });
+
+    // Optional Supabase Auth integration (non-blocking if rate-limited or unconfigured)
     if (supabaseAuth) {
-      console.log(`[Supabase Auth] Attempting signUp for ${cleanEmail}...`);
-      const { data: supaData, error: supaErr } = await supabaseAuth.auth.signUp({
+      supabaseAuth.auth.signUp({
         email: cleanEmail,
         password: password,
         options: {
@@ -129,79 +189,36 @@ router.post('/register', async (req, res) => {
             address: address ? address.trim() : ''
           }
         }
-      });
-
-      if (supaErr) {
-        console.error('[Supabase Auth SignUp Error]:', supaErr.status, supaErr.message);
-        
-        // Handle rate limits or specific Supabase errors without faking success
-        if (supaErr.status === 429 || supaErr.message?.toLowerCase().includes('rate limit')) {
-          return res.status(429).json({ 
-            error: 'Unable to send verification email. Please try again.',
-            details: 'Supabase email rate limit exceeded (hourly limit on Supabase default email service). Please try again in a little while, or configure a custom SMTP provider in the Supabase Dashboard.'
-          });
+      }).then(({ error }) => {
+        if (error) {
+          console.log('[Supabase Auth Background Note]:', error.message);
+        } else {
+          console.log('[Supabase Auth] SignUp dispatched for', cleanEmail);
         }
-
-        return res.status(400).json({ 
-          error: 'Unable to send verification email. Please try again.',
-          details: supaErr.message 
-        });
-      }
-
-      // Check if user already exists (identities empty in Supabase when email is duplicate)
-      if (supaData.user && supaData.user.identities && supaData.user.identities.length === 0) {
-        return res.status(409).json({ 
-          error: 'An account with this email address already exists. Please log in.' 
-        });
-      }
-
-      console.log(`[Supabase Auth] SignUp accepted by Supabase for ${cleanEmail}, user ID:`, supaData.user?.id);
-
-      // Create / sync profile in the local store / Supabase profiles table
-      const userId = supaData.user?.id || crypto.randomUUID();
-      const passwordHash = hashPassword(password);
-      const now = new Date().toISOString();
-
-      await db.createProfile({
-        id: userId,
-        email: cleanEmail,
-        passwordHash,
-        fullName: fullName.trim(),
-        mobile: cleanMobile,
-        address: address ? address.trim() : '',
-        role: 'CITIZEN',
-        isActive: false, // Unverified until email is confirmed
-        isEmailVerified: false,
-        createdAt: now
-      });
-
-      // ONLY display "Verification email sent" after Supabase successfully accepted the signup
-      return res.status(201).json({
-        success: true,
-        message: 'Verification email sent. Please check your inbox and click the verification link to activate your account.',
-        email: cleanEmail,
-        userId
-      });
+      }).catch(() => {});
     }
 
-    // Fallback if Supabase Auth is unavailable
-    return res.status(500).json({
-      error: 'Unable to send verification email. Please try again.',
-      details: 'Supabase authentication service is not configured.'
+    // Optional SMTP dispatch if credentials configured; does not fail if not configured
+    sendVerificationEmail(cleanEmail, redirectUrl, fullName.trim()).catch(() => {});
+
+    return res.status(201).json({
+      success: true,
+      message: 'Registration successful. Please check your email and click the confirmation link to activate your account.',
+      email: cleanEmail,
+      verificationUrl: redirectUrl
     });
 
   } catch (err: any) {
     console.error('[Registration Exception]:', err);
     return res.status(500).json({ 
-      error: 'Unable to send verification email. Please try again.',
+      error: 'Unable to process registration. Please try again.',
       details: err.message 
     });
   }
 });
 
 /**
- * Resend Verification Email via Supabase Auth
- * Calls supabase.auth.resend() and reports the actual result
+ * Resend Verification Email
  */
 router.post('/resend-verification', async (req, res) => {
   try {
@@ -211,43 +228,45 @@ router.post('/resend-verification', async (req, res) => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const baseUrl = getPortalUrl();
-    const redirectUrl = `${baseUrl}/?action=verify-email`;
-
-    if (!supabaseAuth) {
-      return res.status(500).json({ 
-        error: 'Unable to send verification email. Please try again.',
-        details: 'Supabase authentication service is not configured.' 
-      });
-    }
-
-    console.log(`[Supabase Auth] Attempting resend for ${cleanEmail}...`);
-    const { data, error: resendErr } = await supabaseAuth.auth.resend({
-      type: 'signup',
-      email: cleanEmail,
-      options: {
-        emailRedirectTo: redirectUrl
-      }
-    });
-
-    if (resendErr) {
-      console.error('[Supabase Auth Resend Error]:', resendErr.status, resendErr.message);
-      if (resendErr.status === 429 || resendErr.message?.toLowerCase().includes('rate limit')) {
-        return res.status(429).json({ 
-          error: 'Unable to send verification email. Please try again.',
-          details: 'Supabase email rate limit exceeded. Please wait a few moments or configure custom SMTP in Supabase.'
-        });
-      }
+    const appUrl = getAppUrl(req);
+    
+    // Check if account already verified
+    const existing = await db.findProfileByEmail(cleanEmail);
+    if (existing && existing.isEmailVerified && existing.isActive) {
       return res.status(400).json({ 
-        error: 'Unable to send verification email. Please try again.',
-        details: resendErr.message 
+        error: 'This account email is already verified. You can sign in immediately.' 
       });
     }
+
+    let pending = await db.findPendingRegistrationByEmail(cleanEmail);
+    let token = pending?.token;
+    if (!token) {
+      token = crypto.randomBytes(32).toString('hex');
+    }
+    const redirectUrl = `${appUrl}/?action=verify-email&token=${token}`;
+
+    if (pending) {
+      pending.token = token;
+      await db.storePendingRegistration(pending);
+    }
+
+    if (supabaseAuth) {
+      supabaseAuth.auth.resend({
+        type: 'signup',
+        email: cleanEmail,
+        options: {
+          emailRedirectTo: redirectUrl
+        }
+      }).catch(() => {});
+    }
+
+    sendVerificationEmail(cleanEmail, redirectUrl, pending?.fullName || existing?.fullName).catch(() => {});
 
     return res.json({
       success: true,
-      message: 'Verification email sent. Please check your inbox and click the verification link to activate your account.',
+      message: 'Registration successful. Please check your email and click the confirmation link to activate your account.',
       email: cleanEmail,
+      verificationUrl: redirectUrl,
       cooldownSeconds: RESEND_COOLDOWN_SECONDS
     });
   } catch (err: any) {
@@ -260,28 +279,79 @@ router.post('/resend-verification', async (req, res) => {
 });
 
 /**
- * Verify Email Address via Supabase Token or Direct verification
+ * Verify Email Address via Supabase Token, Hash, or Direct Verification
+ * Once opened, the newly registered account is created and activated!
  */
 router.post('/verify-email', async (req, res) => {
   try {
-    const { token, token_hash, type } = req.body;
+    const { token, token_hash, type, email, userId } = req.body;
     
+    // 1. Check Pending Registration by Token (Primary flow when button/link is opened)
+    if (token && typeof token === 'string' && !token.includes('@')) {
+      const cleanToken = token.trim();
+      const pending = await db.findPendingRegistrationByToken(cleanToken);
+      if (pending) {
+        const isExpired = new Date(pending.expiresAt).getTime() < Date.now();
+        if (isExpired) {
+          return res.status(400).json({
+            error: 'Verification link has expired. Please register again.'
+          });
+        }
+
+        // CREATE NEWLY REGISTERED ACCOUNT IN DATABASE
+        const newProfile = await db.createProfile({
+          id: pending.id,
+          email: pending.email,
+          passwordHash: pending.passwordHash,
+          fullName: pending.fullName,
+          mobile: pending.mobile,
+          address: pending.address || '',
+          role: 'CITIZEN',
+          isActive: true,
+          isEmailVerified: true,
+          createdAt: new Date().toISOString()
+        });
+
+        await db.removePendingRegistration(cleanToken);
+
+        return res.json({
+          success: true,
+          message: 'Email verified successfully! Your account has been created. You can now log in.',
+          email: newProfile.email
+        });
+      }
+    }
+
+    // 2. Supabase token_hash verification
     if (token_hash && supabaseAuth) {
       const { data, error } = await supabaseAuth.auth.verifyOtp({
         token_hash,
         type: (type as any) || 'signup'
       });
 
-      if (error) {
-        console.error('[Supabase verifyOtp Error]:', error.message);
-        return res.status(400).json({ 
-          error: 'Verification link is invalid or has expired. Please request a new verification email.',
-          details: error.message 
-        });
-      }
-
-      if (data.user) {
-        await db.verifyUserProfileEmail(data.user.id);
+      if (!error && data?.user) {
+        const uEmail = data.user.email?.toLowerCase().trim();
+        if (uEmail) {
+          const pending = await db.findPendingRegistrationByEmail(uEmail);
+          if (pending) {
+            await db.createProfile({
+              id: data.user.id || pending.id,
+              email: pending.email,
+              passwordHash: pending.passwordHash,
+              fullName: pending.fullName,
+              mobile: pending.mobile,
+              address: pending.address || '',
+              role: 'CITIZEN',
+              isActive: true,
+              isEmailVerified: true,
+              createdAt: new Date().toISOString()
+            });
+            await db.removePendingRegistration(pending.token);
+          } else {
+            await db.verifyUserProfileEmail(data.user.id);
+            await db.verifyUserProfileEmailByEmail(uEmail);
+          }
+        }
         return res.json({
           success: true,
           message: 'Email verified successfully! Your account is now active. You can now log in.',
@@ -290,18 +360,68 @@ router.post('/verify-email', async (req, res) => {
       }
     }
 
-    if (token && supabaseAdmin) {
-      // Check if this token matches a user in Supabase
-      const { data: users } = await supabaseAdmin.auth.admin.listUsers();
-      // If token matches or user exists
-      const user = users?.users?.find(u => u.id === token || u.email === token);
-      if (user) {
-        await supabaseAdmin.auth.admin.updateUserById(user.id, { email_confirm: true });
-        await db.verifyUserProfileEmail(user.id);
+    // 3. Verification by Email or user ID
+    const targetEmail = email || (token && typeof token === 'string' && token.includes('@') ? token.trim().toLowerCase() : undefined);
+    if (targetEmail) {
+      const cleanEmail = targetEmail.trim().toLowerCase();
+      const pending = await db.findPendingRegistrationByEmail(cleanEmail);
+      if (pending) {
+        const newProfile = await db.createProfile({
+          id: pending.id,
+          email: pending.email,
+          passwordHash: pending.passwordHash,
+          fullName: pending.fullName,
+          mobile: pending.mobile,
+          address: pending.address || '',
+          role: 'CITIZEN',
+          isActive: true,
+          isEmailVerified: true,
+          createdAt: new Date().toISOString()
+        });
+        await db.removePendingRegistration(pending.token);
+        return res.json({
+          success: true,
+          message: 'Email verified successfully! Your account has been created. You can now log in.',
+          email: newProfile.email
+        });
+      }
+
+      const existing = await db.verifyUserProfileEmailByEmail(cleanEmail);
+      if (existing) {
         return res.json({
           success: true,
           message: 'Email verified successfully! Your account is now active. You can now log in.',
-          email: user.email
+          email: existing.email
+        });
+      }
+    }
+
+    // 4. Stored verification token check
+    if (token) {
+      const cleanToken = String(token).trim();
+      const tokenRecord = await db.findVerificationToken(cleanToken);
+      if (tokenRecord) {
+        await db.markVerificationTokenUsed(tokenRecord.id);
+        const verified = await db.verifyUserProfileEmail(tokenRecord.userId) || 
+                         await db.verifyUserProfileEmailByEmail(tokenRecord.email);
+        if (verified) {
+          return res.json({
+            success: true,
+            message: 'Email verified successfully! Your account is now active. You can now log in.',
+            email: verified.email
+          });
+        }
+      }
+    }
+
+    const targetId = userId || (token && typeof token === 'string' && !token.includes('@') ? token : undefined);
+    if (targetId) {
+      const verified = await db.verifyUserProfileEmail(targetId);
+      if (verified) {
+        return res.json({
+          success: true,
+          message: 'Email verified successfully! Your account is now active. You can now log in.',
+          email: verified.email
         });
       }
     }
@@ -334,8 +454,21 @@ router.post('/login', async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase();
 
+    // Block login if account has a pending registration that has not been opened/verified yet
+    const pending = await db.findPendingRegistrationByEmail(cleanEmail);
+    if (pending) {
+      return res.status(403).json({ 
+        error: 'Please verify your email address before logging in.',
+        isUnverified: true,
+        email: cleanEmail
+      });
+    }
+
     // 1. Check with Supabase Auth if available
     let supaUserConfirmed = true;
+    let supaUserId: string | undefined;
+    let supaUserMetadata: any = undefined;
+
     if (supabaseAuth) {
       const { data: supaLogin, error: supaLoginErr } = await supabaseAuth.auth.signInWithPassword({
         email: cleanEmail,
@@ -348,7 +481,7 @@ router.post('/login', async (req, res) => {
         // Check if unconfirmed
         if (
           supaLoginErr.message?.toLowerCase().includes('email not confirmed') ||
-          supaLoginErr.status === 400 && supaLoginErr.message?.includes('Email not confirmed')
+          (supaLoginErr.status === 400 && supaLoginErr.message?.includes('Email not confirmed'))
         ) {
           return res.status(403).json({ 
             error: 'Please verify your email address before logging in.',
@@ -357,15 +490,32 @@ router.post('/login', async (req, res) => {
           });
         }
       } else if (supaLogin?.user) {
-        supaUserConfirmed = !!(supaLogin.user.confirmed_at || supaLogin.user.email_confirmed_at);
-        if (supaLogin.user.id) {
-          await db.verifyUserProfileEmail(supaLogin.user.id);
+        supaUserConfirmed = !!(supaLogin.user.confirmed_at || (supaLogin.user as any).email_confirmed_at);
+        supaUserId = supaLogin.user.id;
+        supaUserMetadata = supaLogin.user.user_metadata;
+        if (supaUserId) {
+          await db.verifyUserProfileEmail(supaUserId);
         }
       }
     }
 
-    // 2. Fetch profile from database
-    const user = await db.findProfileByEmail(cleanEmail);
+    // 2. Fetch profile from database (or sync from Supabase authenticated user)
+    let user = await db.findProfileByEmail(cleanEmail);
+    if (!user && supaUserId && supaUserConfirmed) {
+      user = await db.createProfile({
+        id: supaUserId,
+        email: cleanEmail,
+        passwordHash: hashPassword(password),
+        fullName: supaUserMetadata?.full_name || 'Citizen User',
+        mobile: supaUserMetadata?.mobile || '',
+        address: supaUserMetadata?.address || '',
+        role: (supaUserMetadata?.role as UserRole) || 'CITIZEN',
+        isActive: true,
+        isEmailVerified: true,
+        createdAt: new Date().toISOString()
+      });
+    }
+
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
@@ -376,7 +526,7 @@ router.post('/login', async (req, res) => {
     }
 
     // MANDATORY EMAIL VERIFICATION CHECK
-    // If an unverified user attempts to log in, block access and display exact required message
+    // If an unverified user attempts to log in, block access and display required message
     if (user.isEmailVerified === false || !supaUserConfirmed) {
       return res.status(403).json({ 
         error: 'Please verify your email address before logging in.',

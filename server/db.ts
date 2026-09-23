@@ -197,12 +197,25 @@ function computePasswordHash(password: string): string {
   return `${salt}:${hash}`;
 }
 
+export interface PendingRegistration {
+  id: string;
+  email: string;
+  passwordHash: string;
+  fullName: string;
+  mobile: string;
+  address?: string;
+  token: string;
+  expiresAt: string;
+  createdAt: string;
+}
+
 class CentralizedDatabase {
   private supabase: SupabaseClient | null = null;
   public isSupabaseConnected = false;
 
   // In-memory data store for standalone/preview operation
   private memProfiles = new Map<string, StoredProfile>();
+  private memPendingRegistrations = new Map<string, PendingRegistration>();
   private memDepartments = new Map<string, Department>();
   private memCategories = new Map<string, Category>();
   private memGrievances = new Map<string, Grievance>();
@@ -215,8 +228,8 @@ class CentralizedDatabase {
   constructor() {
     this.seedInMemoryStore();
 
-    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://hfbvwouynrejssfqcsrw.supabase.co';
+    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8';
 
     if (supabaseUrl && supabaseKey) {
       try {
@@ -1972,6 +1985,27 @@ class CentralizedDatabase {
     return profile || null;
   }
 
+  public async verifyUserProfileEmailByEmail(email: string): Promise<StoredProfile | null> {
+    const cleanEmail = email.toLowerCase().trim();
+    for (const [id, profile] of this.memProfiles.entries()) {
+      if (profile.email.toLowerCase() === cleanEmail) {
+        profile.isEmailVerified = true;
+        profile.isActive = true;
+        this.memProfiles.set(id, profile);
+        if (this.supabase && this.isSupabaseConnected) {
+          try {
+            await this.supabase
+              .from('profiles')
+              .update({ is_active: true, is_email_verified: true })
+              .eq('id', id);
+          } catch {}
+        }
+        return profile;
+      }
+    }
+    return null;
+  }
+
   public async getLastVerificationEmailSentAt(email: string): Promise<Date | null> {
     const normalizedEmail = email.toLowerCase().trim();
     const matched = this.memVerificationTokens
@@ -1983,6 +2017,41 @@ class CentralizedDatabase {
     }
 
     return null;
+  }
+
+  public async storePendingRegistration(data: PendingRegistration): Promise<void> {
+    const cleanEmail = data.email.toLowerCase().trim();
+    for (const [key, reg] of this.memPendingRegistrations.entries()) {
+      if (reg.email.toLowerCase() === cleanEmail) {
+        this.memPendingRegistrations.delete(key);
+      }
+    }
+    this.memPendingRegistrations.set(data.token, data);
+  }
+
+  public async findPendingRegistrationByToken(token: string): Promise<PendingRegistration | null> {
+    const cleanToken = token.trim();
+    return this.memPendingRegistrations.get(cleanToken) || null;
+  }
+
+  public async findPendingRegistrationByEmail(email: string): Promise<PendingRegistration | null> {
+    const cleanEmail = email.toLowerCase().trim();
+    for (const reg of this.memPendingRegistrations.values()) {
+      if (reg.email.toLowerCase() === cleanEmail) {
+        return reg;
+      }
+    }
+    return null;
+  }
+
+  public async removePendingRegistration(tokenOrEmail: string): Promise<void> {
+    const clean = tokenOrEmail.trim();
+    this.memPendingRegistrations.delete(clean);
+    for (const [key, reg] of this.memPendingRegistrations.entries()) {
+      if (reg.email.toLowerCase() === clean.toLowerCase() || reg.token === clean) {
+        this.memPendingRegistrations.delete(key);
+      }
+    }
   }
 }
 

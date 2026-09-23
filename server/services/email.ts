@@ -100,7 +100,7 @@ export function getPortalUrl(): string {
   if (url && url !== 'MY_APP_URL') {
     return url.replace(/\/$/, '');
   }
-  return 'https://ais-dev-m42xpepncief25pvz5bpdv-196528931069.asia-east1.run.app';
+  return 'https://ais-dev-ep4q2auxcwxaw3372eb4l7-791588418859.asia-east1.run.app';
 }
 
 /**

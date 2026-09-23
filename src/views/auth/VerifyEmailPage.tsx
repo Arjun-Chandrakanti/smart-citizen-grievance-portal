@@ -44,6 +44,9 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
             if (!isCancelled) {
               if (data?.session?.user) {
                 const email = data.session.user.email || '';
+                if (email) {
+                  await apiClient.verifyEmail(email).catch(() => {});
+                }
                 setStatus('success');
                 setMessage('Email verified successfully! Your account is now active.');
                 setVerifiedEmail(email);

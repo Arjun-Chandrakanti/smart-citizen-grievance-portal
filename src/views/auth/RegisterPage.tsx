@@ -41,6 +41,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
   // Verification state & Cooldown
   const [registeredEmail, setRegisteredEmail] = useState('');
+  const [verificationUrl, setVerificationUrl] = useState<string>('');
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   // Status & Feedback
@@ -160,16 +161,19 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       });
 
       setRegisteredEmail(cleanEmail);
-      setSuccessNotice('Verification email sent. Please check your inbox and click the verification link to activate your account.');
+      if (res.verificationUrl) {
+        setVerificationUrl(res.verificationUrl);
+      }
+      setSuccessNotice('Registration successful. Please check your email and click the confirmation link to activate your account.');
       setCooldownSeconds(30);
       setStep('verification_sent');
     } catch (err: any) {
-      console.error('[Supabase Registration Error in Browser]:', err);
+      console.error('[Registration Error in Browser]:', err);
       const detail = err.details || err.message || '';
       setError(
         detail.toLowerCase().includes('already exists') || detail.toLowerCase().includes('already registered')
           ? 'An account with this email address already exists. Please log in.'
-          : `Unable to send verification email. Please try again.${detail ? ` (${detail})` : ''}`
+          : `Unable to process registration. Please try again.${detail ? ` (${detail})` : ''}`
       );
     } finally {
       setIsLoading(false);
@@ -186,10 +190,13 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
     try {
       const res = await apiClient.resendVerificationEmail(registeredEmail);
-      setSuccessNotice('Verification email sent. Please check your inbox and click the verification link to activate your account.');
+      if (res.verificationUrl) {
+        setVerificationUrl(res.verificationUrl);
+      }
+      setSuccessNotice('Registration successful. Please check your email and click the confirmation link to activate your account.');
       setCooldownSeconds(res.cooldownSeconds || 30);
     } catch (err: any) {
-      console.error('[Supabase Resend Error in Browser]:', err);
+      console.error('[Resend Error in Browser]:', err);
       const detail = err.details || err.message || '';
       setError(`Unable to send verification email. Please try again.${detail ? ` (${detail})` : ''}`);
     } finally {
@@ -208,10 +215,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             </div>
           </div>
           <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900">
-            Verify Your Account
+            Confirm Your Email Address
           </h2>
           <p className="mt-1 text-center text-sm text-slate-600 max-w-sm mx-auto">
-            Your account has been registered and is pending email verification.
+            Your account has been registered and is pending email confirmation.
           </p>
         </div>
 
@@ -219,18 +226,26 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-xl space-y-6">
             
             {/* Required Notification Banner */}
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-blue-900">
-              <div className="flex items-start gap-3">
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-5 text-blue-900">
+              <div className="flex items-start gap-3.5">
                 <Send className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-semibold text-sm text-blue-950">
-                    Verification email sent. Please check your inbox and click the verification link to activate your account.
+                <div className="space-y-2">
+                  <div className="font-bold text-sm text-blue-950">
+                    Registration successful!
                   </div>
-                  <p className="text-xs text-blue-800 mt-1 leading-relaxed">
-                    We delivered a secure activation link to:
+                  <p className="text-xs text-blue-800 leading-relaxed">
+                    Please check your email and click the verification link to activate your account.
                   </p>
-                  <p className="text-sm font-bold text-blue-900 mt-0.5 break-all">
-                    {registeredEmail}
+                  <div className="pt-2 border-t border-blue-200/60">
+                    <span className="text-[11px] font-medium text-blue-700 block uppercase tracking-wider">
+                      Verification email sent to:
+                    </span>
+                    <span className="text-sm font-bold text-blue-950 break-all block mt-0.5">
+                      {registeredEmail}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-blue-700 italic pt-1">
+                    After verification, return to the portal and sign in.
                   </p>
                 </div>
               </div>
@@ -257,11 +272,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               </div>
               <div className="flex items-center gap-2.5 text-slate-700">
                 <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">1</span>
-                <span>Open the verification email sent to your inbox.</span>
+                <span>Open the confirmation email sent to your inbox.</span>
               </div>
               <div className="flex items-center gap-2.5 text-slate-700">
                 <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">2</span>
-                <span>Click the <strong>"Verify Email Address"</strong> button in the email.</span>
+                <span>Click the <strong>"Confirm Email Address"</strong> button in the email.</span>
               </div>
               <div className="flex items-center gap-2.5 text-slate-700">
                 <span className="w-5 h-5 rounded-full bg-blue-600 text-white font-bold text-xs flex items-center justify-center shrink-0">3</span>
@@ -284,8 +299,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
                 <span>
                   {cooldownSeconds > 0 
-                    ? `Resend Verification Email (${cooldownSeconds}s)`
-                    : 'Resend Verification Email'}
+                    ? `Resend Confirmation Email (${cooldownSeconds}s)`
+                    : 'Resend Confirmation Email'}
                 </span>
               </button>
               <p className="text-xs text-slate-500 text-center">

@@ -107,6 +107,7 @@ export const apiClient = {
       success: boolean;
       message: string;
       email: string;
+      verificationUrl?: string;
     }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(data)
@@ -128,6 +129,8 @@ export const apiClient = {
     return this.request<{
       success: boolean;
       message: string;
+      email: string;
+      verificationUrl?: string;
       cooldownSeconds?: number;
     }>('/api/auth/resend-verification', {
       method: 'POST',

@@ -16,10 +16,16 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
 
 /**
  * Returns the exact application URL for Supabase email redirect.
+ * Uses VITE_APP_URL if defined, otherwise window.location.origin
+ * Ensures local dev uses localhost:3000 and production uses deployed URL
  */
 export function getEmailRedirectUrl(): string {
-  if (typeof window !== 'undefined') {
-    return `${window.location.origin}/`;
+  const envUrl = (import.meta.env.VITE_APP_URL || '').trim().replace(/\/$/, '');
+  if (envUrl) {
+    return `${envUrl}/?action=verify-email`;
   }
-  return 'https://ais-dev-m42xpepncief25pvz5bpdv-196528931069.asia-east1.run.app/';
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}/?action=verify-email`;
+  }
+  return 'http://localhost:3000/?action=verify-email';
 }
