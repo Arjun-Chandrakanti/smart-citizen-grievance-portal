@@ -20,8 +20,9 @@ interface AuthContextType {
     mobile: string;
     confirmMobile?: string;
     password: string;
-    confirmPassword: string;
+    confirmPassword?: string;
     address?: string;
+    registrationToken?: string;
   }) => Promise<{ success: boolean; message: string; email: string }>;
   logout: () => void;
   refreshUser: () => Promise<void>;
@@ -109,8 +110,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     mobile: string;
     confirmMobile?: string;
     password: string;
-    confirmPassword: string;
+    confirmPassword?: string;
     address?: string;
+    registrationToken?: string;
   }): Promise<{ success: boolean; message: string; email: string }> => {
     return await apiClient.registerCitizen(data);
   };

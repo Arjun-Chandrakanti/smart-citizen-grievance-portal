@@ -93,6 +93,47 @@ export const apiClient = {
     });
   },
 
+  // Citizen Email-First Verification Step 1 & 2
+  async sendRegistrationEmail(email: string) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      email: string;
+      token: string;
+      verificationUrl?: string;
+      smtpDelivered?: boolean;
+      smtpError?: string;
+    }>('/api/auth/register-email', {
+      method: 'POST',
+      body: JSON.stringify({ email })
+    });
+  },
+
+  // Citizen Email Verification Step 3
+  async verifyRegistrationToken(token: string) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      email: string;
+      token: string;
+    }>('/api/auth/verify-registration-token', {
+      method: 'POST',
+      body: JSON.stringify({ token })
+    });
+  },
+
+  // Polling verification status
+  async checkRegistrationStatus(token: string, email?: string) {
+    const params = new URLSearchParams();
+    if (token) params.set('token', token);
+    if (email) params.set('email', email);
+    return this.request<{
+      isVerified: boolean;
+      email: string;
+      token: string;
+    }>(`/api/auth/registration-status?${params.toString()}`);
+  },
+
   async registerCitizen(data: {
     fullName: string;
     email: string;
@@ -100,14 +141,14 @@ export const apiClient = {
     mobile: string;
     confirmMobile?: string;
     password: string;
-    confirmPassword: string;
+    confirmPassword?: string;
     address?: string;
+    registrationToken?: string;
   }) {
     return this.request<{
       success: boolean;
       message: string;
       email: string;
-      verificationUrl?: string;
     }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(data)
@@ -400,5 +441,72 @@ export const apiClient = {
       totalGrievances: number;
       hasAdmin: boolean;
     }>('/api/system/status');
+  },
+
+  // Admin SMTP Management
+  async getSmtpConfig() {
+    return this.request<{
+      isConfigured: boolean;
+      host: string;
+      port: number;
+      secure: boolean;
+      user: string;
+      hasPass: boolean;
+    }>('/api/admin/smtp-config');
+  },
+
+  async updateSmtpConfig(data: {
+    host?: string;
+    port?: number;
+    secure?: boolean;
+    user?: string;
+    pass?: string;
+  }) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      details: {
+        isConfigured: boolean;
+        host: string;
+        port: number;
+        secure: boolean;
+        user: string;
+        hasPass: boolean;
+      };
+    }>('/api/admin/smtp-config', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async testSmtpConnection() {
+    return this.request<{
+      success: boolean;
+      message: string;
+    }>('/api/admin/test-smtp', {
+      method: 'POST'
+    });
+  },
+
+  // Public Civic Mailbox
+  async getMailboxEmails(to?: string) {
+    const qs = to ? `?to=${encodeURIComponent(to)}` : '';
+    return this.request<Array<{
+      id: string;
+      to: string;
+      from: string;
+      subject: string;
+      html: string;
+      text: string;
+      type: string;
+      trackingId?: string;
+      sentAt: string;
+      deliveredViaSmtp: boolean;
+      smtpError?: string;
+    }>>(`/api/public/mailbox${qs}`);
+  },
+
+  async clearMailbox() {
+    return this.request<{ success: boolean }>('/api/public/mailbox', { method: 'DELETE' });
   }
 };

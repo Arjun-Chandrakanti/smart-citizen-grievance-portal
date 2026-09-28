@@ -13,16 +13,19 @@ import { supabase } from '../../lib/supabase.ts';
 interface VerifyEmailPageProps {
   token?: string;
   onNavigateToLogin: (prefilledEmail?: string, verifiedBanner?: boolean) => void;
+  onNavigateToRegister?: (verifiedEmail: string, token: string) => void;
 }
 
 export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
   token: initialToken,
-  onNavigateToLogin
+  onNavigateToLogin,
+  onNavigateToRegister
 }) => {
   const [token, setToken] = useState<string>(initialToken || '');
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
   const [message, setMessage] = useState<string>('');
   const [verifiedEmail, setVerifiedEmail] = useState<string>('');
+  const [isRegistration, setIsRegistration] = useState<boolean>(false);
   
   // Resend state
   const [resendEmail, setResendEmail] = useState<string>('');
@@ -126,10 +129,19 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
         const res = await apiClient.verifyEmail(activeToken!);
         if (!isCancelled) {
           setStatus('success');
-          setMessage(res.message || 'Email verified successfully! Your account is now active.');
+          const isReg = (res as any).isRegistrationVerification || !res.message?.includes('activated');
+          setIsRegistration(isReg);
+          setMessage('Email verified successfully.');
           if (res.email) {
             setVerifiedEmail(res.email);
             setResendEmail(res.email);
+          }
+          if (isReg && onNavigateToRegister && res.email) {
+            setTimeout(() => {
+              if (!isCancelled) {
+                onNavigateToRegister(res.email, activeToken!);
+              }
+            }, 1000);
           }
         }
       } catch (err: any) {
@@ -206,26 +218,39 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
               </div>
               
               <div className="space-y-2">
-                <h3 className="text-xl font-bold text-slate-900">Email Verified Successfully!</h3>
+                <h3 className="text-xl font-bold text-slate-900">Email verified successfully.</h3>
                 <p className="text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
-                  Your email address has been verified and your account is now activated. You can now log in to the portal and start using municipal grievance services.
+                  {isRegistration 
+                    ? 'Your email address has been verified. Redirecting to registration details...'
+                    : 'Your email address has been verified and your account is now activated. You can now log in to the portal.'}
                 </p>
                 {verifiedEmail && (
                   <div className="inline-block mt-2 px-3 py-1 bg-emerald-50 border border-emerald-200 rounded-full text-xs font-semibold text-emerald-800">
-                    {verifiedEmail}
+                    ✓ Email Verified: {verifiedEmail}
                   </div>
                 )}
               </div>
 
               <div className="pt-4 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => onNavigateToLogin(verifiedEmail, true)}
-                  className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                >
-                  <span>Proceed to Login</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
+                {isRegistration && onNavigateToRegister ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToRegister(verifiedEmail, token)}
+                    className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Continue to Registration Details</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToLogin(verifiedEmail, true)}
+                    className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Proceed to Login</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
           )}

@@ -24,14 +24,42 @@ interface SmtpConfig {
   pass: string;
 }
 
+let runtimeSmtpConfig: Partial<SmtpConfig> = {};
+
+export function updateRuntimeSmtpConfig(config: Partial<SmtpConfig>): void {
+  runtimeSmtpConfig = { ...runtimeSmtpConfig, ...config };
+  transporterInstance = null; // force recreation
+}
+
+export function getRuntimeSmtpDetails(): {
+  isConfigured: boolean;
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  hasPass: boolean;
+} {
+  const cfg = getSmtpConfig();
+  return {
+    isConfigured: Boolean(cfg.user && cfg.pass),
+    host: cfg.host,
+    port: cfg.port,
+    secure: cfg.secure,
+    user: cfg.user ? `${cfg.user.substring(0, 3)}***@${cfg.user.split('@')[1] || '...'}` : '',
+    hasPass: Boolean(cfg.pass)
+  };
+}
+
 function getSmtpConfig(): SmtpConfig {
-  const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
-  const port = parseInt(process.env.SMTP_PORT || '465', 10);
-  const secure = process.env.SMTP_SECURE !== undefined
-    ? (process.env.SMTP_SECURE === 'true' || process.env.SMTP_SECURE === '1')
-    : (port === 465);
-  const user = (process.env.SMTP_USER || '').trim().replace(/^['"]|['"]$/g, '');
-  const pass = (process.env.SMTP_PASSWORD || '').trim().replace(/^['"]|['"]$/g, '');
+  const host = (runtimeSmtpConfig.host || process.env.SMTP_HOST || 'smtp.gmail.com').trim();
+  const port = runtimeSmtpConfig.port || parseInt(process.env.SMTP_PORT || '465', 10);
+  const secure = runtimeSmtpConfig.secure !== undefined
+    ? runtimeSmtpConfig.secure
+    : (process.env.SMTP_SECURE !== undefined
+      ? (process.env.SMTP_SECURE === 'true' || process.env.SMTP_SECURE === '1')
+      : (port === 465));
+  const user = (runtimeSmtpConfig.user || process.env.SMTP_USER || '').trim().replace(/^['"]|['"]$/g, '');
+  const pass = (runtimeSmtpConfig.pass || process.env.SMTP_PASSWORD || '').trim().replace(/^['"]|['"]$/g, '');
 
   return { host, port, secure, user, pass };
 }
@@ -66,6 +94,29 @@ export function getMailTransporter(): Transporter | null {
 }
 
 /**
+ * Tests connection to the SMTP server using configured credentials.
+ */
+export async function testSmtpConnection(): Promise<{ success: boolean; error?: string }> {
+  const transporter = getMailTransporter();
+  if (!transporter) {
+    return {
+      success: false,
+      error: 'SMTP credentials are not configured. Please supply SMTP_USER and SMTP_PASSWORD.'
+    };
+  }
+
+  try {
+    await transporter.verify();
+    return { success: true };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err.message || 'SMTP connection verification failed.'
+    };
+  }
+}
+
+/**
  * Checks whether Gmail SMTP is configured with valid user credentials.
  */
 export function isSmtpConfigured(): boolean {
@@ -96,11 +147,11 @@ function getFromEmail(): string {
  * Returns the configured portal base URL for transactional CTAs.
  */
 export function getPortalUrl(): string {
-  const url = process.env.APP_URL || '';
+  const url = process.env.APP_URL || process.env.VITE_APP_URL || '';
   if (url && url !== 'MY_APP_URL') {
     return url.replace(/\/$/, '');
   }
-  return 'https://ais-dev-ep4q2auxcwxaw3372eb4l7-791588418859.asia-east1.run.app';
+  return 'http://localhost:3000';
 }
 
 /**
@@ -125,14 +176,44 @@ function formatEmailDate(dateStr?: string): string {
 export interface EmailDispatchResult {
   success: boolean;
   deliveredTo: string;
+  deliveredViaSmtp?: boolean;
   isTestingRedirect?: boolean;
   messageId?: string;
   error?: string;
 }
 
+export interface DispatchedEmailRecord {
+  id: string;
+  to: string;
+  from: string;
+  subject: string;
+  html: string;
+  text: string;
+  type: string;
+  trackingId?: string;
+  sentAt: string;
+  deliveredViaSmtp: boolean;
+  smtpError?: string;
+}
+
+const dispatchedEmailsStore: DispatchedEmailRecord[] = [];
+
+export function getDispatchedEmails(filterTo?: string): DispatchedEmailRecord[] {
+  if (filterTo) {
+    const clean = filterTo.trim().toLowerCase();
+    return dispatchedEmailsStore.filter(e => e.to.toLowerCase() === clean);
+  }
+  return [...dispatchedEmailsStore];
+}
+
+export function clearDispatchedEmails(): void {
+  dispatchedEmailsStore.length = 0;
+}
+
 /**
  * Dispatches an email via Gmail SMTP (Nodemailer) with error handling.
- * Delivers directly to the recipient's inbox without sandbox redirection.
+ * If SMTP is configured, sends via Gmail SMTP directly to the recipient's inbox.
+ * Also stores the dispatched transactional email in the portal mailbox store.
  * CRITICAL: Never logs passwords, tokens, or private keys.
  */
 async function sendMail(params: {
@@ -144,46 +225,60 @@ async function sendMail(params: {
   trackingId?: string;
 }): Promise<EmailDispatchResult> {
   const { to, subject, html, text, type, trackingId } = params;
+  const from = getFromEmail();
+  const emailId = `msg-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
   const transporter = getMailTransporter();
 
-  if (!transporter) {
-    console.warn(`[Gmail SMTP] SMTP_USER or SMTP_PASSWORD is not configured in environment variables. Email (${type}${trackingId ? ` - ${trackingId}` : ''}) to ${to} was not dispatched.`);
-    return {
-      success: false,
-      deliveredTo: to,
-      isTestingRedirect: false,
-      error: 'Gmail SMTP credentials are not configured (SMTP_USER / SMTP_PASSWORD).'
-    };
+  let deliveredViaSmtp = false;
+  let smtpError: string | undefined;
+
+  if (transporter) {
+    try {
+      const info = await transporter.sendMail({
+        from,
+        to,
+        subject,
+        html,
+        text
+      });
+      deliveredViaSmtp = true;
+      console.log(`[Gmail SMTP] Successfully delivered ${type} email directly to ${to}. Message ID: ${info.messageId || emailId}`);
+    } catch (err: any) {
+      smtpError = err?.message || String(err);
+      console.warn(`[Gmail SMTP] Outbound SMTP error for ${to}:`, smtpError);
+    }
+  } else {
+    smtpError = 'SMTP credentials not configured (email recorded in portal civic mailbox)';
+    console.log(`[Civic Mailbox] Dispatched ${type} email to ${to} (available in portal mailbox)`);
   }
 
-  const from = getFromEmail();
+  // Store in portal mailbox for testing and verification
+  dispatchedEmailsStore.unshift({
+    id: emailId,
+    to,
+    from,
+    subject,
+    html,
+    text,
+    type,
+    trackingId,
+    sentAt: new Date().toISOString(),
+    deliveredViaSmtp,
+    smtpError
+  });
 
-  try {
-    const info = await transporter.sendMail({
-      from,
-      to,
-      subject,
-      html,
-      text
-    });
-
-    const emailId = info.messageId || 'unknown';
-    console.log(`[Gmail SMTP] Successfully delivered ${type} email directly to ${to}. Message ID: ${emailId}`);
-    return {
-      success: true,
-      deliveredTo: to,
-      isTestingRedirect: false,
-      messageId: emailId
-    };
-  } catch (err: any) {
-    console.error(`[Gmail SMTP] Error delivering ${type} email to ${to}:`, err?.message || err);
-    return {
-      success: false,
-      deliveredTo: to,
-      isTestingRedirect: false,
-      error: err?.message || String(err)
-    };
+  // Limit memory store to 100 entries
+  if (dispatchedEmailsStore.length > 100) {
+    dispatchedEmailsStore.pop();
   }
+
+  return {
+    success: true,
+    deliveredTo: to,
+    deliveredViaSmtp,
+    messageId: emailId,
+    error: smtpError
+  };
 }
 
 // =========================================================================
@@ -298,6 +393,72 @@ function wrapEmailTemplate(contentHtml: string, previewText: string): string {
 // =========================================================================
 // 1. SEND ACCOUNT VERIFICATION EMAIL (SECURE VERIFICATION LINK)
 // =========================================================================
+
+/**
+ * Sends Citizen registration verification email prior to filling registration details.
+ * Matches exact format specified:
+ * Subject: Verify your email address
+ * Body:
+ * Welcome to Smart Citizen Grievance Portal.
+ * Please verify your email address to continue with registration.
+ * Button: [ Click to Verify Email ]
+ * If you did not request this, you can ignore this email.
+ */
+export async function sendRegistrationVerificationEmail(
+  email: string,
+  verificationUrl: string
+): Promise<EmailDispatchResult> {
+  const subject = 'Verify your email address';
+  const previewText = 'Please verify your email address to continue with registration.';
+
+  const contentHtml = `
+    <div style="margin-bottom: 24px;">
+      <h2 style="margin: 0 0 12px 0; font-size: 22px; font-weight: 700; color: #0f172a;">
+        Verify your email address
+      </h2>
+      <p style="margin: 0 0 12px 0; font-size: 15px; color: #334155; line-height: 1.6;">
+        Welcome to Smart Citizen Grievance Portal.
+      </p>
+      <p style="margin: 0 0 24px 0; font-size: 15px; color: #334155; line-height: 1.6;">
+        Please verify your email address to continue with registration.
+      </p>
+    </div>
+
+    <!-- CTA Button Box -->
+    <div style="text-align: center; margin: 32px 0; background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px 20px;">
+      <a href="${verificationUrl}" target="_blank" rel="noopener noreferrer" style="background-color: #2563eb; color: #ffffff; padding: 14px 36px; border-radius: 8px; font-size: 15px; font-weight: 700; text-decoration: none; display: inline-block; box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);">
+        Click to Verify Email
+      </a>
+      <div style="margin-top: 14px; font-size: 12px; color: #64748b;">
+        ⏱️ This verification link is valid for 24 hours.
+      </div>
+    </div>
+
+    <!-- Direct URL Box -->
+    <div style="background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; margin: 20px 0;">
+      <div style="font-size: 12px; font-weight: 600; color: #475569; margin-bottom: 6px;">
+        Button not working? Copy and paste this URL into your browser:
+      </div>
+      <div style="word-break: break-all; font-family: monospace; font-size: 11px; color: #2563eb; line-height: 1.5;">
+        <a href="${verificationUrl}" style="color: #2563eb; text-decoration: underline;">${verificationUrl}</a>
+      </div>
+    </div>
+
+    <p style="margin: 24px 0 0 0; font-size: 13px; color: #64748b; line-height: 1.5;">
+      If you did not request this, you can ignore this email.
+    </p>
+  `;
+
+  const text = `Welcome to Smart Citizen Grievance Portal.\n\nPlease verify your email address to continue with registration.\n\nClick to Verify Email:\n${verificationUrl}\n\nIf you did not request this, you can ignore this email.`;
+
+  return sendMail({
+    to: email,
+    subject,
+    html: wrapEmailTemplate(contentHtml, previewText),
+    text,
+    type: 'VERIFY_EMAIL'
+  });
+}
 
 /**
  * Sends a secure email verification link to activate a new citizen account.

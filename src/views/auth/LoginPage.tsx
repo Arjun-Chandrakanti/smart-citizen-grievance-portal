@@ -33,6 +33,8 @@ const REGISTERED_ROLE_EMAILS: Record<UserRole, string> = {
   ADMIN: '239x1a0551@gmail.com'
 };
 
+const DEMO_PASSWORD = '15042006';
+
 export const LoginPage: React.FC<LoginPageProps> = ({
   initialRole = 'CITIZEN',
   prefilledEmail,
@@ -46,7 +48,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
   const [email, setEmail] = useState(prefilledEmail || REGISTERED_ROLE_EMAILS[initialRole] || '');
-  const [password, setPassword] = useState('');
+  const [password, setPassword] = useState(DEMO_PASSWORD);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
@@ -78,7 +80,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setIsUnverified(false);
     setResendSuccess(null);
     setEmail(REGISTERED_ROLE_EMAILS[role] || '');
-    setPassword('');
+    setPassword(DEMO_PASSWORD);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -266,6 +268,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               />
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
             </div>
+            <p className="text-[11px] text-slate-400 mt-1.5 flex items-center justify-between">
+              <span>Demo password for all roles: <code className="font-mono font-semibold text-slate-600 bg-slate-100 px-1 py-0.5 rounded">15042006</code></span>
+            </p>
           </div>
 
           <div className="flex items-center justify-between text-xs">

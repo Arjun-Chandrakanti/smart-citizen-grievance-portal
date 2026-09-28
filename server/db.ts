@@ -38,6 +38,17 @@ export interface EmailVerificationToken {
   createdAt: string;
 }
 
+export interface RegistrationVerificationRecord {
+  id: string;
+  email: string;
+  token: string;
+  expiresAt: string;
+  isVerified: boolean;
+  verifiedAt?: string;
+  used: boolean;
+  createdAt: string;
+}
+
 export interface PasswordResetTokenRecord {
   id: string;
   email: string;
@@ -235,6 +246,7 @@ class CentralizedDatabase {
   private memNotifications: NotificationItem[] = [];
   private memVerificationTokens: EmailVerificationToken[] = [];
   private memPasswordResetTokens: PasswordResetTokenRecord[] = [];
+  private memRegistrationVerifications = new Map<string, RegistrationVerificationRecord>();
 
   constructor() {
     this.seedInMemoryStore();
@@ -397,9 +409,9 @@ class CentralizedDatabase {
 
     const citizenUser: StoredProfile = {
       id: 'a0000000-0000-0000-0000-000000000003',
-      email: 'chandrakantiarjun@gmail.com',
+      email: 'citizen.demo@example.com',
       passwordHash: defaultPasswordHash,
-      fullName: 'Arjun Chandrakanti',
+      fullName: 'Ramesh Kumar (Demo)',
       mobile: '9876543212',
       address: 'Flat 302, Green Valley Apartments, Ward 14',
       role: 'CITIZEN',
@@ -2164,6 +2176,104 @@ class CentralizedDatabase {
     if (found) {
       found.used = true;
     }
+  }
+
+  // ==========================================
+  // 11. CITIZEN REGISTRATION EMAIL VERIFICATION
+  // ==========================================
+
+  public async storeRegistrationVerification(email: string, token: string, expiresAt: Date): Promise<RegistrationVerificationRecord> {
+    const cleanEmail = email.toLowerCase().trim();
+    const cleanToken = token.trim();
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    const expiresIso = expiresAt.toISOString();
+
+    // Invalidate previous verification tokens for this email
+    for (const [key, reg] of this.memRegistrationVerifications.entries()) {
+      if (reg.email.toLowerCase() === cleanEmail) {
+        this.memRegistrationVerifications.delete(key);
+      }
+    }
+
+    const record: RegistrationVerificationRecord = {
+      id,
+      email: cleanEmail,
+      token: cleanToken,
+      expiresAt: expiresIso,
+      isVerified: false,
+      used: false,
+      createdAt: nowIso
+    };
+
+    this.memRegistrationVerifications.set(cleanToken, record);
+    return record;
+  }
+
+  public async findRegistrationVerification(token: string): Promise<RegistrationVerificationRecord | null> {
+    const cleanToken = token.trim();
+    return this.memRegistrationVerifications.get(cleanToken) || null;
+  }
+
+  public async verifyRegistrationToken(token: string): Promise<{ success: boolean; email?: string; error?: string }> {
+    const cleanToken = token.trim();
+    const record = this.memRegistrationVerifications.get(cleanToken);
+
+    if (!record) {
+      return { success: false, error: 'Invalid or expired verification link.' };
+    }
+
+    if (record.used) {
+      return { success: false, error: 'This verification link has already been used to create an account.' };
+    }
+
+    if (new Date(record.expiresAt).getTime() < Date.now()) {
+      return { success: false, error: 'Verification link has expired. Please enter your email to request a new link.' };
+    }
+
+    record.isVerified = true;
+    record.verifiedAt = new Date().toISOString();
+    this.memRegistrationVerifications.set(cleanToken, record);
+
+    return { success: true, email: record.email };
+  }
+
+  public async getRegistrationVerificationStatus(tokenOrEmail: string): Promise<{ isVerified: boolean; email: string; token: string } | null> {
+    const clean = tokenOrEmail.trim().toLowerCase();
+    const now = Date.now();
+
+    for (const record of this.memRegistrationVerifications.values()) {
+      if (
+        (record.token === tokenOrEmail.trim() || record.email.toLowerCase() === clean) &&
+        !record.used &&
+        new Date(record.expiresAt).getTime() > now
+      ) {
+        return {
+          isVerified: record.isVerified,
+          email: record.email,
+          token: record.token
+        };
+      }
+    }
+    return null;
+  }
+
+  public async validateAndConsumeRegistrationToken(token: string, email: string): Promise<boolean> {
+    if (!token || !email) return false;
+    const cleanToken = token.trim();
+    const cleanEmail = email.toLowerCase().trim();
+    const record = this.memRegistrationVerifications.get(cleanToken);
+
+    if (!record) return false;
+    if (record.email.toLowerCase() !== cleanEmail) return false;
+    if (!record.isVerified) return false;
+    if (record.used) return false;
+    if (new Date(record.expiresAt).getTime() < Date.now()) return false;
+
+    // Mark as used so it cannot be re-used
+    record.used = true;
+    this.memRegistrationVerifications.set(cleanToken, record);
+    return true;
   }
 }
 

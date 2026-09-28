@@ -74,6 +74,7 @@ const MainContent: React.FC = () => {
   const [loginRole, setLoginRole] = useState<UserRole>('CITIZEN');
   const [loginEmail, setLoginEmail] = useState<string>('');
   const [loginNotice, setLoginNotice] = useState<string | undefined>(undefined);
+  const [verifiedRegistration, setVerifiedRegistration] = useState<{ email: string; token: string } | null>(null);
   const [loginVerifiedBanner, setLoginVerifiedBanner] = useState<boolean>(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
@@ -189,7 +190,10 @@ const MainContent: React.FC = () => {
         onOpenLogin={() => {
           setPublicView('login');
         }}
-        onOpenRegister={() => setPublicView('register')}
+        onOpenRegister={() => {
+          setVerifiedRegistration(null);
+          setPublicView('register');
+        }}
       />
 
       <main className="flex-1">
@@ -198,7 +202,10 @@ const MainContent: React.FC = () => {
             onOpenLogin={() => {
               setPublicView('login');
             }}
-            onOpenRegister={() => setPublicView('register')}
+            onOpenRegister={() => {
+              setVerifiedRegistration(null);
+              setPublicView('register');
+            }}
           />
         )}
 
@@ -209,6 +216,10 @@ const MainContent: React.FC = () => {
         {publicView === 'verify-email' && (
           <VerifyEmailPage
             token={verifyToken}
+            onNavigateToRegister={(email, token) => {
+              setVerifiedRegistration({ email, token });
+              setPublicView('register');
+            }}
             onNavigateToLogin={(email, verified) => {
               if (email) setLoginEmail(email);
               if (verified) setLoginVerifiedBanner(true);
@@ -223,7 +234,10 @@ const MainContent: React.FC = () => {
             prefilledEmail={loginEmail}
             verifiedBanner={loginVerifiedBanner}
             initialNotice={loginNotice}
-            onNavigateToRegister={() => setPublicView('register')}
+            onNavigateToRegister={() => {
+              setVerifiedRegistration(null);
+              setPublicView('register');
+            }}
             onSuccess={() => {
               // Context will automatically update state and trigger role view
             }}
@@ -232,6 +246,8 @@ const MainContent: React.FC = () => {
 
         {publicView === 'register' && (
           <RegisterPage
+            initialToken={verifiedRegistration?.token || verifyToken}
+            initialVerifiedEmail={verifiedRegistration?.email}
             onNavigateToLogin={(email) => {
               if (email) {
                 setLoginEmail(email);

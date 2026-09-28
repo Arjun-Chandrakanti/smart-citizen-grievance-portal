@@ -11,13 +11,15 @@ import {
   Layers, 
   ChevronRight,
   Database,
-  ShieldAlert
+  ShieldAlert,
+  Mail
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import type { AdminStats, Grievance } from '../../types.ts';
 import { StatusBadge, SlaBadge } from '../../components/common/StatusBadge.tsx';
 import { EmptyState } from '../../components/common/EmptyState.tsx';
 import { GrievanceDetailModal } from '../../components/common/GrievanceDetailModal.tsx';
+import { AdminSmtpModal } from './AdminSmtpModal.tsx';
 import type { AdminTab } from '../../components/layout/AdminLayout.tsx';
 
 interface AdminDashboardProps {
@@ -44,6 +46,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [recentGrievances, setRecentGrievances] = useState<Grievance[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [detailGrievance, setDetailGrievance] = useState<Grievance | null>(null);
+  const [isSmtpModalOpen, setIsSmtpModalOpen] = useState(false);
 
   const loadDashboard = async () => {
     try {
@@ -94,6 +97,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setIsSmtpModalOpen(true)}
+            className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer border border-slate-200"
+          >
+            <Mail className="w-4 h-4 text-blue-600" />
+            <span>Email (SMTP)</span>
+          </button>
           <button
             type="button"
             onClick={() => onNavigate('grievances')}
@@ -311,6 +322,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         onClose={() => setDetailGrievance(null)}
         currentUserRole="ADMIN"
         onRefresh={loadDashboard}
+      />
+
+      {/* Admin Email / SMTP Configuration Modal */}
+      <AdminSmtpModal
+        isOpen={isSmtpModalOpen}
+        onClose={() => setIsSmtpModalOpen(false)}
       />
     </div>
   );

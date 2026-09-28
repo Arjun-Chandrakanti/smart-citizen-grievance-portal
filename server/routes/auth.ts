@@ -9,7 +9,12 @@ import {
   authMiddleware, 
   AuthenticatedRequest
 } from '../auth.ts';
-import { getPortalUrl, sendVerificationEmail, getMailTransporter } from '../services/email.ts';
+import { 
+  getPortalUrl, 
+  sendVerificationEmail, 
+  sendRegistrationVerificationEmail, 
+  getMailTransporter 
+} from '../services/email.ts';
 import type { UserRole } from '../../src/types.ts';
 
 const router = Router();
@@ -71,25 +76,129 @@ console.log(`   - Has Anon Key: ${!!supabaseAnonKey}`);
 console.log(`   - Has Service Key: ${!!supabaseServiceKey}`);
 
 /**
- * Citizen Registration Route
- * 1. Validates all inputs and matching confirmation fields
- * 2. Calls Supabase Authentication signUp() with email and password
- * 3. Instructs Supabase to dispatch the official email confirmation with redirect
- * 4. Checks the REAL response from Supabase:
- *    - If Supabase returns an error, returns "Unable to send verification email. Please try again."
- *    - Only if Supabase accepts does it display "Verification email sent."
+ * STEP 1 & 2: Citizen Registration - Enter Email & Send Verification
+ * Asks only for email address, checks uniqueness, generates secure token,
+ * stores in database, and sends verification email with 'Click to Verify Email'.
+ */
+router.post('/register-email', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email || typeof email !== 'string') {
+      return res.status(400).json({ error: 'Email address is required.' });
+    }
+
+    const cleanEmail = email.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
+
+    // Check if account already exists
+    const existing = await db.findProfileByEmail(cleanEmail);
+    if (existing) {
+      return res.status(409).json({ 
+        error: 'An account with this email address already exists. Please log in.' 
+      });
+    }
+
+    // Generate secure temporary verification token (expires in 24 hours)
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
+    await db.storeRegistrationVerification(cleanEmail, token, expiresAt);
+
+    const appUrl = getAppUrl(req);
+    const verificationUrl = `${appUrl}/?action=verify-email&token=${token}&email=${encodeURIComponent(cleanEmail)}`;
+
+    // Dispatch verification email to the EXACT email address entered
+    const mailResult = await sendRegistrationVerificationEmail(cleanEmail, verificationUrl);
+
+    return res.status(200).json({
+      success: true,
+      message: `Verification email dispatched to ${cleanEmail}. Please check your inbox and click 'Click to Verify Email'.`,
+      email: cleanEmail,
+      deliveredViaSmtp: mailResult.deliveredViaSmtp
+    });
+  } catch (err: any) {
+    console.error('[Register Email Error]:', err);
+    return res.status(500).json({
+      error: 'Unable to send verification email. Please try again.',
+      details: err.message
+    });
+  }
+});
+
+/**
+ * STEP 3: Verify Registration Token from Email Link
+ * Validates the token against the database, marks email as verified,
+ * and allows moving to Step 4 (registration details).
+ */
+router.post('/verify-registration-token', async (req, res) => {
+  try {
+    const { token } = req.body;
+    if (!token || typeof token !== 'string') {
+      return res.status(400).json({ error: 'Verification token is required.' });
+    }
+
+    const result = await db.verifyRegistrationToken(token);
+    if (!result.success) {
+      return res.status(400).json({ error: result.error || 'Invalid or expired verification link.' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Email verified successfully.',
+      email: result.email,
+      token: token.trim()
+    });
+  } catch (err: any) {
+    console.error('[Verify Registration Token Error]:', err);
+    return res.status(500).json({ error: 'Failed to verify email address.' });
+  }
+});
+
+/**
+ * Polling endpoint to check if an email or token has been verified
+ */
+router.get('/registration-status', async (req, res) => {
+  try {
+    const token = (req.query.token as string) || '';
+    const email = (req.query.email as string) || '';
+
+    if (!token && !email) {
+      return res.status(400).json({ error: 'Token or email is required.' });
+    }
+
+    const status = await db.getRegistrationVerificationStatus(token || email);
+    if (!status) {
+      return res.status(404).json({ error: 'No active registration verification found.' });
+    }
+
+    return res.json({
+      isVerified: status.isVerified,
+      email: status.email,
+      ...(status.isVerified ? { token: status.token } : {})
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to check verification status.' });
+  }
+});
+
+/**
+ * STEP 5: Create Citizen Account
+ * Allowed ONLY after the email has been successfully verified via the database.
+ * Strictly provisions CITIZEN role.
  */
 router.post('/register', async (req, res) => {
   try {
     const { 
       fullName, 
       email, 
-      confirmEmail, 
       password, 
       confirmPassword, 
       mobile, 
-      confirmMobile, 
-      address 
+      address,
+      registrationToken 
     } = req.body;
 
     if (!fullName || !email || !password || !mobile) {
@@ -99,23 +208,22 @@ router.post('/register', async (req, res) => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const cleanConfirmEmail = confirmEmail ? String(confirmEmail).trim().toLowerCase() : '';
 
-    if (confirmEmail !== undefined && cleanEmail !== cleanConfirmEmail) {
-      return res.status(400).json({ 
-        error: 'Email and Confirm Email do not match.' 
+    // SECURITY CHECK: Backend verifies that the email was ACTUALLY verified in the database
+    if (!registrationToken || typeof registrationToken !== 'string') {
+      return res.status(403).json({
+        error: 'Email verification required. Please verify your email address before creating an account.'
+      });
+    }
+
+    const isVerifiedInDb = await db.validateAndConsumeRegistrationToken(registrationToken, cleanEmail);
+    if (!isVerifiedInDb) {
+      return res.status(403).json({
+        error: 'Email address has not been verified or verification link has expired. Please verify your email first.'
       });
     }
 
     const cleanMobile = mobile.trim().replace(/\D/g, '');
-    const cleanConfirmMobile = confirmMobile ? String(confirmMobile).trim().replace(/\D/g, '') : '';
-
-    if (confirmMobile !== undefined && cleanMobile !== cleanConfirmMobile) {
-      return res.status(400).json({ 
-        error: 'Phone Number and Confirm Phone Number do not match.' 
-      });
-    }
-
     if (cleanMobile.length < 10) {
       return res.status(400).json({ 
         error: 'Please enter a valid 10-digit phone number.' 
@@ -134,13 +242,6 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
-      return res.status(400).json({ 
-        error: 'Please enter a valid email address.' 
-      });
-    }
-
     // Check if account already exists
     const existing = await db.findProfileByEmail(cleanEmail);
     if (existing) {
@@ -153,7 +254,7 @@ router.post('/register', async (req, res) => {
     const passwordHash = hashPassword(password);
     const now = new Date().toISOString();
 
-    // Account is created immediately without email verification requirement
+    // Create Citizen Account using EXISTING authentication system
     await db.createProfile({
       id: newId,
       email: cleanEmail,
@@ -161,7 +262,7 @@ router.post('/register', async (req, res) => {
       fullName: fullName.trim(),
       mobile: cleanMobile,
       address: address ? address.trim() : '',
-      role: 'CITIZEN',
+      role: 'CITIZEN', // STRICT CITIZEN ROLE ONLY
       isActive: true,
       isEmailVerified: true,
       createdAt: now
@@ -169,7 +270,7 @@ router.post('/register', async (req, res) => {
 
     return res.status(201).json({
       success: true,
-      message: 'Registration successful! You can now log in.',
+      message: 'Account created successfully! You can now log in.',
       email: cleanEmail
     });
 
@@ -251,9 +352,21 @@ router.post('/verify-email', async (req, res) => {
   try {
     const { token, token_hash, type, email, userId } = req.body;
     
-    // 1. Check Pending Registration by Token (Primary flow when button/link is opened)
+    // 1. Check Citizen Email-First Registration Verification Token
     if (token && typeof token === 'string' && !token.includes('@')) {
       const cleanToken = token.trim();
+      const regRes = await db.verifyRegistrationToken(cleanToken);
+      if (regRes.success) {
+        return res.json({
+          success: true,
+          isRegistrationVerification: true,
+          message: 'Email verified successfully.',
+          email: regRes.email,
+          token: cleanToken
+        });
+      }
+
+      // Check legacy Pending Registration by Token
       const pending = await db.findPendingRegistrationByToken(cleanToken);
       if (pending) {
         const isExpired = new Date(pending.expiresAt).getTime() < Date.now();

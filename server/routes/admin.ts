@@ -2,6 +2,7 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import { db } from '../db.ts';
 import { authMiddleware, requireRole, hashPassword, type AuthenticatedRequest } from '../auth.ts';
+import { getRuntimeSmtpDetails, updateRuntimeSmtpConfig, testSmtpConnection } from '../services/email.ts';
 
 const router = Router();
 
@@ -246,6 +247,59 @@ router.get('/reports', async (req, res) => {
   } catch (err) {
     console.error('Error generating reports:', err);
     return res.status(500).json({ error: 'Failed to generate reports.' });
+  }
+});
+
+// SMTP Email Service Configuration
+router.get('/smtp-config', async (req, res) => {
+  try {
+    const details = getRuntimeSmtpDetails();
+    return res.json(details);
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to load SMTP configuration.' });
+  }
+});
+
+router.post('/smtp-config', async (req, res) => {
+  try {
+    const { host, port, secure, user, pass } = req.body;
+    updateRuntimeSmtpConfig({
+      host: host ? String(host).trim() : undefined,
+      port: port ? parseInt(port, 10) : undefined,
+      secure: secure !== undefined ? Boolean(secure) : undefined,
+      user: user ? String(user).trim() : undefined,
+      pass: pass ? String(pass).trim() : undefined
+    });
+
+    const details = getRuntimeSmtpDetails();
+    return res.json({
+      success: true,
+      message: 'SMTP configuration updated successfully.',
+      details
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: 'Failed to update SMTP configuration.' });
+  }
+});
+
+router.post('/test-smtp', async (req, res) => {
+  try {
+    const result = await testSmtpConnection();
+    if (!result.success) {
+      return res.status(400).json({
+        success: false,
+        error: result.error || 'SMTP connection failed.'
+      });
+    }
+    return res.json({
+      success: true,
+      message: 'SMTP connection verified successfully!'
+    });
+  } catch (err: any) {
+    return res.status(500).json({
+      success: false,
+      error: err.message || 'SMTP connection test encountered an error.'
+    });
   }
 });
 
