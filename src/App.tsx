@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { LanguageProvider } from './context/LanguageContext.tsx';
+import { ThemeProvider } from './context/ThemeContext.tsx';
 import type { UserRole } from './types.ts';
 
 // Public Views & Layouts
@@ -35,7 +36,6 @@ import { AdminOfficersPage } from './views/admin/AdminOfficersPage.tsx';
 import { AdminDepartmentsPage } from './views/admin/AdminDepartmentsPage.tsx';
 import { AdminCategoriesPage } from './views/admin/AdminCategoriesPage.tsx';
 import { AdminReportsPage } from './views/admin/AdminReportsPage.tsx';
-import { AdminSchemaViewer } from './views/admin/AdminSchemaViewer.tsx';
 
 type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email';
 
@@ -94,10 +94,10 @@ const MainContent: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500 text-sm">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 text-sm">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <p className="font-medium text-slate-700">Connecting to Smart Citizen Grievance Portal...</p>
+          <p className="font-medium text-slate-700 dark:text-slate-300">Connecting to Smart Citizen Grievance Portal...</p>
         </div>
       </div>
     );
@@ -176,14 +176,13 @@ const MainContent: React.FC = () => {
         {adminTab === 'departments' && <AdminDepartmentsPage />}
         {adminTab === 'sla' && <AdminCategoriesPage />}
         {adminTab === 'reports' && <AdminReportsPage />}
-        {adminTab === 'schema' && <AdminSchemaViewer />}
       </AdminLayout>
     );
   }
 
   // 4. PUBLIC PORTAL (When not logged in)
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-600 selection:text-white transition-colors duration-150">
       <PublicHeader
         currentTab={publicView === 'about' || publicView === 'contact' ? publicView : 'home'}
         onNavigate={(tab) => setPublicView(tab)}
@@ -277,10 +276,12 @@ const MainContent: React.FC = () => {
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <AuthProvider>
-        <MainContent />
-      </AuthProvider>
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <MainContent />
+        </AuthProvider>
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }

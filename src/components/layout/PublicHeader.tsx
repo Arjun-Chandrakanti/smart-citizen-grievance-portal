@@ -2,6 +2,7 @@ import React from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { LanguageSelector } from '../common/LanguageSelector.tsx';
 import { useLanguage } from '../../context/LanguageContext.tsx';
+import { ThemeToggle } from '../../context/ThemeContext.tsx';
 
 interface PublicHeaderProps {
   currentTab: 'home' | 'about' | 'contact';
@@ -19,9 +20,9 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
   const { t } = useLanguage();
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-xs">
+    <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs transition-colors duration-150">
       {/* Top Government Strip with Language Dropdown */}
-      <div className="bg-slate-900 text-slate-200 text-xs border-b border-slate-800">
+      <div className="bg-slate-900 dark:bg-slate-950 text-slate-200 text-xs border-b border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between">
           <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-300 font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
@@ -47,10 +48,10 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
             <ShieldCheck className="w-6 h-6" />
           </div>
           <div>
-            <span className="font-bold text-slate-900 tracking-tight text-base sm:text-lg block leading-tight">
+            <span className="font-bold text-slate-900 dark:text-white tracking-tight text-base sm:text-lg block leading-tight">
               {t('portalTitle', 'SMART CITIZEN GRIEVANCE PORTAL')}
             </span>
-            <span className="text-[11px] text-slate-500 block">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
               {t('tagline', 'Civic Redressal & Accountability Portal')}
             </span>
           </div>
@@ -63,8 +64,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
             onClick={() => onNavigate('home')}
             className={`px-3.5 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
               currentTab === 'home'
-                ? 'text-blue-700 bg-blue-50 font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                ? 'text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 font-semibold'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             {t('home', 'Home')}
@@ -74,8 +75,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
             onClick={() => onNavigate('about')}
             className={`px-3.5 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
               currentTab === 'about'
-                ? 'text-blue-700 bg-blue-50 font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                ? 'text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 font-semibold'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             {t('about', 'About')}
@@ -85,23 +86,24 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
             onClick={() => onNavigate('contact')}
             className={`px-3.5 py-2 text-sm font-medium rounded-lg transition-colors cursor-pointer ${
               currentTab === 'contact'
-                ? 'text-blue-700 bg-blue-50 font-semibold'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                ? 'text-blue-700 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 font-semibold'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             {t('contact', 'Contact')}
           </button>
         </nav>
 
-        {/* Right side: Language Selector + Login | Register */}
+        {/* Right side: Language Selector + ThemeToggle + Login | Register */}
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden sm:block md:hidden">
             <LanguageSelector />
           </div>
+          <ThemeToggle />
           <button
             type="button"
             onClick={() => onOpenLogin()}
-            className="px-4 py-2 text-sm font-medium text-slate-700 hover:text-blue-700 hover:bg-slate-50 rounded-lg transition-colors cursor-pointer border border-transparent"
+            className="px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer border border-transparent"
           >
             {t('login', 'Login')}
           </button>

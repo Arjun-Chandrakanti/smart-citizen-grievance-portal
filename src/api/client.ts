@@ -101,8 +101,6 @@ export const apiClient = {
       email: string;
       token: string;
       verificationUrl?: string;
-      smtpDelivered?: boolean;
-      smtpError?: string;
     }>('/api/auth/register-email', {
       method: 'POST',
       body: JSON.stringify({ email })
@@ -441,72 +439,5 @@ export const apiClient = {
       totalGrievances: number;
       hasAdmin: boolean;
     }>('/api/system/status');
-  },
-
-  // Admin SMTP Management
-  async getSmtpConfig() {
-    return this.request<{
-      isConfigured: boolean;
-      host: string;
-      port: number;
-      secure: boolean;
-      user: string;
-      hasPass: boolean;
-    }>('/api/admin/smtp-config');
-  },
-
-  async updateSmtpConfig(data: {
-    host?: string;
-    port?: number;
-    secure?: boolean;
-    user?: string;
-    pass?: string;
-  }) {
-    return this.request<{
-      success: boolean;
-      message: string;
-      details: {
-        isConfigured: boolean;
-        host: string;
-        port: number;
-        secure: boolean;
-        user: string;
-        hasPass: boolean;
-      };
-    }>('/api/admin/smtp-config', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  },
-
-  async testSmtpConnection() {
-    return this.request<{
-      success: boolean;
-      message: string;
-    }>('/api/admin/test-smtp', {
-      method: 'POST'
-    });
-  },
-
-  // Public Civic Mailbox
-  async getMailboxEmails(to?: string) {
-    const qs = to ? `?to=${encodeURIComponent(to)}` : '';
-    return this.request<Array<{
-      id: string;
-      to: string;
-      from: string;
-      subject: string;
-      html: string;
-      text: string;
-      type: string;
-      trackingId?: string;
-      sentAt: string;
-      deliveredViaSmtp: boolean;
-      smtpError?: string;
-    }>>(`/api/public/mailbox${qs}`);
-  },
-
-  async clearMailbox() {
-    return this.request<{ success: boolean }>('/api/public/mailbox', { method: 'DELETE' });
   }
 };

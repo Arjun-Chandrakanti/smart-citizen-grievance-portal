@@ -1,4 +1,39 @@
 import 'dotenv/config';
+
+// Sanitize Supabase environment variables if inverted or malformed
+const defaultSupabaseUrl = 'https://hfbvwouynrejssfqcsrw.supabase.co';
+const defaultSupabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8';
+const isHttp = (val?: string) => Boolean(val && (val.startsWith('http://') || val.startsWith('https://')));
+
+// Fix SUPABASE_URL
+if (!isHttp(process.env.SUPABASE_URL)) {
+  if (isHttp(process.env.VITE_SUPABASE_URL)) {
+    process.env.SUPABASE_URL = process.env.VITE_SUPABASE_URL;
+  } else if (isHttp(process.env.VITE_SUPABASE_ANON_KEY)) {
+    process.env.SUPABASE_URL = process.env.VITE_SUPABASE_ANON_KEY;
+  } else {
+    process.env.SUPABASE_URL = defaultSupabaseUrl;
+  }
+}
+
+// Fix VITE_SUPABASE_URL
+if (!isHttp(process.env.VITE_SUPABASE_URL)) {
+  if (isHttp(process.env.VITE_SUPABASE_ANON_KEY)) {
+    process.env.VITE_SUPABASE_URL = process.env.VITE_SUPABASE_ANON_KEY;
+  } else {
+    process.env.VITE_SUPABASE_URL = process.env.SUPABASE_URL || defaultSupabaseUrl;
+  }
+}
+
+// Fix VITE_SUPABASE_ANON_KEY
+if (isHttp(process.env.VITE_SUPABASE_ANON_KEY) || !process.env.VITE_SUPABASE_ANON_KEY) {
+  if (process.env.SUPABASE_ANON_KEY && !isHttp(process.env.SUPABASE_ANON_KEY)) {
+    process.env.VITE_SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
+  } else {
+    process.env.VITE_SUPABASE_ANON_KEY = defaultSupabaseAnonKey;
+  }
+}
+
 import express from 'express';
 import path from 'path';
 import cors from 'cors';

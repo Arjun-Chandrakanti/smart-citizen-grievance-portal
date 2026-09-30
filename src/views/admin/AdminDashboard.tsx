@@ -10,16 +10,13 @@ import {
   Users, 
   Layers, 
   ChevronRight,
-  Database,
-  ShieldAlert,
-  Mail
+  ShieldAlert
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import type { AdminStats, Grievance } from '../../types.ts';
 import { StatusBadge, SlaBadge } from '../../components/common/StatusBadge.tsx';
 import { EmptyState } from '../../components/common/EmptyState.tsx';
 import { GrievanceDetailModal } from '../../components/common/GrievanceDetailModal.tsx';
-import { AdminSmtpModal } from './AdminSmtpModal.tsx';
 import type { AdminTab } from '../../components/layout/AdminLayout.tsx';
 
 interface AdminDashboardProps {
@@ -46,7 +43,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [recentGrievances, setRecentGrievances] = useState<Grievance[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [detailGrievance, setDetailGrievance] = useState<Grievance | null>(null);
-  const [isSmtpModalOpen, setIsSmtpModalOpen] = useState(false);
 
   const loadDashboard = async () => {
     try {
@@ -97,14 +93,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setIsSmtpModalOpen(true)}
-            className="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer border border-slate-200"
-          >
-            <Mail className="w-4 h-4 text-blue-600" />
-            <span>Email (SMTP)</span>
-          </button>
           <button
             type="button"
             onClick={() => onNavigate('grievances')}
@@ -191,7 +179,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Quick Administrative Shortcuts */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <button
           type="button"
           onClick={() => onNavigate('officers')}
@@ -235,21 +223,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
           <h4 className="text-sm font-semibold text-slate-900">SLA Timelines</h4>
           <p className="text-xs text-slate-500 mt-0.5">Tune category turnaround targets</p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onNavigate('schema')}
-          className="p-4 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 shadow-xs text-left transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between mb-2">
-            <span className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-              <Database className="w-4 h-4" />
-            </span>
-            <span className="text-xs font-bold text-emerald-700">Supabase</span>
-          </div>
-          <h4 className="text-sm font-semibold text-slate-900">Database & DDL</h4>
-          <p className="text-xs text-slate-500 mt-0.5">Inspect SQL schema & tables</p>
         </button>
       </div>
 
@@ -324,11 +297,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         onRefresh={loadDashboard}
       />
 
-      {/* Admin Email / SMTP Configuration Modal */}
-      <AdminSmtpModal
-        isOpen={isSmtpModalOpen}
-        onClose={() => setIsSmtpModalOpen(false)}
-      />
     </div>
   );
 };

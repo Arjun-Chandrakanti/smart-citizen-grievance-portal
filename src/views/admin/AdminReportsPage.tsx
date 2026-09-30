@@ -125,10 +125,10 @@ export const AdminReportsPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {reports.departmentReport.map((dept) => {
+                    {reports.departmentReport.map((dept, index) => {
                       const rate = dept.total > 0 ? Math.round((dept.resolved / dept.total) * 100) : 0;
                       return (
-                        <tr key={dept.departmentId} className="hover:bg-slate-50/60">
+                        <tr key={dept.departmentId || dept.departmentCode || `dept-${index}`} className="hover:bg-slate-50/60">
                           <td className="py-3 px-4 font-semibold text-slate-900">{dept.departmentName}</td>
                           <td className="py-3 px-4 font-mono font-medium text-slate-500">{dept.departmentCode}</td>
                           <td className="py-3 px-4 text-center font-semibold text-slate-800">{dept.total}</td>
@@ -154,8 +154,8 @@ export const AdminReportsPage: React.FC = () => {
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {reports.categoryReport.map((cat) => (
-                <div key={cat.categoryId} className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
+              {reports.categoryReport.map((cat, index) => (
+                <div key={cat.categoryId || cat.categoryName || `cat-${index}`} className="p-4 rounded-xl bg-slate-50 border border-slate-100 space-y-2">
                   <div className="flex justify-between items-center">
                     <h4 className="font-semibold text-slate-900 text-xs">{cat.categoryName}</h4>
                     <span className="font-bold text-indigo-700 text-xs">{cat.total} total</span>

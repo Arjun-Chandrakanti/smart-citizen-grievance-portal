@@ -1,6 +1,5 @@
 import { Router } from 'express';
 import { db } from '../db.ts';
-import { getDispatchedEmails, clearDispatchedEmails } from '../services/email.ts';
 
 const router = Router();
 
@@ -98,26 +97,6 @@ router.get('/officers', async (req, res) => {
   } catch (err) {
     console.warn('Error fetching public officers:', err);
     return res.status(500).json({ error: 'Failed to load officers.' });
-  }
-});
-
-// Civic Mailbox: Access dispatched emails for testing and verification
-router.get('/mailbox', (req, res) => {
-  try {
-    const to = typeof req.query.to === 'string' ? req.query.to : undefined;
-    const emails = getDispatchedEmails(to);
-    return res.json(emails);
-  } catch (err: any) {
-    return res.status(500).json({ error: 'Failed to retrieve dispatched emails.' });
-  }
-});
-
-router.delete('/mailbox', (req, res) => {
-  try {
-    clearDispatchedEmails();
-    return res.json({ success: true, message: 'Mailbox cleared.' });
-  } catch (err: any) {
-    return res.status(500).json({ error: 'Failed to clear mailbox.' });
   }
 });
 

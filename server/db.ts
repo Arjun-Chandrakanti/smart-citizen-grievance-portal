@@ -18,12 +18,6 @@ import type {
   OfficerStats,
   AdminStats
 } from '../src/types.ts';
-import {
-  sendGrievanceSubmittedEmail,
-  sendGrievanceAssignedEmail,
-  sendGrievanceStatusEmail,
-  sendGrievanceResolvedEmail
-} from './services/email.ts';
 
 export interface StoredProfile extends UserProfile {
   passwordHash: string;
@@ -256,8 +250,24 @@ class CentralizedDatabase {
     this.seedInMemoryStore();
     this.loadFromDisk();
 
-    const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://hfbvwouynrejssfqcsrw.supabase.co';
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8';
+    const isHttp = (val?: string) => Boolean(val && (val.startsWith('http://') || val.startsWith('https://')));
+    const supabaseUrl = isHttp(process.env.SUPABASE_URL)
+      ? process.env.SUPABASE_URL!
+      : (isHttp(process.env.VITE_SUPABASE_URL)
+        ? process.env.VITE_SUPABASE_URL!
+        : (isHttp(process.env.VITE_SUPABASE_ANON_KEY)
+          ? process.env.VITE_SUPABASE_ANON_KEY!
+          : 'https://hfbvwouynrejssfqcsrw.supabase.co'));
+
+    const rawServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const rawAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+    const supabaseKey = (rawServiceKey && !isHttp(rawServiceKey))
+      ? rawServiceKey
+      : ((rawAnonKey && !isHttp(rawAnonKey))
+        ? rawAnonKey
+        : (process.env.VITE_SUPABASE_URL && !isHttp(process.env.VITE_SUPABASE_URL)
+          ? process.env.VITE_SUPABASE_URL
+          : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8'));
 
     if (supabaseUrl && supabaseKey) {
       try {
@@ -1049,17 +1059,6 @@ class CentralizedDatabase {
       }
     }
 
-    // Send email notification non-blocking
-    sendGrievanceSubmittedEmail({
-      citizenEmail: citizen.email,
-      citizenName: citizen.fullName,
-      trackingId,
-      categoryName: category.name,
-      departmentName: departmentName || undefined,
-      wardArea: params.wardArea,
-      submissionDate: nowIso
-    }).catch(() => {});
-
     this.saveToDisk();
     return created;
   }
@@ -1112,20 +1111,6 @@ class CentralizedDatabase {
           })
           .eq('id', grievanceId);
       } catch {}
-    }
-
-    const citizen = await this.findProfileById(grievance.citizenId);
-    if (citizen) {
-      sendGrievanceAssignedEmail({
-        citizenEmail: citizen.email,
-        citizenName: citizen.fullName,
-        trackingId: grievance.trackingId,
-        categoryName: grievance.categoryName,
-        departmentName: grievance.departmentName,
-        wardArea: grievance.wardArea,
-        officerName: officer.fullName,
-        assignmentDate: nowIso
-      }).catch(() => {});
     }
 
     this.saveToDisk();
@@ -1203,34 +1188,6 @@ class CentralizedDatabase {
       } catch {}
     }
 
-    const citizen = await this.findProfileById(grievance.citizenId);
-    if (citizen) {
-      if (params.newStatus === 'RESOLVED') {
-        sendGrievanceResolvedEmail({
-          citizenEmail: citizen.email,
-          citizenName: citizen.fullName,
-          trackingId: grievance.trackingId,
-          categoryName: grievance.categoryName,
-          departmentName: grievance.departmentName,
-          wardArea: grievance.wardArea,
-          resolutionNotes: params.resolutionNotes || params.remarks || 'Grievance resolved successfully.',
-          resolutionDate: nowIso
-        }).catch(() => {});
-      } else {
-        sendGrievanceStatusEmail({
-          citizenEmail: citizen.email,
-          citizenName: citizen.fullName,
-          trackingId: grievance.trackingId,
-          categoryName: grievance.categoryName,
-          departmentName: grievance.departmentName,
-          wardArea: grievance.wardArea,
-          status: params.newStatus,
-          remarks: params.remarks,
-          updatedDate: nowIso
-        }).catch(() => {});
-      }
-    }
-
     this.saveToDisk();
     return grievance;
   }
@@ -1261,35 +1218,6 @@ class CentralizedDatabase {
       title: `Grievance Status: ${newStatus}`,
       message: `Your grievance ${grievance.trackingId} status has been updated to ${newStatus}.`
     });
-
-    // Transactional email notification dispatched to the grievance citizen owner
-    const citizen = await this.findProfileById(grievance.citizenId);
-    if (citizen) {
-      if (newStatus === 'RESOLVED') {
-        sendGrievanceResolvedEmail({
-          citizenEmail: citizen.email,
-          citizenName: citizen.fullName,
-          trackingId: grievance.trackingId,
-          categoryName: grievance.categoryName,
-          departmentName: grievance.departmentName,
-          wardArea: grievance.wardArea,
-          resolutionNotes: remarks || 'Grievance resolved successfully.',
-          resolutionDate: nowIso
-        }).catch(() => {});
-      } else {
-        sendGrievanceStatusEmail({
-          citizenEmail: citizen.email,
-          citizenName: citizen.fullName,
-          trackingId: grievance.trackingId,
-          categoryName: grievance.categoryName,
-          departmentName: grievance.departmentName,
-          wardArea: grievance.wardArea,
-          status: newStatus,
-          remarks,
-          updatedDate: nowIso
-        }).catch(() => {});
-      }
-    }
 
     if (this.supabase && this.isSupabaseConnected) {
       try {
@@ -1720,11 +1648,14 @@ class CentralizedDatabase {
     const departmentReport = departments.map(d => {
       const deptGrievances = all.filter(g => g.departmentId === d.id);
       const resolved = deptGrievances.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
+      const overdue = deptGrievances.filter(g => !['RESOLVED', 'CLOSED'].includes(g.status) && computeSlaStatus(g.slaDueAt, g.status) === 'OVERDUE').length;
       return {
+        departmentId: d.id,
         departmentName: d.name,
         departmentCode: d.code,
         total: deptGrievances.length,
         resolved,
+        overdue,
         pending: deptGrievances.length - resolved
       };
     });
@@ -1733,6 +1664,7 @@ class CentralizedDatabase {
       const catGrievances = all.filter(g => g.categoryId === c.id);
       const resolved = catGrievances.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
       return {
+        categoryId: c.id,
         categoryName: c.name,
         slaDays: c.slaDays,
         total: catGrievances.length,

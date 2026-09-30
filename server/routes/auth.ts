@@ -9,11 +9,6 @@ import {
   authMiddleware, 
   type AuthenticatedRequest
 } from '../auth.ts';
-import { 
-  getPortalUrl, 
-  sendVerificationEmail, 
-  getMailTransporter 
-} from '../services/email.ts';
 import type { UserRole } from '../../src/types.ts';
 
 const router = Router();
@@ -51,8 +46,21 @@ export function getAppUrl(req?: any): string {
 }
 
 // Initialize Supabase Auth clients
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://hfbvwouynrejssfqcsrw.supabase.co';
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8';
+const isHttpUrl = (str?: string) => Boolean(str && (str.startsWith('http://') || str.startsWith('https://')));
+const supabaseUrl = isHttpUrl(process.env.SUPABASE_URL)
+  ? process.env.SUPABASE_URL!
+  : (isHttpUrl(process.env.VITE_SUPABASE_URL)
+    ? process.env.VITE_SUPABASE_URL!
+    : (isHttpUrl(process.env.VITE_SUPABASE_ANON_KEY)
+      ? process.env.VITE_SUPABASE_ANON_KEY!
+      : 'https://hfbvwouynrejssfqcsrw.supabase.co'));
+
+const rawKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
+const supabaseAnonKey = (rawKey && !isHttpUrl(rawKey))
+  ? rawKey
+  : (process.env.VITE_SUPABASE_URL && !isHttpUrl(process.env.VITE_SUPABASE_URL)
+    ? process.env.VITE_SUPABASE_URL
+    : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8');
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 // Public client for user-level Auth flows (Sign Up, Resend, Password Login)
@@ -76,8 +84,7 @@ console.log(`   - Has Service Key: ${!!supabaseServiceKey}`);
 
 /**
  * STEP 1 & 2: Citizen Registration - Enter Email & Send Verification
- * Uses ONLY Supabase's built-in email service for email confirmation.
- * Does NOT use custom SMTP, Resend, Brevo, Gmail SMTP, Nodemailer, external providers, or purchased domains.
+ * Uses strictly Supabase Auth built-in email service for email confirmation.
  * The email contains the official {{ .ConfirmationURL }}.
  * Does not show 'Verification email sent' unless the Supabase request actually succeeds.
  * If Supabase rejects the email due to rate limiting or unauthorized address, displays actual error clearly.
@@ -395,8 +402,6 @@ router.post('/resend-verification', async (req, res) => {
         }
       }).catch(() => {});
     }
-
-    sendVerificationEmail(cleanEmail, redirectUrl, pending?.fullName || existing?.fullName).catch(() => {});
 
     return res.json({
       success: true,
@@ -869,33 +874,12 @@ router.post('/forgot-password', async (req, res) => {
     const appUrl = getAppUrl(req);
     const resetUrl = `${appUrl}/?action=reset-password&token=${resetToken}&email=${encodeURIComponent(cleanEmail)}`;
 
-    // If SMTP mailer configured, dispatch email in background
-    const transporter = getMailTransporter();
-    if (transporter) {
-      transporter.sendMail({
-        from: process.env.SMTP_FROM || '"Smart Citizen Grievance Portal" <no-reply@civicportal.gov>',
-        to: cleanEmail,
-        subject: 'Password Reset Code - Smart Citizen Grievance Portal',
-        html: `
-          <div style="font-family: Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff;">
-            <div style="text-align: center; margin-bottom: 20px;">
-              <h2 style="color: #1e3a8a; margin: 0 0 6px 0;">Password Reset Request</h2>
-              <p style="color: #64748b; font-size: 14px; margin: 0;">Smart Citizen Grievance Portal</p>
-            </div>
-            <p style="color: #334155; font-size: 14px; line-height: 1.5;">Hello <strong>${profile.fullName}</strong>,</p>
-            <p style="color: #334155; font-size: 14px; line-height: 1.5;">We received a request to reset your password. Use the 6-digit verification code below to complete the reset process:</p>
-            <div style="background-color: #eff6ff; border: 1px dashed #3b82f6; border-radius: 8px; padding: 16px; text-align: center; margin: 20px 0;">
-              <span style="font-size: 28px; font-weight: bold; letter-spacing: 6px; color: #1d4ed8; font-family: monospace;">${resetCode}</span>
-            </div>
-            <p style="color: #334155; font-size: 14px; line-height: 1.5;">Alternatively, you can click the direct reset link below:</p>
-            <div style="text-align: center; margin: 20px 0;">
-              <a href="${resetUrl}" style="background-color: #2563eb; color: #ffffff; padding: 10px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; display: inline-block;">Reset Password</a>
-            </div>
-            <p style="color: #64748b; font-size: 12px; margin-top: 24px; border-top: 1px solid #f1f5f9; padding-top: 12px;">This code expires in 15 minutes. If you did not request this reset, your account is safe and you can ignore this email.</p>
-          </div>
-        `
-      }).catch((mailErr) => {
-        console.warn('[Mail Notice]: Failed to send reset email via SMTP, returned in response:', mailErr.message);
+    // Dispatch reset password email via Supabase Auth built-in service
+    if (supabaseAuth) {
+      supabaseAuth.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: resetUrl
+      }).catch((supaErr: any) => {
+        console.warn('[Supabase Auth reset notice]:', supaErr.message);
       });
     }
 
