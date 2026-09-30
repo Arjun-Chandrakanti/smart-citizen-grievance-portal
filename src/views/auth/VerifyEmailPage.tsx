@@ -51,9 +51,17 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                   await apiClient.verifyEmail(email).catch(() => {});
                 }
                 setStatus('success');
-                setMessage('Email verified successfully! Your account is now active.');
+                setMessage('Email verified successfully! Proceeding to complete registration details...');
                 setVerifiedEmail(email);
                 setResendEmail(email);
+                setIsRegistration(true);
+                if (onNavigateToRegister && email) {
+                  setTimeout(() => {
+                    if (!isCancelled) {
+                      onNavigateToRegister(email, 'supabase-verified');
+                    }
+                  }, 800);
+                }
                 // Clear hash for clean URL
                 window.history.replaceState(null, '', window.location.pathname);
                 return;
@@ -61,6 +69,38 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
             }
           } catch (e) {
             console.warn('Session check error from hash:', e);
+          }
+        }
+
+        // 1b. Check PKCE code in URL search params (e.g. ?code=...)
+        const searchParams = new URLSearchParams(window.location.search);
+        const code = searchParams.get('code');
+        if (code) {
+          console.log('[Supabase Auth] Detected PKCE confirmation code in URL:', code);
+          try {
+            const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+            if (!isCancelled && data?.session?.user) {
+              const email = data.session.user.email || '';
+              if (email) {
+                await apiClient.verifyEmail(email).catch(() => {});
+              }
+              setStatus('success');
+              setMessage('Email verified successfully! Proceeding to complete registration details...');
+              setVerifiedEmail(email);
+              setResendEmail(email);
+              setIsRegistration(true);
+              if (onNavigateToRegister && email) {
+                setTimeout(() => {
+                  if (!isCancelled) {
+                    onNavigateToRegister(email, 'supabase-verified');
+                  }
+                }, 800);
+              }
+              window.history.replaceState(null, '', window.location.pathname);
+              return;
+            }
+          } catch (e) {
+            console.warn('[Supabase PKCE code exchange notice]:', e);
           }
         }
       }
@@ -116,10 +156,19 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
 
           if (!isCancelled) {
             setStatus('success');
-            setMessage('Email verified successfully! Your account is now active.');
-            if (data.user?.email) {
-              setVerifiedEmail(data.user.email);
-              setResendEmail(data.user.email);
+            setMessage('Email verified successfully! Proceeding to complete registration details...');
+            const verifiedAddr = data.user?.email || '';
+            if (verifiedAddr) {
+              setVerifiedEmail(verifiedAddr);
+              setResendEmail(verifiedAddr);
+              setIsRegistration(true);
+              if (onNavigateToRegister) {
+                setTimeout(() => {
+                  if (!isCancelled) {
+                    onNavigateToRegister(verifiedAddr, 'supabase-verified');
+                  }
+                }, 800);
+              }
             }
           }
           return;

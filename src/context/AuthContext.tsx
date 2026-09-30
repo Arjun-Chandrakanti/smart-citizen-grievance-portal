@@ -12,7 +12,7 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, password: string, requestedRole: UserRole, remember?: boolean) => Promise<LoginResult>;
+  login: (email: string, password: string, requestedRole?: UserRole, remember?: boolean) => Promise<LoginResult>;
   registerCitizen: (data: {
     fullName: string;
     email: string;
@@ -89,7 +89,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => clearInterval(interval);
   }, [user, fetchNotifications]);
 
-  const login = async (email: string, password: string, requestedRole: UserRole, remember = true): Promise<LoginResult> => {
+  const login = async (email: string, password: string, requestedRole?: UserRole, remember = true): Promise<LoginResult> => {
     const res = await apiClient.login(email, password, requestedRole);
     if (res.token && res.user) {
       apiClient.setAuth(res.token, res.user, remember);

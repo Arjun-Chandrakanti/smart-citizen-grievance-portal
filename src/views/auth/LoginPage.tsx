@@ -1,322 +1,612 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  ShieldCheck, 
-  User, 
-  Briefcase, 
-  ShieldAlert, 
-  Lock, 
+  Building2, 
   Mail, 
+  Lock, 
+  Eye, 
+  EyeOff, 
   AlertCircle, 
-  ArrowRight,
-  CheckCircle2,
-  RefreshCw
+  CheckCircle2, 
+  ArrowLeft,
+  KeyRound,
+  User,
+  Briefcase,
+  ShieldAlert
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { apiClient } from '../../api/client.ts';
-import { LanguageSelector } from '../../components/common/LanguageSelector.tsx';
-import { useLanguage } from '../../context/LanguageContext.tsx';
 import type { UserRole } from '../../types.ts';
 
-interface LoginPageProps {
+export interface LoginPageProps {
   initialRole?: UserRole;
   prefilledEmail?: string;
   verifiedBanner?: boolean;
   initialNotice?: string;
   onNavigateToRegister: () => void;
-  onSuccess: (role: UserRole) => void;
+  onSuccess?: (role: UserRole) => void;
 }
-
-// Demo registered accounts for role-switching convenience
-const REGISTERED_ROLE_EMAILS: Record<UserRole, string> = {
-  CITIZEN: 'chandrakantiarjun@gmail.com',
-  OFFICER: 'chandrakantiarjun1@gmail.com',
-  ADMIN: '239x1a0551@gmail.com'
-};
-
-const DEMO_PASSWORD = '15042006';
 
 export const LoginPage: React.FC<LoginPageProps> = ({
   initialRole = 'CITIZEN',
-  prefilledEmail,
+  prefilledEmail = '',
   verifiedBanner = false,
   initialNotice,
   onNavigateToRegister,
   onSuccess
 }) => {
   const { login } = useAuth();
-  const { t } = useLanguage();
-  
+
+  // Role Selection State (CITIZEN, OFFICER, ADMIN)
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
-  const [email, setEmail] = useState(prefilledEmail || REGISTERED_ROLE_EMAILS[initialRole] || '');
-  const [password, setPassword] = useState(DEMO_PASSWORD);
+
+  // Form State
+  const [email, setEmail] = useState(prefilledEmail);
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
+
+  // Status & Feedback
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
     initialNotice || (verifiedBanner ? 'Registration successful! Please log in to access your dashboard.' : null)
   );
   const [isLoading, setIsLoading] = useState(false);
 
-  // Email verification state
-  const [isUnverified, setIsUnverified] = useState(false);
-  const [isResending, setIsResending] = useState(false);
-  const [resendSuccess, setResendSuccess] = useState<string | null>(null);
+  // Forgot Password Flow State
+  const [isForgotPassword, setIsForgotPassword] = useState(false);
+  const [forgotStep, setForgotStep] = useState<'REQUEST' | 'RESET'>('REQUEST');
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotError, setForgotError] = useState<string | null>(null);
+  const [forgotNotice, setForgotNotice] = useState<string | null>(null);
 
   useEffect(() => {
+    if (initialRole) {
+      setSelectedRole(initialRole);
+    }
     if (prefilledEmail) {
       setEmail(prefilledEmail);
-      if (verifiedBanner) {
-        setNotice('Registration successful! Please log in to access your dashboard.');
-      }
-    } else {
-      setSelectedRole(initialRole);
-      setEmail(REGISTERED_ROLE_EMAILS[initialRole] || '');
+    }
+    if (verifiedBanner) {
+      setNotice('Registration successful! Please log in to access your dashboard.');
     }
   }, [initialRole, prefilledEmail, verifiedBanner]);
 
-  const handleRoleSelect = (role: UserRole) => {
-    setSelectedRole(role);
-    setError(null);
-    setNotice(null);
-    setIsUnverified(false);
-    setResendSuccess(null);
-    setEmail(REGISTERED_ROLE_EMAILS[role] || '');
-    setPassword(DEMO_PASSWORD);
-  };
-
-  const handleLogin = async (e: React.FormEvent) => {
+  // Handle Standard Email + Password Sign In
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setNotice(null);
-    setIsUnverified(false);
-    setResendSuccess(null);
+
+    const cleanEmail = email.trim();
+
+    if (!cleanEmail) {
+      setError('Please enter your email address.');
+      return;
+    }
+
+    if (!password) {
+      setError('Please enter your password.');
+      return;
+    }
+
     setIsLoading(true);
 
     try {
-      const res = await login(email.trim(), password, selectedRole, rememberMe);
+      // Reuses the existing backend authentication system
+      // Validates selectedRole against the user's actual role in the database
+      const res = await login(cleanEmail.toLowerCase(), password, selectedRole, rememberMe);
+      
       if (res.user) {
-        onSuccess(res.user.role);
+        if (onSuccess) {
+          onSuccess(res.user.role);
+        }
       }
     } catch (err: any) {
-      const errMsg: string = err.message || 'Login failed. Please verify your credentials.';
-      if (
-        errMsg.toLowerCase().includes('verify your email') ||
-        err.isUnverified ||
-        errMsg.includes('Please verify your email address before logging in.')
+      console.error('[Sign In Failed]:', err);
+      const rawMessage = (err?.message || '').toLowerCase();
+
+      if (rawMessage.includes('invalid role') || rawMessage.includes('role')) {
+        setError('Invalid role for this account.');
+      } else if (
+        rawMessage.includes('invalid') || 
+        rawMessage.includes('password') || 
+        rawMessage.includes('unauthorized') ||
+        rawMessage.includes('not found') ||
+        err?.status === 401
       ) {
-        setIsUnverified(true);
+        setError('Invalid email or password.');
+      } else if (rawMessage.includes('deactivated')) {
+        setError('Your account is currently inactive. Please contact the portal administrator.');
+      } else if (rawMessage.includes('verify your email')) {
         setError('Please verify your email address before logging in.');
       } else {
-        setError(errMsg);
+        setError(err?.message || 'Invalid email or password.');
       }
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleResendVerificationEmail = async () => {
-    if (!email.trim() || isResending) return;
-    setIsResending(true);
-    setResendSuccess(null);
+  // Step 1: Request Password Reset Verification Code
+  const handleRequestPasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError(null);
+    setForgotNotice(null);
+
+    const cleanEmail = forgotEmail.trim().toLowerCase();
+    if (!cleanEmail) {
+      setForgotError('Please enter your email address.');
+      return;
+    }
+
+    setForgotLoading(true);
+
     try {
-      await apiClient.resendVerificationEmail(email.trim().toLowerCase());
-      setResendSuccess('Verification email sent. Please check your inbox and click the verification link to activate your account.');
+      const res = await apiClient.requestPasswordReset(cleanEmail);
+      setForgotNotice(
+        res.message || 'Verification code has been generated. Please check your email or enter your code below.'
+      );
+      if (res.code) {
+        setResetCode(res.code);
+      }
+      setForgotStep('RESET');
     } catch (err: any) {
-      console.error('[Supabase Resend Error in Login]:', err);
-      const detail = err.details || err.message || '';
-      setError(`Unable to send verification email. Please try again.${detail ? ` (${detail})` : ''}`);
+      console.error('[Forgot Password Error]:', err);
+      const msg = err?.message || '';
+      if (msg.toLowerCase().includes('not found') || err?.status === 404) {
+        setForgotError('No account found with this email address. Please verify your email.');
+      } else {
+        setForgotError('Unable to process password reset request. Please try again.');
+      }
     } finally {
-      setIsResending(false);
+      setForgotLoading(false);
+    }
+  };
+
+  // Step 2: Set New Password with Code
+  const handleCompletePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setForgotError(null);
+    setForgotNotice(null);
+
+    if (!resetCode.trim()) {
+      setForgotError('Please enter the verification code.');
+      return;
+    }
+
+    if (!newPassword) {
+      setForgotError('Please enter a new password.');
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      setForgotError('Password must be at least 6 characters long.');
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setForgotError('New password and confirm password do not match.');
+      return;
+    }
+
+    setForgotLoading(true);
+
+    try {
+      await apiClient.resetPassword({
+        email: forgotEmail.trim().toLowerCase(),
+        code: resetCode.trim(),
+        newPassword,
+        confirmPassword: confirmNewPassword
+      });
+
+      // Switch back to Login view with success message and email prefilled
+      setEmail(forgotEmail.trim().toLowerCase());
+      setPassword('');
+      setIsForgotPassword(false);
+      setForgotStep('REQUEST');
+      setNotice('Password reset successfully! Please sign in with your new password.');
+      setError(null);
+    } catch (err: any) {
+      console.error('[Reset Password Error]:', err);
+      const msg = err?.message || '';
+      if (msg.toLowerCase().includes('invalid') || msg.toLowerCase().includes('expired')) {
+        setForgotError('Invalid or expired verification code. Please request a new code.');
+      } else {
+        setForgotError('Failed to reset password. Please try again.');
+      }
+    } finally {
+      setForgotLoading(false);
     }
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 py-8 sm:py-12">
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden p-6 sm:p-8 relative">
-        {/* Language selector in top right of login card */}
-        <div className="flex justify-end mb-2">
-          <LanguageSelector variant="compact" />
-        </div>
-
-        {/* Header */}
-        <div className="text-center mb-6">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 text-blue-600 mb-3">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl font-bold text-slate-900 tracking-tight">{t('login', 'Portal Login')}</h2>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
-            Authenticate to access your role-specific dashboard
-          </p>
-        </div>
-
-        {/* Error Alert */}
-        {error && (
-          <div className="mb-4 p-3.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
-            <div className="flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <span className="font-medium flex-1">{error}</span>
+    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8 bg-slate-50">
+      <div className="w-full max-w-md">
+        
+        {/* Main Card */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+          
+          {/* Header / Branding */}
+          <div className="text-center mb-6">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 mb-3">
+              <Building2 className="w-6 h-6" />
             </div>
-
-            {/* If unverified account, show "Resend Verification Email" button as required */}
-            {isUnverified && (
-              <div className="mt-3 pt-2.5 border-t border-rose-200/60 flex flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={handleResendVerificationEmail}
-                  disabled={isResending}
-                  className="w-full py-1.5 px-3 bg-white border border-rose-300 text-rose-700 hover:bg-rose-100 rounded-md font-semibold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
-                  <span>{isResending ? 'Sending...' : 'Resend Verification Email'}</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Resend Success Banner */}
-        {resendSuccess && (
-          <div className="mb-4 p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{resendSuccess}</span>
-          </div>
-        )}
-
-        {/* Notice Alert */}
-        {notice && (
-          <div className="mb-4 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-            <span>{notice}</span>
-          </div>
-        )}
-
-        {/* Role Selection Tabs */}
-        <div className="mb-5">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-            LOGIN AS:
-          </label>
-          <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
-            <button
-              type="button"
-              onClick={() => handleRoleSelect('CITIZEN')}
-              className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                selectedRole === 'CITIZEN'
-                  ? 'bg-white text-blue-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <User className="w-3.5 h-3.5" />
-              Citizen
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleSelect('OFFICER')}
-              className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                selectedRole === 'OFFICER'
-                  ? 'bg-white text-emerald-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <Briefcase className="w-3.5 h-3.5" />
-              Officer
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleSelect('ADMIN')}
-              className={`py-2 px-2 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                selectedRole === 'ADMIN'
-                  ? 'bg-white text-indigo-700 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              Admin
-            </button>
-          </div>
-        </div>
-
-        {/* Login Form */}
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Email Address / Username
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email address"
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 text-slate-900"
-              />
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full pl-9 pr-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 text-slate-900"
-              />
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1.5 flex items-center justify-between">
-              <span>Demo password for all roles: <code className="font-mono font-semibold text-slate-600 bg-slate-100 px-1 py-0.5 rounded">15042006</code></span>
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              Smart Citizen Grievance Portal
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              {isForgotPassword 
+                ? 'Reset your portal account password' 
+                : 'Centralized Civic Grievance Redressal'}
             </p>
           </div>
 
-          <div className="flex items-center justify-between text-xs">
-            <label className="flex items-center gap-2 text-slate-600 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-              />
-              Keep me logged in
-            </label>
-          </div>
+          {/* Success / Notice Banner */}
+          {notice && !isForgotPassword && (
+            <div className="mb-5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+              <span className="leading-relaxed font-medium">{notice}</span>
+            </div>
+          )}
 
-          <button
-            type="submit"
-            disabled={isLoading}
-            className={`w-full py-3 text-white font-medium text-sm rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-xs ${
-              selectedRole === 'CITIZEN' ? 'bg-blue-600 hover:bg-blue-700' :
-              selectedRole === 'OFFICER' ? 'bg-emerald-600 hover:bg-emerald-700' :
-              'bg-indigo-600 hover:bg-indigo-700'
-            }`}
-          >
-            {isLoading ? 'Logging in...' : t('login', 'Login')}
-            <ArrowRight className="w-4 h-4" />
-          </button>
-        </form>
+          {/* Error Banner */}
+          {error && !isForgotPassword && (
+            <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <span className="leading-relaxed font-medium">{error}</span>
+            </div>
+          )}
 
-        {/* Footer / Switch to Citizen Register */}
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-          <p className="text-xs text-slate-500">
-            Don't have a citizen account yet?{' '}
-            <button
-              type="button"
-              onClick={onNavigateToRegister}
-              className="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer underline underline-offset-2"
-            >
-              Register as Citizen
-            </button>
-          </p>
-          <p className="text-[11px] text-slate-400 mt-2">
-            Officer and Admin accounts are provisioned administratively.
-          </p>
+          {/* ========================================================
+              PASSWORD RESET FLOW
+              ======================================================== */}
+          {isForgotPassword ? (
+            <div className="space-y-4">
+              {forgotNotice && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed">{forgotNotice}</span>
+                </div>
+              )}
+
+              {forgotError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span className="leading-relaxed font-medium">{forgotError}</span>
+                </div>
+              )}
+
+              {forgotStep === 'REQUEST' ? (
+                <form onSubmit={handleRequestPasswordReset} className="space-y-4">
+                  <div>
+                    <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Email Address
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <Mail className="w-4 h-4" />
+                      </div>
+                      <input
+                        id="forgot-email"
+                        type="email"
+                        required
+                        value={forgotEmail}
+                        onChange={(e) => setForgotEmail(e.target.value)}
+                        placeholder="Enter your email"
+                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={forgotLoading}
+                    className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer"
+                  >
+                    {forgotLoading ? 'Sending...' : 'Send Reset Code'}
+                  </button>
+
+                  <div className="text-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsForgotPassword(false);
+                        setForgotError(null);
+                        setForgotNotice(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Back to Sign In</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form onSubmit={handleCompletePasswordReset} className="space-y-4">
+                  <div>
+                    <label htmlFor="reset-code" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Verification Code
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <KeyRound className="w-4 h-4" />
+                      </div>
+                      <input
+                        id="reset-code"
+                        type="text"
+                        required
+                        value={resetCode}
+                        onChange={(e) => setResetCode(e.target.value)}
+                        placeholder="Enter 6-digit code"
+                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors font-mono tracking-wider"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="new-password" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      New Password
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <Lock className="w-4 h-4" />
+                      </div>
+                      <input
+                        id="new-password"
+                        type={showNewPassword ? 'text' : 'password'}
+                        required
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="At least 6 characters"
+                        className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                        aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label htmlFor="confirm-new-password" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                      Confirm New Password
+                    </label>
+                    <div className="relative">
+                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                        <Lock className="w-4 h-4" />
+                      </div>
+                      <input
+                        id="confirm-new-password"
+                        type={showNewPassword ? 'text' : 'password'}
+                        required
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        placeholder="Re-enter new password"
+                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={forgotLoading}
+                    className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer"
+                  >
+                    {forgotLoading ? 'Updating...' : 'Update Password'}
+                  </button>
+
+                  <div className="text-center pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotStep('REQUEST');
+                        setForgotError(null);
+                        setForgotNotice(null);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                    >
+                      <ArrowLeft className="w-3.5 h-3.5" />
+                      <span>Back to Email Input</span>
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          ) : (
+            /* ========================================================
+               CLEAN PRIMARY SIGN IN FORM
+               ======================================================== */
+            <form onSubmit={handleSubmit} className="space-y-4">
+              
+              {/* Role Selection Tabs */}
+              <div className="mb-4">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                  Login As
+                </label>
+                <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-xl">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRole('CITIZEN');
+                      setError(null);
+                    }}
+                    className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      selectedRole === 'CITIZEN'
+                        ? 'bg-white text-blue-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    Citizen
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRole('OFFICER');
+                      setError(null);
+                    }}
+                    className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      selectedRole === 'OFFICER'
+                        ? 'bg-white text-emerald-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <Briefcase className="w-3.5 h-3.5" />
+                    Officer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRole('ADMIN');
+                      setError(null);
+                    }}
+                    className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                      selectedRole === 'ADMIN'
+                        ? 'bg-white text-indigo-700 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                    Admin
+                  </button>
+                </div>
+              </div>
+
+              {/* Email Address */}
+              <div>
+                <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Email Address
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <input
+                    id="login-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="Enter your email"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                    autoComplete="email"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsForgotPassword(true);
+                      setForgotEmail(email);
+                      setForgotError(null);
+                      setForgotNotice(null);
+                    }}
+                    className="text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors cursor-pointer"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (error) setError(null);
+                    }}
+                    placeholder="Enter your password"
+                    className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {/* Remember Me Checkbox */}
+              <div className="flex items-center justify-between text-xs pt-0.5">
+                <label className="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                  />
+                  <span>Remember me</span>
+                </label>
+              </div>
+
+              {/* Sign In Button */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className={`w-full py-2.5 px-4 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer flex items-center justify-center gap-2 ${
+                    selectedRole === 'CITIZEN' ? 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400' :
+                    selectedRole === 'OFFICER' ? 'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400' :
+                    'bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400'
+                  }`}
+                >
+                  {isLoading ? 'Signing in...' : 'Sign In'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* Footer: Register Link */}
+          {!isForgotPassword && (
+            <div className="mt-6 pt-5 border-t border-slate-100 text-center">
+              <p className="text-xs text-slate-600">
+                Don't have an account?{' '}
+                <button
+                  type="button"
+                  onClick={onNavigateToRegister}
+                  className="text-blue-600 hover:text-blue-800 font-semibold transition-colors underline underline-offset-2 cursor-pointer"
+                >
+                  Register
+                </button>
+              </p>
+            </div>
+          )}
+
         </div>
+
+        {/* Municipal Public-Service Tagline */}
+        <p className="text-center text-xs text-slate-400 mt-4">
+          Municipal Public Service & Civic Grievance Portal
+        </p>
+
       </div>
     </div>
   );
 };
+
 export default LoginPage;

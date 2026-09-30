@@ -61,7 +61,7 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
           </div>
 
           {/* Desktop Nav Items */}
-          <nav className="hidden md:flex items-center gap-1">
+          <nav className="hidden lg:flex items-center gap-1">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -126,7 +126,8 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="md:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg"
+              className="lg:hidden p-2 text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer"
+              aria-label="Toggle navigation menu"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -135,7 +136,7 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
 
         {/* Mobile Navigation Dropdown */}
         {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-1">
+          <div className="lg:hidden border-t border-slate-200 bg-white px-4 pt-2 pb-4 space-y-1">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -144,7 +145,7 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
                   onNavigate(item.id);
                   setIsMobileMenuOpen(false);
                 }}
-                className={`w-full px-3 py-2 text-sm font-medium rounded-lg flex items-center gap-2.5 transition-colors text-left ${
+                className={`w-full px-3 py-2 text-sm font-medium rounded-lg flex items-center gap-2.5 transition-colors text-left cursor-pointer ${
                   currentTab === item.id
                     ? 'text-emerald-800 bg-emerald-50 font-semibold'
                     : 'text-slate-600 hover:bg-slate-50'

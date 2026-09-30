@@ -313,14 +313,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       }
       setStep('EMAIL_SENT');
     } catch (err: any) {
-      console.error('[Registration Email Error]:', err);
+      console.warn('[Registration Email Notice]:', err.message || err);
       const detail = err.details || err.message || '';
-      if (detail.toLowerCase().includes('already exists') || detail.toLowerCase().includes('already registered')) {
-        setError('An account with this email address already exists. Please log in.');
-      } else if (detail.toLowerCase().includes('smtp') || detail.toLowerCase().includes('not configured')) {
-        setError('Unable to send verification email: SMTP email server is not configured on the portal (SMTP_USER and SMTP_PASSWORD are required to deliver emails). Please contact the portal administrator.');
+      const lower = detail.toLowerCase();
+      if (lower.includes('already exists') || lower.includes('already registered')) {
+        setError('Email is already registered. Please log in instead.');
+      } else if (lower.includes('rate limit') || lower.includes('once every') || err.status === 429) {
+        setError('Supabase email rate limit exceeded. Please wait 60 seconds before requesting another verification email.');
       } else {
-        setError(detail || 'Unable to send verification email. Please try again.');
+        setError(detail || 'Unable to send verification email with Supabase. Please try again.');
       }
     } finally {
       setIsLoading(false);
@@ -422,7 +423,21 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           {error && (
             <div className="mb-6 p-3.5 bg-rose-50 border border-rose-200 rounded-lg flex items-start gap-2.5 text-rose-800 text-sm">
               <AlertCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
-              <span className="flex-1 leading-snug">{error}</span>
+              <div className="flex-1 leading-snug">
+                <span>{error}</span>
+                {(error.toLowerCase().includes('already registered') || error.toLowerCase().includes('already exists')) && (
+                  <div className="mt-2">
+                    <button
+                      type="button"
+                      onClick={() => onNavigateToLogin(email.trim().toLowerCase())}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2 cursor-pointer"
+                    >
+                      <span>Log in to your account</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

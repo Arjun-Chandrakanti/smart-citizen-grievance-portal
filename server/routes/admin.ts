@@ -139,6 +139,7 @@ router.post('/officers', async (req, res) => {
       departmentId: department?.id,
       departmentName: department?.name,
       isActive: true,
+      isEmailVerified: true,
       createdAt: now
     });
 

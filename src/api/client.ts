@@ -82,7 +82,7 @@ export const apiClient = {
   },
 
   // Auth endpoints
-  async login(email: string, password: string, requestedRole: UserRole) {
+  async login(email: string, password: string, requestedRole?: UserRole) {
     return this.request<{ 
       message: string; 
       token: string; 

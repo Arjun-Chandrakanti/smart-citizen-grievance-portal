@@ -7,12 +7,11 @@ import {
   verifyPassword, 
   generateToken, 
   authMiddleware, 
-  AuthenticatedRequest
+  type AuthenticatedRequest
 } from '../auth.ts';
 import { 
   getPortalUrl, 
   sendVerificationEmail, 
-  sendRegistrationVerificationEmail, 
   getMailTransporter 
 } from '../services/email.ts';
 import type { UserRole } from '../../src/types.ts';
@@ -52,8 +51,8 @@ export function getAppUrl(req?: any): string {
 }
 
 // Initialize Supabase Auth clients
-const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '';
-const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
+const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://hfbvwouynrejssfqcsrw.supabase.co';
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8';
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
 
 // Public client for user-level Auth flows (Sign Up, Resend, Password Login)
@@ -77,8 +76,11 @@ console.log(`   - Has Service Key: ${!!supabaseServiceKey}`);
 
 /**
  * STEP 1 & 2: Citizen Registration - Enter Email & Send Verification
- * Asks only for email address, checks uniqueness, generates secure token,
- * stores in database, and sends verification email with 'Click to Verify Email'.
+ * Uses ONLY Supabase's built-in email service for email confirmation.
+ * Does NOT use custom SMTP, Resend, Brevo, Gmail SMTP, Nodemailer, external providers, or purchased domains.
+ * The email contains the official {{ .ConfirmationURL }}.
+ * Does not show 'Verification email sent' unless the Supabase request actually succeeds.
+ * If Supabase rejects the email due to rate limiting or unauthorized address, displays actual error clearly.
  */
 router.post('/register-email', async (req, res) => {
   try {
@@ -93,37 +95,105 @@ router.post('/register-email', async (req, res) => {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
 
-    // Check if account already exists
+    // Check if account already exists in profiles table
     const existing = await db.findProfileByEmail(cleanEmail);
     if (existing) {
       return res.status(409).json({ 
-        error: 'An account with this email address already exists. Please log in.' 
+        error: 'Email is already registered. Please log in instead.' 
       });
     }
 
-    // Generate secure temporary verification token (expires in 24 hours)
-    const token = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
-    await db.storeRegistrationVerification(cleanEmail, token, expiresAt);
+    if (!supabaseAuth) {
+      return res.status(500).json({
+        error: 'Supabase Auth client is not initialized.'
+      });
+    }
 
     const appUrl = getAppUrl(req);
-    const verificationUrl = `${appUrl}/?action=verify-email&token=${token}&email=${encodeURIComponent(cleanEmail)}`;
+    // Official Supabase email redirect target pointing back to portal verification handler
+    const emailRedirectTo = `${appUrl}/?action=verify-email&email=${encodeURIComponent(cleanEmail)}`;
 
-    // Dispatch verification email to the EXACT email address entered
-    const mailResult = await sendRegistrationVerificationEmail(cleanEmail, verificationUrl);
+    // Generate secure temporary random password for initial Supabase Auth user record
+    const tempAuthPassword = `CivicPortal!${crypto.randomBytes(16).toString('hex')}`;
+
+    console.log(`[Supabase Auth] Requesting built-in confirmation email for ${cleanEmail}...`);
+    console.log(`[Supabase Auth] emailRedirectTo: ${emailRedirectTo}`);
+
+    // Call Supabase Auth built-in email service
+    const { data: supaData, error: supaError } = await supabaseAuth.auth.signUp({
+      email: cleanEmail,
+      password: tempAuthPassword,
+      options: {
+        emailRedirectTo
+      }
+    });
+
+    if (supaError) {
+      console.warn('[Supabase Auth signUp Notice]:', supaError.message);
+
+      // If user already exists in auth.users, trigger Supabase built-in resend
+      if (
+        supaError.message?.toLowerCase().includes('already registered') ||
+        supaError.message?.toLowerCase().includes('identity already exists') ||
+        supaError.message?.toLowerCase().includes('already exists')
+      ) {
+        console.log(`[Supabase Auth] Resending confirmation email to ${cleanEmail}...`);
+        const { error: resendError } = await supabaseAuth.auth.resend({
+          type: 'signup',
+          email: cleanEmail,
+          options: {
+            emailRedirectTo
+          }
+        });
+
+        if (resendError) {
+          console.warn('[Supabase Auth resend Notice]:', resendError.message);
+          // Return actual Supabase error clearly (e.g. rate limit, unauthorized address)
+          return res.status(resendError.status || 400).json({
+            error: resendError.message || 'Supabase Auth could not send verification email.'
+          });
+        }
+      } else {
+        console.warn('[Supabase Auth signUp Notice]:', supaError.message);
+        // Return actual Supabase error clearly (e.g. rate limit or unauthorized address)
+        return res.status(supaError.status || 400).json({
+          error: supaError.message || 'Supabase Auth failed to send verification email.'
+        });
+      }
+    } else if (supaData?.user && Array.isArray(supaData.user.identities) && supaData.user.identities.length === 0) {
+      // Supabase returns empty identities array when user already exists in auth.users
+      console.log(`[Supabase Auth] User exists with empty identities, triggering resend for ${cleanEmail}...`);
+      const { error: resendError } = await supabaseAuth.auth.resend({
+        type: 'signup',
+        email: cleanEmail,
+        options: {
+          emailRedirectTo
+        }
+      });
+
+      if (resendError) {
+        console.warn('[Supabase Auth identities resend Notice]:', resendError.message);
+        return res.status(resendError.status || 400).json({
+          error: resendError.message || 'Supabase Auth could not send verification email.'
+        });
+      }
+    }
+
+    // Supabase request succeeded! Generate internal registration token to track flow
+    const token = crypto.randomBytes(32).toString('hex');
+    const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await db.storeRegistrationVerification(cleanEmail, token, expiresAt);
 
     return res.status(200).json({
       success: true,
-      message: `Verification email dispatched to ${cleanEmail}. Please check your inbox and click 'Click to Verify Email'.`,
+      message: `Verification email dispatched via Supabase built-in service to ${cleanEmail}. Please check your inbox and click 'Click to Verify Email'.`,
       email: cleanEmail,
-      deliveredViaSmtp: mailResult.deliveredViaSmtp
+      token
     });
   } catch (err: any) {
-    console.error('[Register Email Error]:', err);
+    console.warn('[Register Email Notice]:', err.message || err);
     return res.status(500).json({
-      error: 'Unable to send verification email. Please try again.',
-      details: err.message
+      error: err.message || 'Unable to process email verification with Supabase.'
     });
   }
 });
@@ -246,7 +316,7 @@ router.post('/register', async (req, res) => {
     const existing = await db.findProfileByEmail(cleanEmail);
     if (existing) {
       return res.status(409).json({ 
-        error: 'An account with this email address already exists. Please log in.' 
+        error: 'Email is already registered. Please log in instead.' 
       });
     }
 
@@ -630,7 +700,7 @@ router.post('/login', async (req, res) => {
     // Strict Role Verification: Profile role in database must match requested role
     if (requestedRole && user.role !== requestedRole) {
       return res.status(403).json({
-        error: `Access Denied: Your registered account role is "${user.role}". You cannot sign in under the "${requestedRole}" portal.`
+        error: 'Invalid role for this account.'
       });
     }
 
