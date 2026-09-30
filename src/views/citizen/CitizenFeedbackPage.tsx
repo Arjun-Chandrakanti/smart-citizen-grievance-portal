@@ -61,22 +61,22 @@ export const CitizenFeedbackPage: React.FC = () => {
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Grievance Feedback</h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Grievance Feedback</h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
             Evaluate the resolution quality and service performance for your resolved grievances.
           </p>
         </div>
         <button
           type="button"
           onClick={fetchResolved}
-          className="p-2 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl text-slate-600 transition-colors shadow-xs cursor-pointer"
+          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl text-slate-600 dark:text-slate-300 transition-colors shadow-xs cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {successMsg && (
-        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+        <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           <span>{successMsg}</span>
         </div>
@@ -86,7 +86,7 @@ export const CitizenFeedbackPage: React.FC = () => {
         <EmptyState
           title="No feedback available."
           description="You currently have no resolved grievances awaiting feedback. Once a filed complaint is resolved by a field officer, you can rate its outcome here."
-          icon={<MessageSquare className="w-6 h-6 text-slate-400" />}
+          icon={<MessageSquare className="w-6 h-6 text-slate-400 dark:text-slate-500" />}
         />
       ) : (
         <div className="space-y-4">
@@ -95,42 +95,42 @@ export const CitizenFeedbackPage: React.FC = () => {
             const hasExisting = Boolean(item.feedbackRating);
 
             return (
-              <div key={item.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 gap-2">
+              <div key={item.id} className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-4 transition-colors">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 gap-2">
                   <div>
-                    <span className="font-mono font-bold text-sm text-slate-900">{item.trackingId}</span>
-                    <span className="text-xs text-slate-500 block">{item.categoryName} — {item.wardArea}</span>
+                    <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{item.trackingId}</span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400 block">{item.categoryName} — {item.wardArea}</span>
                   </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 w-fit">
                     Status: {item.status}
                   </span>
                 </div>
 
-                <p className="text-xs text-slate-600 line-clamp-2">{item.description}</p>
+                <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">{item.description}</p>
 
                 {/* Feedback Input / Display */}
                 {hasExisting ? (
-                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold">Your Rating:</span>
                       <div className="flex text-amber-500">
                         {[1, 2, 3, 4, 5].map((s) => (
                           <Star
                             key={s}
-                            className={`w-4 h-4 ${s <= item.feedbackRating! ? 'fill-amber-400 text-amber-500' : 'text-amber-200'}`}
+                            className={`w-4 h-4 ${s <= item.feedbackRating! ? 'fill-amber-400 text-amber-500' : 'text-amber-200 dark:text-amber-900/60'}`}
                           />
                         ))}
                       </div>
                       <span className="font-bold">{item.feedbackRating} / 5</span>
                     </div>
                     {item.feedbackComment && (
-                      <p className="italic text-amber-800 mt-1">"{item.feedbackComment}"</p>
+                      <p className="italic text-amber-800 dark:text-amber-300 mt-1">"{item.feedbackComment}"</p>
                     )}
                   </div>
                 ) : (
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-3">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-slate-700">Select Rating:</span>
+                      <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">Select Rating:</span>
                       <div className="flex gap-1">
                         {[1, 2, 3, 4, 5].map((star) => (
                           <button
@@ -144,13 +144,13 @@ export const CitizenFeedbackPage: React.FC = () => {
                           >
                             <Star
                               className={`w-5 h-5 ${
-                                star <= formData.rating ? 'fill-amber-400 text-amber-500' : 'text-slate-300'
+                                star <= formData.rating ? 'fill-amber-400 text-amber-500' : 'text-slate-300 dark:text-slate-600'
                               }`}
                             />
                           </button>
                         ))}
                       </div>
-                      <span className="text-xs font-bold text-slate-600">{formData.rating} Stars</span>
+                      <span className="text-xs font-bold text-slate-600 dark:text-slate-400">{formData.rating} Stars</span>
                     </div>
 
                     <textarea
@@ -161,14 +161,14 @@ export const CitizenFeedbackPage: React.FC = () => {
                         [item.id]: { ...formData, comment: e.target.value }
                       })}
                       placeholder="Was the resolution satisfactory? Any notes on the repair or response time?"
-                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
                     />
 
                     <button
                       type="button"
                       disabled={submittingId === item.id}
                       onClick={() => handleSubmit(item.id)}
-                      className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer"
+                      className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer transition-colors"
                     >
                       {submittingId === item.id ? 'Saving...' : 'Submit Feedback'}
                     </button>

@@ -59,15 +59,15 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors">
         <div>
-          <span className="text-xs font-semibold text-blue-600 uppercase tracking-wider block mb-1">
+          <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 uppercase tracking-wider block mb-1">
             Citizen Overview
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Welcome, {user?.fullName || 'Citizen'}
           </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-1">
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1">
             Monitor and track your registered civic issues from this dashboard.
           </p>
         </div>
@@ -84,7 +84,7 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
             type="button"
             onClick={loadDashboard}
             title="Refresh dashboard"
-            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition-colors cursor-pointer"
+            className="p-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -94,79 +94,79 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
       {/* Real Dynamic Citizen Stats (starts at 0 if no records) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
         {/* Total */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               My Total
             </span>
-            <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <FileText className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-slate-900">
+          <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">
             {stats.myTotalGrievances}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Total submitted by you</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Total submitted by you</p>
         </div>
 
         {/* Pending */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Pending
             </span>
-            <div className="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-purple-600">
+          <div className="text-2xl sm:text-3xl font-bold text-purple-600 dark:text-purple-400">
             {stats.pending}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Submitted & Under Review</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Submitted & Under Review</p>
         </div>
 
         {/* In Progress */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               In Progress
             </span>
-            <div className="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center">
               <RefreshCw className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-amber-600">
+          <div className="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400">
             {stats.inProgress}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Assigned or active field work</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Assigned or active field work</p>
         </div>
 
         {/* Resolved */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="bg-white dark:bg-slate-800 p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
               Resolved
             </span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl sm:text-3xl font-bold text-emerald-600">
+          <div className="text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400">
             {stats.resolved}
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Completed civic actions</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Completed civic actions</p>
         </div>
       </div>
 
       {/* Recent Grievances List */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">Recent Grievances</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Recent Grievances</h2>
           {recentGrievances.length > 0 && (
             <button
               type="button"
               onClick={() => onNavigate('my-grievances')}
-              className="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 flex items-center gap-1 cursor-pointer"
             >
               View All ({stats.myTotalGrievances}) &rarr;
             </button>
@@ -189,24 +189,24 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
             }
           />
         ) : (
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs divide-y divide-slate-100">
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-700">
             {recentGrievances.map((item) => (
               <div
                 key={item.id}
                 onClick={() => onSelectGrievance(item.id)}
-                className="p-4 sm:p-5 hover:bg-slate-50 transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="p-4 sm:p-5 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-sm text-slate-900">
+                    <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
                       {item.trackingId}
                     </span>
                     <StatusBadge status={item.status} size="sm" />
                     <SlaBadge slaStatus={item.slaStatus} dueAt={item.slaDueAt} />
                   </div>
-                  <h4 className="text-sm font-semibold text-slate-800">{item.categoryName}</h4>
-                  <p className="text-xs text-slate-500 line-clamp-1">{item.description}</p>
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 pt-1">
+                  <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{item.categoryName}</h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">{item.description}</p>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
                     <span className="flex items-center gap-1">
                       <MapPin className="w-3 h-3 text-slate-400" />
                       {item.wardArea}
@@ -219,7 +219,7 @@ export const CitizenDashboard: React.FC<CitizenDashboardProps> = ({
                 </div>
 
                 <div className="sm:text-right shrink-0">
-                  <span className="text-xs font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1">
+                  <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 inline-flex items-center gap-1">
                     View Details
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>

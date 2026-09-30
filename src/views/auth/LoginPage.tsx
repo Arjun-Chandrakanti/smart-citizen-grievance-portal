@@ -225,21 +225,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8 bg-slate-50">
+    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-900 transition-colors">
       <div className="w-full max-w-md">
         
         {/* Main Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8 transition-colors">
           
           {/* Header / Branding */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 text-blue-600 border border-blue-100 mb-3">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900 mb-3">
               <Building2 className="w-6 h-6" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               Smart Citizen Grievance Portal
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
               {isForgotPassword 
                 ? 'Reset your portal account password' 
                 : 'Centralized Civic Grievance Redressal'}
@@ -248,7 +248,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           {/* Success / Notice Banner */}
           {notice && !isForgotPassword && (
-            <div className="mb-5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2.5">
+            <div className="mb-5 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-start gap-2.5">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
               <span className="leading-relaxed font-medium">{notice}</span>
             </div>
@@ -256,7 +256,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           {/* Error Banner */}
           {error && !isForgotPassword && (
-            <div className="mb-5 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2.5">
+            <div className="mb-5 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <span className="leading-relaxed font-medium">{error}</span>
             </div>
@@ -268,14 +268,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           {isForgotPassword ? (
             <div className="space-y-4">
               {forgotNotice && (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-start gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <span className="leading-relaxed">{forgotNotice}</span>
                 </div>
               )}
 
               {forgotError && (
-                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
+                <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                   <span className="leading-relaxed font-medium">{forgotError}</span>
                 </div>
@@ -284,7 +284,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {forgotStep === 'REQUEST' ? (
                 <form onSubmit={handleRequestPasswordReset} className="space-y-4">
                   <div>
-                    <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Email Address
                     </label>
                     <div className="relative">
@@ -298,7 +298,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
                         placeholder="Enter your email"
-                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                       />
                     </div>
                   </div>
@@ -319,7 +319,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         setForgotError(null);
                         setForgotNotice(null);
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Back to Sign In</span>
@@ -329,7 +329,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               ) : (
                 <form onSubmit={handleCompletePasswordReset} className="space-y-4">
                   <div>
-                    <label htmlFor="reset-code" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="reset-code" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Verification Code
                     </label>
                     <div className="relative">
@@ -343,13 +343,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         value={resetCode}
                         onChange={(e) => setResetCode(e.target.value)}
                         placeholder="Enter 6-digit code"
-                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors font-mono tracking-wider"
+                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors font-mono tracking-wider"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label htmlFor="new-password" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="new-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       New Password
                     </label>
                     <div className="relative">
@@ -363,12 +363,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="At least 6 characters"
-                        className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                        className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                       />
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                         aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                       >
                         {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -377,7 +377,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   </div>
 
                   <div>
-                    <label htmlFor="confirm-new-password" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    <label htmlFor="confirm-new-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                       Confirm New Password
                     </label>
                     <div className="relative">
@@ -391,7 +391,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         value={confirmNewPassword}
                         onChange={(e) => setConfirmNewPassword(e.target.value)}
                         placeholder="Re-enter new password"
-                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                       />
                     </div>
                   </div>
@@ -412,7 +412,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         setForgotError(null);
                         setForgotNotice(null);
                       }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
                       <span>Back to Email Input</span>
@@ -429,10 +429,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               
               {/* Role Selection Tabs */}
               <div className="mb-4">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
                   Login As
                 </label>
-                <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-xl">
+                <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 dark:bg-slate-900/80 rounded-xl">
                   <button
                     type="button"
                     onClick={() => {
@@ -441,8 +441,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     }}
                     className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       selectedRole === 'CITIZEN'
-                        ? 'bg-white text-blue-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-400 shadow-xs border border-transparent dark:border-slate-700'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <User className="w-3.5 h-3.5" />
@@ -456,8 +456,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     }}
                     className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       selectedRole === 'OFFICER'
-                        ? 'bg-white text-emerald-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-xs border border-transparent dark:border-slate-700'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <Briefcase className="w-3.5 h-3.5" />
@@ -471,8 +471,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     }}
                     className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                       selectedRole === 'ADMIN'
-                        ? 'bg-white text-indigo-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-400 shadow-xs border border-transparent dark:border-slate-700'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                   >
                     <ShieldAlert className="w-3.5 h-3.5" />
@@ -483,7 +483,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               {/* Email Address */}
               <div>
-                <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Email Address
                 </label>
                 <div className="relative">
@@ -499,7 +499,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       if (error) setError(null);
                     }}
                     placeholder="Enter your email"
-                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                     autoComplete="email"
                   />
                 </div>
@@ -508,7 +508,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {/* Password */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700">
+                  <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     Password
                   </label>
                   <button
@@ -519,7 +519,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       setForgotError(null);
                       setForgotNotice(null);
                     }}
-                    className="text-xs font-medium text-blue-600 hover:text-blue-800 transition-colors cursor-pointer"
+                    className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
                   >
                     Forgot Password?
                   </button>
@@ -537,13 +537,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       if (error) setError(null);
                     }}
                     placeholder="Enter your password"
-                    className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 placeholder:text-slate-400 transition-colors"
+                    className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                     autoComplete="current-password"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 cursor-pointer"
+                    className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -553,12 +553,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
               {/* Remember Me Checkbox */}
               <div className="flex items-center justify-between text-xs pt-0.5">
-                <label className="flex items-center gap-2 text-slate-600 cursor-pointer select-none">
+                <label className="flex items-center gap-2 text-slate-600 dark:text-slate-400 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    className="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer"
                   />
                   <span>Remember me</span>
                 </label>
@@ -583,13 +583,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
           {/* Footer: Register Link */}
           {!isForgotPassword && (
-            <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-              <p className="text-xs text-slate-600">
+            <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-700 text-center">
+              <p className="text-xs text-slate-600 dark:text-slate-400">
                 Don't have an account?{' '}
                 <button
                   type="button"
                   onClick={onNavigateToRegister}
-                  className="text-blue-600 hover:text-blue-800 font-semibold transition-colors underline underline-offset-2 cursor-pointer"
+                  className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold transition-colors underline underline-offset-2 cursor-pointer"
                 >
                   Register
                 </button>
@@ -600,7 +600,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         </div>
 
         {/* Municipal Public-Service Tagline */}
-        <p className="text-center text-xs text-slate-400 mt-4">
+        <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-4">
           Municipal Public Service & Civic Grievance Portal
         </p>
 

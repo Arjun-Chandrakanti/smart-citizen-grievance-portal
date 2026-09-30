@@ -63,17 +63,17 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
   return (
     <div className="space-y-8">
       {/* Officer Header Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors">
         <div>
-          <span className="text-xs font-semibold text-emerald-700 uppercase tracking-wider block mb-1">
+          <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block mb-1">
             Departmental Field Desk
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Officer {user?.fullName}
           </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-1 flex items-center gap-1.5">
-            <Building className="w-3.5 h-3.5 text-slate-400" />
-            Assigned Department: <strong className="text-slate-800">{user?.departmentName || 'Civic Services'}</strong>
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1 flex items-center gap-1.5">
+            <Building className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+            Assigned Department: <strong className="text-slate-800 dark:text-slate-200">{user?.departmentName || 'Civic Services'}</strong>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
             type="button"
             onClick={loadData}
             title="Refresh database"
-            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition-colors cursor-pointer"
+            className="p-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -99,57 +99,57 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
       {/* Dynamic Officer Metrics */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {/* Total Assigned */}
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
             Total Assigned
           </span>
-          <div className="text-2xl sm:text-3xl font-bold text-slate-900">{stats.assigned}</div>
-          <p className="text-[11px] text-slate-400 mt-1">Cumulative assigned to you</p>
+          <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">{stats.assigned}</div>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Cumulative assigned to you</p>
         </div>
 
         {/* Pending Action */}
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
             Pending Action
           </span>
-          <div className="text-2xl sm:text-3xl font-bold text-indigo-600">{stats.pendingAction}</div>
-          <p className="text-[11px] text-slate-400 mt-1">Assigned, awaiting start</p>
+          <div className="text-2xl sm:text-3xl font-bold text-indigo-600 dark:text-indigo-400">{stats.pendingAction}</div>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Assigned, awaiting start</p>
         </div>
 
         {/* In Progress */}
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
             In Progress
           </span>
-          <div className="text-2xl sm:text-3xl font-bold text-amber-600">{stats.inProgress}</div>
-          <p className="text-[11px] text-slate-400 mt-1">Active field work</p>
+          <div className="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400">{stats.inProgress}</div>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Active field work</p>
         </div>
 
         {/* Resolved */}
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
             Resolved
           </span>
-          <div className="text-2xl sm:text-3xl font-bold text-emerald-600">{stats.resolved}</div>
-          <p className="text-[11px] text-slate-400 mt-1">Completed & verified</p>
+          <div className="text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400">{stats.resolved}</div>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Completed & verified</p>
         </div>
 
         {/* Overdue */}
-        <div className="bg-white p-4 sm:p-5 rounded-xl border border-slate-200 shadow-xs col-span-2 lg:col-span-1">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs col-span-2 lg:col-span-1 transition-colors">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
             SLA Overdue
           </span>
-          <div className="text-2xl sm:text-3xl font-bold text-rose-600">{stats.overdue}</div>
-          <p className="text-[11px] text-slate-400 mt-1">Exceeded target timeline</p>
+          <div className="text-2xl sm:text-3xl font-bold text-rose-600 dark:text-rose-400">{stats.overdue}</div>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Exceeded target timeline</p>
         </div>
       </div>
 
       {/* Assigned Grievances Active Queue */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">Assigned Grievance Queue</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Assigned Grievance Queue</h2>
           {grievances.length > 0 && (
-            <span className="text-xs text-slate-500">{grievances.length} total records</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{grievances.length} total records</span>
           )}
         </div>
 
@@ -157,36 +157,36 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
           <EmptyState
             title="No grievances assigned."
             description="The central administrator has not assigned any complaints to your account yet. When an administrator allocates a grievance in your department, it will appear here instantly."
-            icon={<Briefcase className="w-6 h-6 text-slate-400" />}
+            icon={<Briefcase className="w-6 h-6 text-slate-400 dark:text-slate-500" />}
           />
         ) : (
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs divide-y divide-slate-100">
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
             {grievances.slice(0, 6).map((item) => (
               <div
                 key={item.id}
-                className="p-5 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="p-5 hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="space-y-1.5 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-sm text-slate-900">
+                    <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
                       {item.trackingId}
                     </span>
                     <StatusBadge status={item.status} size="sm" />
                     <SlaBadge slaStatus={item.slaStatus} dueAt={item.slaDueAt} />
                   </div>
 
-                  <h3 className="text-sm font-semibold text-slate-800">{item.categoryName}</h3>
-                  <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                  <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{item.categoryName}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
                     {item.description}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-1">
+                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
                     <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                      <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                       {item.locationAddress} ({item.wardArea})
                     </span>
                     <span className="flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                      <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                       Submitted: {new Date(item.createdAt).toLocaleDateString()}
                     </span>
                   </div>
@@ -197,7 +197,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
                   <button
                     type="button"
                     onClick={() => setDetailGrievance(item)}
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                    className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
                     View Details
                   </button>

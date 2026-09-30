@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import { supabase } from '../../lib/supabase.ts';
+import { ThemeToggle } from '../../context/ThemeContext.tsx';
 
 interface VerifyEmailPageProps {
   token?: string;
@@ -228,32 +229,35 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="flex justify-end px-4 mb-2">
+          <ThemeToggle />
+        </div>
         <div className="flex justify-center mb-3">
           <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-md">
             <ShieldCheck className="w-8 h-8" />
           </div>
         </div>
-        <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900">
+        <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           Account Verification
         </h2>
-        <p className="mt-1 text-center text-xs sm:text-sm text-slate-500">
+        <p className="mt-1 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
           Smart Citizen Grievance Portal &bull; Supabase Authentication
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-2xl text-center space-y-6">
+        <div className="bg-white dark:bg-slate-800 py-8 px-6 shadow-sm border border-slate-200 dark:border-slate-700 rounded-2xl text-center space-y-6 transition-colors">
           
           {/* STATE 1: VERIFYING IN PROGRESS */}
           {status === 'verifying' && (
             <div className="py-6 space-y-4">
-              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 text-blue-600 animate-spin">
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 animate-spin">
                 <RefreshCw className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900">Verifying Email Address...</h3>
-              <p className="text-sm text-slate-500 max-w-xs mx-auto">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Verifying Email Address...</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
                 Please wait while we validate your Supabase verification token and activate your account.
               </p>
             </div>
@@ -262,25 +266,25 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
           {/* STATE 2: VERIFICATION SUCCESSFUL */}
           {status === 'success' && (
             <div className="py-4 space-y-5">
-              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 border-2 border-emerald-200">
+              <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-200 dark:border-emerald-800">
                 <CheckCircle2 className="w-9 h-9" />
               </div>
               
               <div className="space-y-2">
-                <h3 className="text-xl font-bold text-slate-900">Email verified successfully.</h3>
-                <p className="text-sm text-slate-600 leading-relaxed max-w-sm mx-auto">
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Email verified successfully.</h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
                   {isRegistration 
                     ? 'Your email address has been verified. Redirecting to registration details...'
                     : 'Your email address has been verified and your account is now activated. You can now log in to the portal.'}
                 </p>
                 {verifiedEmail && (
-                  <div className="inline-block mt-2 px-3 py-1 bg-emerald-50 border border-emerald-200 rounded-full text-xs font-semibold text-emerald-800">
+                  <div className="inline-block mt-2 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-full text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                     ✓ Email Verified: {verifiedEmail}
                   </div>
                 )}
               </div>
 
-              <div className="pt-4 border-t border-slate-100">
+              <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
                 {isRegistration && onNavigateToRegister ? (
                   <button
                     type="button"
@@ -308,32 +312,32 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
           {status === 'error' && (
             <div className="py-4 space-y-5 text-left">
               <div className="text-center">
-                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-rose-50 text-rose-600 border-2 border-rose-200 mb-3">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-2 border-rose-200 dark:border-rose-800 mb-3">
                   <AlertCircle className="w-9 h-9" />
                 </div>
-                <h3 className="text-lg font-bold text-slate-900">Verification Link Invalid or Expired</h3>
-                <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-sm mx-auto leading-relaxed">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Verification Link Invalid or Expired</h3>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-sm mx-auto leading-relaxed">
                   {message || 'This verification link is invalid, has expired, or has already been used.'}
                 </p>
               </div>
 
               {resendNotice && (
-                <div className="p-3 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200 text-xs flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                   <span className="leading-relaxed">{resendNotice}</span>
                 </div>
               )}
 
               {resendError && (
-                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                   <span>{resendError}</span>
                 </div>
               )}
 
               {/* Resend Verification Form */}
-              <form onSubmit={handleResend} className="space-y-3 pt-2 border-t border-slate-100">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+              <form onSubmit={handleResend} className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-700">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   Request a New Verification Link:
                 </label>
                 <div className="relative">
@@ -343,7 +347,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                     value={resendEmail}
                     onChange={(e) => setResendEmail(e.target.value)}
                     placeholder="Enter your registered email"
-                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900"
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 dark:text-white bg-white dark:bg-slate-900 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
                 </div>
@@ -362,7 +366,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateToLogin()}
-                  className="text-xs text-slate-500 hover:text-slate-800 font-medium underline"
+                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium underline"
                 >
                   Return to Login
                 </button>

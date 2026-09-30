@@ -22,9 +22,9 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
   return (
     <header className="sticky top-0 z-40 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs transition-colors duration-150">
       {/* Top Government Strip with Language Dropdown */}
-      <div className="bg-slate-900 dark:bg-slate-950 text-slate-200 text-xs border-b border-slate-800">
+      <div className="bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 text-xs border-b border-slate-200 dark:border-slate-800 transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-300 font-medium">
+          <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-800 dark:text-slate-300 font-medium">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span className="hidden sm:inline">Official Public Grievance Redressal System</span>
             <span className="sm:hidden">Public Grievance Portal</span>

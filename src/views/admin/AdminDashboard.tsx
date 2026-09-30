@@ -80,15 +80,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   return (
     <div className="space-y-8">
       {/* Header Banner */}
-      <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors">
         <div>
-          <span className="text-xs font-semibold text-indigo-700 uppercase tracking-wider block mb-1">
+          <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider block mb-1">
             Central Administrative Command
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
             Admin Overview & SLA Monitoring
           </h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-1">
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1">
             Real-time multi-departmental grievance oversight and officer allocation desk.
           </p>
         </div>
@@ -105,7 +105,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             type="button"
             onClick={loadDashboard}
             title="Refresh database"
-            className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl transition-colors cursor-pointer"
+            className="p-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -115,66 +115,66 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Dynamic Metric Cards (starts at 0 if no records) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 sm:gap-4">
         {/* Total Grievances */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
             Total
           </span>
-          <div className="text-2xl font-bold text-slate-900">{stats.totalGrievances}</div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Registered</span>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white">{stats.totalGrievances}</div>
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">Registered</span>
         </div>
 
         {/* Pending / Submitted */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
             Submitted
           </span>
-          <div className="text-2xl font-bold text-blue-600">{stats.pending}</div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Needs Review</span>
+          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{stats.pending}</div>
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">Needs Review</span>
         </div>
 
         {/* Under Review */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
             Under Review
           </span>
-          <div className="text-2xl font-bold text-purple-600">{stats.underReview}</div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Screening</span>
+          <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">{stats.underReview}</div>
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">Screening</span>
         </div>
 
         {/* Assigned */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
             Assigned
           </span>
-          <div className="text-2xl font-bold text-indigo-600">{stats.assigned}</div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Officer Allocated</span>
+          <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{stats.assigned}</div>
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">Officer Allocated</span>
         </div>
 
         {/* In Progress */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
             In Progress
           </span>
-          <div className="text-2xl font-bold text-amber-600">{stats.inProgress}</div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Field Action</span>
+          <div className="text-2xl font-bold text-amber-600 dark:text-amber-400">{stats.inProgress}</div>
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">Field Action</span>
         </div>
 
         {/* Resolved */}
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
             Resolved
           </span>
-          <div className="text-2xl font-bold text-emerald-600">{stats.resolved}</div>
-          <span className="text-[10px] text-slate-400 mt-1 block">Completed</span>
+          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{stats.resolved}</div>
+          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">Completed</span>
         </div>
 
         {/* Overdue */}
-        <div className="bg-white p-4 rounded-xl border border-rose-200 shadow-xs bg-rose-50/20 col-span-2 sm:col-span-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 block mb-1">
+        <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-rose-200 dark:border-rose-900/60 shadow-xs bg-rose-50/20 dark:bg-rose-950/20 col-span-2 sm:col-span-1 transition-colors">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 block mb-1">
             Overdue
           </span>
-          <div className="text-2xl font-bold text-rose-600">{stats.overdue}</div>
-          <span className="text-[10px] text-rose-500 mt-1 block">SLA Breached</span>
+          <div className="text-2xl font-bold text-rose-600 dark:text-rose-400">{stats.overdue}</div>
+          <span className="text-[10px] text-rose-500 dark:text-rose-400/80 mt-1 block">SLA Breached</span>
         </div>
       </div>
 
@@ -183,58 +183,58 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('officers')}
-          className="p-4 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 shadow-xs text-left transition-all cursor-pointer group"
+          className="p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-xs text-left transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+            <span className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors">
               <Users className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-slate-700">{stats.totalOfficers} Active</span>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">{stats.totalOfficers} Active</span>
           </div>
-          <h4 className="text-sm font-semibold text-slate-900">Manage Officers</h4>
-          <p className="text-xs text-slate-500 mt-0.5">Register and allocate field personnel</p>
+          <h4 className="text-sm font-semibold text-slate-900 dark:text-white">Manage Officers</h4>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Register and allocate field personnel</p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('departments')}
-          className="p-4 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 shadow-xs text-left transition-all cursor-pointer group"
+          className="p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-xs text-left transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
+            <span className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center group-hover:bg-blue-600 group-hover:text-white transition-colors">
               <Building2 className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-slate-700">Civic Depts</span>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Civic Depts</span>
           </div>
-          <h4 className="text-sm font-semibold text-slate-900">Departments</h4>
-          <p className="text-xs text-slate-500 mt-0.5">Roads, Water, Sanitation, Lighting</p>
+          <h4 className="text-sm font-semibold text-slate-900 dark:text-white">Departments</h4>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Roads, Water, Sanitation, Lighting</p>
         </button>
 
         <button
           type="button"
           onClick={() => onNavigate('sla')}
-          className="p-4 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 shadow-xs text-left transition-all cursor-pointer group"
+          className="p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-xs text-left transition-all cursor-pointer group"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center group-hover:bg-amber-600 group-hover:text-white transition-colors">
+            <span className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:bg-amber-600 group-hover:text-white transition-colors">
               <Clock className="w-4 h-4" />
             </span>
-            <span className="text-xs font-bold text-slate-700">Config</span>
+            <span className="text-xs font-bold text-slate-700 dark:text-slate-300">Config</span>
           </div>
-          <h4 className="text-sm font-semibold text-slate-900">SLA Timelines</h4>
-          <p className="text-xs text-slate-500 mt-0.5">Tune category turnaround targets</p>
+          <h4 className="text-sm font-semibold text-slate-900 dark:text-white">SLA Timelines</h4>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tune category turnaround targets</p>
         </button>
       </div>
 
       {/* Recent Central Grievances */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900">Live Grievance Stream</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Live Grievance Stream</h2>
           {recentGrievances.length > 0 && (
             <button
               type="button"
               onClick={() => onNavigate('grievances')}
-              className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 flex items-center gap-1 cursor-pointer"
             >
               View All ({stats.totalGrievances}) &rarr;
             </button>
@@ -245,31 +245,31 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <EmptyState
             title="No grievances found."
             description="The central database table starts empty. When a citizen registers an issue, it will immediately show up here for administrative review and officer assignment."
-            icon={<FileStack className="w-6 h-6 text-slate-400" />}
+            icon={<FileStack className="w-6 h-6 text-slate-400 dark:text-slate-500" />}
           />
         ) : (
-          <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs divide-y divide-slate-100">
+          <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
             {recentGrievances.map((item) => (
               <div
                 key={item.id}
-                className="p-5 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="p-5 hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
                 <div className="space-y-1.5 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-sm text-slate-900">
+                    <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
                       {item.trackingId}
                     </span>
                     <StatusBadge status={item.status} size="sm" />
                     <SlaBadge slaStatus={item.slaStatus} dueAt={item.slaDueAt} />
                   </div>
 
-                  <h3 className="text-sm font-semibold text-slate-800">{item.categoryName}</h3>
-                  <p className="text-xs text-slate-600 line-clamp-1">{item.description}</p>
+                  <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{item.categoryName}</h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-1">{item.description}</p>
 
-                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-1">
-                    <span>Citizen: <strong className="text-slate-700">{item.citizenName}</strong></span>
-                    <span>Ward: <strong className="text-slate-700">{item.wardArea}</strong></span>
-                    <span>Officer: <strong className="text-slate-700">{item.assignedOfficerName || 'Unassigned'}</strong></span>
+                  <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
+                    <span>Citizen: <strong className="text-slate-700 dark:text-slate-200">{item.citizenName}</strong></span>
+                    <span>Ward: <strong className="text-slate-700 dark:text-slate-200">{item.wardArea}</strong></span>
+                    <span>Officer: <strong className="text-slate-700 dark:text-slate-200">{item.assignedOfficerName || 'Unassigned'}</strong></span>
                   </div>
                 </div>
 
@@ -277,7 +277,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setDetailGrievance(item)}
-                    className="px-3.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1"
+                    className="px-3.5 py-1.5 bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold rounded-lg transition-colors cursor-pointer flex items-center gap-1 border border-transparent dark:border-indigo-800/40"
                   >
                     Inspect & Assign
                     <ChevronRight className="w-3.5 h-3.5" />

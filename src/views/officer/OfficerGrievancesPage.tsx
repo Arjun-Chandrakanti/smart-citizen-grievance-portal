@@ -72,39 +72,39 @@ export const OfficerGrievancesPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Assigned Grievances</h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Assigned Grievances</h1>
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
             Full queue of civic cases assigned to you for inspection and resolution.
           </p>
         </div>
         <button
           type="button"
           onClick={fetchGrievances}
-          className="p-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-xl transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between transition-colors">
         <div className="relative w-full md:w-80">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search assigned cases..."
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50"
+            className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-2.5 top-2.5" />
+          <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2.5" />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
-          <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+          <Filter className="w-4 h-4 text-slate-400 dark:text-slate-500 shrink-0" />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+            className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
           >
             <option value="ALL">All Statuses</option>
             <option value="ASSIGNED">Assigned</option>
@@ -116,7 +116,7 @@ export const OfficerGrievancesPage: React.FC = () => {
           <select
             value={slaFilter}
             onChange={(e) => setSlaFilter(e.target.value)}
-            className="text-xs px-3 py-2 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white"
+            className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
           >
             <option value="ALL">All SLA States</option>
             <option value="ON_TIME">On Time</option>
@@ -140,7 +140,7 @@ export const OfficerGrievancesPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setSlaFilter('ALL'); }}
-                className="text-xs font-semibold text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer"
               >
                 Clear Filters
               </button>
@@ -148,33 +148,33 @@ export const OfficerGrievancesPage: React.FC = () => {
           }
         />
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs divide-y divide-slate-100">
+        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
           {filtered.map((item) => (
             <div
               key={item.id}
-              className="p-5 hover:bg-slate-50/80 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
+              className="p-5 hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4"
             >
               <div className="space-y-1.5 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono font-bold text-sm text-slate-900">
+                  <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
                     {item.trackingId}
                   </span>
                   <StatusBadge status={item.status} size="sm" />
                   <SlaBadge slaStatus={item.slaStatus} dueAt={item.slaDueAt} />
                 </div>
 
-                <h3 className="text-sm font-semibold text-slate-800">{item.categoryName}</h3>
-                <p className="text-xs text-slate-600 line-clamp-2 max-w-3xl leading-relaxed">
+                <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{item.categoryName}</h3>
+                <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 max-w-3xl leading-relaxed">
                   {item.description}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 pt-1">
+                <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
                   <span className="flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                    <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {item.locationAddress} ({item.wardArea})
                   </span>
                   <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     Due by: {new Date(item.slaDueAt).toLocaleDateString()}
                   </span>
                 </div>
@@ -185,7 +185,7 @@ export const OfficerGrievancesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDetailGrievance(item)}
-                  className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                 >
                   Inspect Details
                 </button>
