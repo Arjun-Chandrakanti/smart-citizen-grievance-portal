@@ -63,9 +63,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
         apiClient.getPublicOfficers().catch(() => [])
       ]);
       setStats(statsData);
-      setOfficers(officersData);
+      setOfficers(Array.isArray(officersData) ? officersData : []);
     } catch (err) {
       console.error('Error loading public homepage data:', err);
+      setOfficers([]);
     } finally {
       setIsLoadingStats(false);
     }
@@ -103,18 +104,22 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
     officersRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  // Safe officers array guarantee
+  const safeOfficers = Array.isArray(officers) ? officers : [];
+
   // Distinct departments for filtering
-  const departments = ['All', ...Array.from(new Set(officers.map(o => o.departmentName).filter(Boolean)))];
+  const departments = ['All', ...Array.from(new Set(safeOfficers.map(o => o?.departmentName).filter(Boolean)))];
 
   // Filtered officers
-  const filteredOfficers = officers.filter(o => {
+  const filteredOfficers = safeOfficers.filter(o => {
+    if (!o) return false;
     const matchesDept = selectedDepartment === 'All' || o.departmentName === selectedDepartment;
     const query = officerSearch.trim().toLowerCase();
     const matchesSearch = !query || 
-      o.fullName.toLowerCase().includes(query) ||
-      o.departmentName.toLowerCase().includes(query) ||
-      o.designation.toLowerCase().includes(query) ||
-      o.email.toLowerCase().includes(query);
+      (o.fullName && o.fullName.toLowerCase().includes(query)) ||
+      (o.departmentName && o.departmentName.toLowerCase().includes(query)) ||
+      (o.designation && o.designation.toLowerCase().includes(query)) ||
+      (o.email && o.email.toLowerCase().includes(query));
     return matchesDept && matchesSearch;
   });
 

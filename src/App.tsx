@@ -36,6 +36,7 @@ import { AdminOfficersPage } from './views/admin/AdminOfficersPage.tsx';
 import { AdminDepartmentsPage } from './views/admin/AdminDepartmentsPage.tsx';
 import { AdminCategoriesPage } from './views/admin/AdminCategoriesPage.tsx';
 import { AdminReportsPage } from './views/admin/AdminReportsPage.tsx';
+import { GlobalChatbot } from './components/common/GlobalChatbot.tsx';
 
 type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email';
 
@@ -280,6 +281,7 @@ export default function App() {
       <LanguageProvider>
         <AuthProvider>
           <MainContent />
+          <GlobalChatbot />
         </AuthProvider>
       </LanguageProvider>
     </ThemeProvider>

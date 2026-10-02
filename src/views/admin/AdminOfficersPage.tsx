@@ -36,25 +36,29 @@ export const AdminOfficersPage: React.FC = () => {
   const fetchOfficers = async () => {
     try {
       setIsLoading(true);
-      const [list, depts] = await Promise.all([
-        apiClient.getOfficersList(),
+      const [rawList, depts] = await Promise.all([
+        apiClient.getOfficersList().catch(() => []),
         apiClient.getAdminDepartments().catch(() => [])
       ]);
+      const list = Array.isArray(rawList) ? rawList : [];
       // Guarantee distinct officers by ID or email
       const seen = new Set<string>();
       const distinctOfficers = list.filter(o => {
-        const key = (o.email || o.id).toLowerCase().trim();
-        if (seen.has(key)) return false;
+        if (!o) return false;
+        const key = (o.email || o.id || '').toLowerCase().trim();
+        if (!key || seen.has(key)) return false;
         seen.add(key);
         return true;
       });
       setOfficers(distinctOfficers);
-      setDepartments(depts);
-      if (depts.length > 0 && !formData.departmentId) {
-        setFormData(prev => ({ ...prev, departmentId: depts[0].id }));
+      const safeDepts = Array.isArray(depts) ? depts : [];
+      setDepartments(safeDepts);
+      if (safeDepts.length > 0 && !formData.departmentId) {
+        setFormData(prev => ({ ...prev, departmentId: safeDepts[0].id }));
       }
     } catch (err) {
       console.error(err);
+      setOfficers([]);
     } finally {
       setIsLoading(false);
     }
@@ -124,67 +128,74 @@ export const AdminOfficersPage: React.FC = () => {
       )}
 
       {/* Officers List */}
-      {officers.length === 0 ? (
-        <EmptyState
-          title="No officers registered."
-          description="There are currently no departmental field officers registered in the system. Use the button below to register officers for assignment."
-          icon={<Users className="w-6 h-6 text-slate-400 dark:text-slate-500" />}
-          actionButton={
-            <button
-              type="button"
-              onClick={() => setShowAddModal(true)}
-              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
-            >
-              <UserPlus className="w-4 h-4" />
-              Register First Officer
-            </button>
-          }
-        />
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {officers.map((off) => (
-            <div key={off.id} className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-4 transition-colors">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 font-bold flex items-center justify-center text-sm border border-indigo-100 dark:border-indigo-800/60">
-                  {off.fullName.charAt(0)}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-slate-900 dark:text-white text-sm">{off.fullName}</h3>
-                  <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium flex items-center gap-1">
-                    <Building2 className="w-3 h-3" />
-                    {off.departmentName || 'General Civic'}
-                  </span>
-                </div>
-              </div>
+      {(() => {
+        const safeOfficers = Array.isArray(officers) ? officers : [];
+        if (safeOfficers.length === 0) {
+          return (
+            <EmptyState
+              title="No officers registered."
+              description="There are currently no departmental field officers registered in the system. Use the button below to register officers for assignment."
+              icon={<Users className="w-6 h-6 text-slate-400 dark:text-slate-500" />}
+              actionButton={
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(true)}
+                  className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  Register First Officer
+                </button>
+              }
+            />
+          );
+        }
 
-              <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-700">
-                <p className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                  <span>{off.email}</span>
-                </p>
-                {off.mobile && (
+        return (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {safeOfficers.map((off) => (
+              <div key={off.id} className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-4 transition-colors">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 font-bold flex items-center justify-center text-sm border border-indigo-100 dark:border-indigo-800/60">
+                    {off.fullName ? off.fullName.charAt(0) : 'O'}
+                  </div>
+                  <div>
+                    <h3 className="font-semibold text-slate-900 dark:text-white text-sm">{off.fullName}</h3>
+                    <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium flex items-center gap-1">
+                      <Building2 className="w-3 h-3" />
+                      {off.departmentName || 'General Civic'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-700">
                   <p className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                    <span>{off.mobile}</span>
+                    <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                    <span>{off.email}</span>
                   </p>
-                )}
-              </div>
+                  {off.mobile && (
+                    <p className="flex items-center gap-2">
+                      <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
+                      <span>{off.mobile}</span>
+                    </p>
+                  )}
+                </div>
 
-              {/* Workload Stats */}
-              <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-700 text-center">
-                <div className="p-2 rounded-lg bg-amber-50/70 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-800/60">
-                  <span className="font-bold text-amber-900 dark:text-amber-300 text-sm block">{off.assignedActiveCount}</span>
-                  <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">Active Cases</span>
-                </div>
-                <div className="p-2 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/60">
-                  <span className="font-bold text-emerald-900 dark:text-emerald-300 text-sm block">{off.resolvedCount}</span>
-                  <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Resolved</span>
+                {/* Workload Stats */}
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-700 text-center">
+                  <div className="p-2 rounded-lg bg-amber-50/70 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-800/60">
+                    <span className="font-bold text-amber-900 dark:text-amber-300 text-sm block">{off.assignedActiveCount || 0}</span>
+                    <span className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">Active Cases</span>
+                  </div>
+                  <div className="p-2 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-800/60">
+                    <span className="font-bold text-emerald-900 dark:text-emerald-300 text-sm block">{off.resolvedCount || 0}</span>
+                    <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-medium">Resolved</span>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        );
+      })()}
 
       {/* Modal: Register Officer */}
       {showAddModal && (

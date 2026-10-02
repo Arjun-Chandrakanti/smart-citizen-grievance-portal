@@ -242,7 +242,11 @@ export const apiClient = {
   },
 
   async getPublicOfficers(): Promise<PublicOfficer[]> {
-    return this.request<PublicOfficer[]>('/api/public/officers');
+    const res = await this.request<any>('/api/public/officers').catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.officers)) return res.officers;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   async trackPublicGrievance(trackingId: string): Promise<PublicGrievanceTrackResult> {
@@ -250,11 +254,19 @@ export const apiClient = {
   },
 
   async getPublicCategories(): Promise<Category[]> {
-    return this.request<Category[]>('/api/public/categories');
+    const res = await this.request<any>('/api/public/categories').catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.categories)) return res.categories;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   async getPublicDepartments(): Promise<Department[]> {
-    return this.request<Department[]>('/api/public/departments');
+    const res = await this.request<any>('/api/public/departments').catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.departments)) return res.departments;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   // Citizen endpoints
@@ -263,7 +275,11 @@ export const apiClient = {
   },
 
   async getCitizenGrievances(): Promise<Grievance[]> {
-    return this.request<Grievance[]>('/api/citizen/grievances');
+    const res = await this.request<any>('/api/citizen/grievances').catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.grievances)) return res.grievances;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   async getCitizenGrievanceDetail(id: string): Promise<Grievance> {
@@ -298,7 +314,11 @@ export const apiClient = {
   },
 
   async getOfficerGrievances(): Promise<Grievance[]> {
-    return this.request<Grievance[]>('/api/officer/grievances');
+    const res = await this.request<any>('/api/officer/grievances').catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.grievances)) return res.grievances;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   async getOfficerGrievanceDetail(id: string): Promise<Grievance> {
@@ -336,7 +356,11 @@ export const apiClient = {
     if (params?.departmentId) searchParams.set('departmentId', params.departmentId);
     if (params?.search) searchParams.set('search', params.search);
     const qs = searchParams.toString() ? `?${searchParams.toString()}` : '';
-    return this.request<Grievance[]>(`/api/admin/grievances${qs}`);
+    const res = await this.request<any>(`/api/admin/grievances${qs}`).catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.grievances)) return res.grievances;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   async getAdminGrievanceDetail(id: string): Promise<Grievance> {
@@ -358,7 +382,11 @@ export const apiClient = {
   },
 
   async getOfficersList(): Promise<(UserProfile & { assignedActiveCount: number; resolvedCount: number })[]> {
-    return this.request<(UserProfile & { assignedActiveCount: number; resolvedCount: number })[]>('/api/admin/officers');
+    const res = await this.request<any>('/api/admin/officers').catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.officers)) return res.officers;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   async createOfficer(data: { fullName: string; email: string; mobile?: string; password: string; departmentId?: string }) {
@@ -369,7 +397,11 @@ export const apiClient = {
   },
 
   async getAdminDepartments(): Promise<Department[]> {
-    return this.request<Department[]>('/api/admin/departments');
+    const res = await this.request<any>('/api/admin/departments').catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.departments)) return res.departments;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   async createDepartment(data: { name: string; code: string; description?: string }) {
@@ -380,7 +412,11 @@ export const apiClient = {
   },
 
   async getAdminCategories(): Promise<Category[]> {
-    return this.request<Category[]>('/api/admin/categories');
+    const res = await this.request<any>('/api/admin/categories').catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.categories)) return res.categories;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
   },
 
   async createCategory(data: { name: string; departmentId?: string; slaDays: number; description?: string }) {
@@ -439,5 +475,13 @@ export const apiClient = {
       totalGrievances: number;
       hasAdmin: boolean;
     }>('/api/system/status');
+  },
+
+  // AI Chatbot
+  async sendChatMessage(message: string, language?: string, conversationHistory?: { role: 'user' | 'assistant'; text: string }[]): Promise<{ reply: string; role?: string; language?: string }> {
+    return this.request<{ reply: string; role?: string; language?: string }>('/api/chat', {
+      method: 'POST',
+      body: JSON.stringify({ message, language, conversationHistory })
+    });
   }
 };

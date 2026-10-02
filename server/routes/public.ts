@@ -77,7 +77,8 @@ router.get('/departments', async (req, res) => {
 // Public list of officers for Common Dashboard (fetched dynamically from database)
 router.get('/officers', async (req, res) => {
   try {
-    const dbOfficers = await db.getProfilesByRole('OFFICER');
+    const rawOfficers = await db.getProfilesByRole('OFFICER');
+    const dbOfficers = Array.isArray(rawOfficers) ? rawOfficers : [];
     const activeOfficers = dbOfficers.filter(o => o.isActive !== false);
 
     if (!activeOfficers || activeOfficers.length === 0) {

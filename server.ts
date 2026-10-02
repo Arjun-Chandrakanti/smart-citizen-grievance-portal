@@ -45,6 +45,7 @@ import officerRoutes from './server/routes/officer.ts';
 import adminRoutes from './server/routes/admin.ts';
 import notificationRoutes from './server/routes/notifications.ts';
 import uploadRoutes from './server/routes/upload.ts';
+import chatRoutes from './server/routes/chat.ts';
 import { db } from './server/db.ts';
 
 async function startServer() {
@@ -96,6 +97,7 @@ async function startServer() {
   app.use('/api/admin', adminRoutes);
   app.use('/api/notifications', notificationRoutes);
   app.use('/api/upload', uploadRoutes);
+  app.use('/api/chat', chatRoutes);
 
   // Global API error handler
   app.use('/api/*', (req, res) => {

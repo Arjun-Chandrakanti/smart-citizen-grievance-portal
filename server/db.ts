@@ -244,12 +244,7 @@ class CentralizedDatabase {
   private memPasswordResetTokens: PasswordResetTokenRecord[] = [];
   private memRegistrationVerifications = new Map<string, RegistrationVerificationRecord>();
 
-  private dataFilePath = path.join(process.cwd(), 'server', 'data', 'store.json');
-
   constructor() {
-    this.seedInMemoryStore();
-    this.loadFromDisk();
-
     const isHttp = (val?: string) => Boolean(val && (val.startsWith('http://') || val.startsWith('https://')));
     const supabaseUrl = isHttp(process.env.SUPABASE_URL)
       ? process.env.SUPABASE_URL!
@@ -286,6 +281,10 @@ class CentralizedDatabase {
     } else {
       console.log('ℹ️ Supabase environment variables not found; running with standalone in-memory database.');
       this.isSupabaseConnected = false;
+    }
+
+    if (!this.isSupabaseConnected) {
+      this.seedInMemoryStore();
     }
   }
 
@@ -379,57 +378,12 @@ class CentralizedDatabase {
     [catRoads, catSan, catWater, catDrain, catElec].forEach(c => this.memCategories.set(c.id, c));
   }
 
-  private loadFromDisk() {
-    try {
-      if (fs.existsSync(this.dataFilePath)) {
-        const raw = fs.readFileSync(this.dataFilePath, 'utf-8');
-        const data = JSON.parse(raw);
-        if (Array.isArray(data.profiles)) {
-          data.profiles.forEach((p: StoredProfile) => this.memProfiles.set(p.id, p));
-        }
-        if (Array.isArray(data.grievances)) {
-          data.grievances.forEach((g: Grievance) => this.memGrievances.set(g.id, g));
-        }
-        if (data.statusHistory && typeof data.statusHistory === 'object') {
-          Object.entries(data.statusHistory).forEach(([k, v]) => this.memStatusHistory.set(k, v as StatusHistoryItem[]));
-        }
-        if (data.remarks && typeof data.remarks === 'object') {
-          Object.entries(data.remarks).forEach(([k, v]) => this.memRemarks.set(k, v as RemarkItem[]));
-        }
-        if (data.feedback && typeof data.feedback === 'object') {
-          Object.entries(data.feedback).forEach(([k, v]) => this.memFeedback.set(k, v as GrievanceFeedback));
-        }
-        if (Array.isArray(data.notifications)) {
-          this.memNotifications = data.notifications;
-        }
-      }
-    } catch (err: any) {
-      console.warn('[DB] Failed to load data from disk:', err.message);
-    }
-  }
-
-  private saveToDisk() {
-    try {
-      const dir = path.dirname(this.dataFilePath);
-      if (!fs.existsSync(dir)) {
-        fs.mkdirSync(dir, { recursive: true });
-      }
-      const data = {
-        profiles: Array.from(this.memProfiles.values()),
-        grievances: Array.from(this.memGrievances.values()),
-        statusHistory: Object.fromEntries(this.memStatusHistory.entries()),
-        remarks: Object.fromEntries(this.memRemarks.entries()),
-        feedback: Object.fromEntries(this.memFeedback.entries()),
-        notifications: this.memNotifications
-      };
-      fs.writeFileSync(this.dataFilePath, JSON.stringify(data, null, 2), 'utf-8');
-    } catch (err: any) {
-      console.warn('[DB] Failed to save data to disk:', err.message);
-    }
-  }
-
   public getSupabaseClient(): SupabaseClient | null {
     return this.supabase;
+  }
+
+  private saveToDisk(): void {
+    // No-op: Supabase database is single source of truth. No business data stored locally.
   }
 
   // ==========================================
@@ -447,10 +401,13 @@ class CentralizedDatabase {
           .ilike('email', cleanEmail)
           .maybeSingle();
 
-        if (!error && data) {
-          const profile = mapProfileRow(data);
-          this.memProfiles.set(profile.id, profile);
-          return profile;
+        if (!error) {
+          if (data) {
+            const profile = mapProfileRow(data);
+            this.memProfiles.set(profile.id, profile);
+            return profile;
+          }
+          return null;
         }
       } catch {}
     }
@@ -472,10 +429,13 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error && data) {
-          const profile = mapProfileRow(data);
-          this.memProfiles.set(profile.id, profile);
-          return profile;
+        if (!error) {
+          if (data) {
+            const profile = mapProfileRow(data);
+            this.memProfiles.set(profile.id, profile);
+            return profile;
+          }
+          return null;
         }
       } catch {}
     }
@@ -493,9 +453,8 @@ class CentralizedDatabase {
 
         const { data, error } = await query.order('created_at', { ascending: false });
 
-        if (!error && data && data.length > 0) {
+        if (!error && data) {
           const profiles = data.map(mapProfileRow);
-          profiles.forEach(p => this.memProfiles.set(p.id, p));
           return profiles;
         }
       } catch {}
@@ -589,10 +548,8 @@ class CentralizedDatabase {
           .select('*')
           .order('name', { ascending: true });
 
-        if (!error && data && data.length > 0) {
-          const depts = data.map(mapDepartmentRow);
-          depts.forEach(d => this.memDepartments.set(d.id, d));
-          return depts;
+        if (!error && data) {
+          return data.map(mapDepartmentRow);
         }
       } catch {}
     }
@@ -609,10 +566,11 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error && data) {
-          const dept = mapDepartmentRow(data);
-          this.memDepartments.set(dept.id, dept);
-          return dept;
+        if (!error) {
+          if (data) {
+            return mapDepartmentRow(data);
+          }
+          return null;
         }
       } catch {}
     }
@@ -670,10 +628,8 @@ class CentralizedDatabase {
           .select('*, department:departments(name)')
           .order('name', { ascending: true });
 
-        if (!error && data && data.length > 0) {
-          const cats = data.map(mapCategoryRow);
-          cats.forEach(c => this.memCategories.set(c.id, c));
-          return cats;
+        if (!error && data) {
+          return data.map(mapCategoryRow);
         }
       } catch {}
     }
@@ -690,10 +646,11 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error && data) {
-          const cat = mapCategoryRow(data);
-          this.memCategories.set(cat.id, cat);
-          return cat;
+        if (!error) {
+          if (data) {
+            return mapCategoryRow(data);
+          }
+          return null;
         }
       } catch {}
     }
@@ -798,7 +755,7 @@ class CentralizedDatabase {
         }
 
         const { data, error } = await query;
-        if (!error && data && data.length > 0) {
+        if (!error && data) {
           let list = data.map(mapGrievanceRow);
           if (filters?.search) {
             const s = filters.search.toLowerCase();
@@ -810,7 +767,6 @@ class CentralizedDatabase {
               (g.citizenName && g.citizenName.toLowerCase().includes(s))
             );
           }
-          list.forEach(g => this.memGrievances.set(g.id, g));
           return list;
         }
       } catch {}
@@ -852,8 +808,12 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error && data) {
-          grievance = mapGrievanceRow(data);
+        if (!error) {
+          if (data) {
+            grievance = mapGrievanceRow(data);
+          } else {
+            return null;
+          }
         }
       } catch {}
     }
@@ -883,8 +843,12 @@ class CentralizedDatabase {
           .eq('tracking_id', cleanId)
           .maybeSingle();
 
-        if (!error && data) {
-          grievance = mapGrievanceRow(data);
+        if (!error) {
+          if (data) {
+            grievance = mapGrievanceRow(data);
+          } else {
+            return null;
+          }
         }
       } catch {}
     }
@@ -916,10 +880,8 @@ class CentralizedDatabase {
           .eq('citizen_id', citizenId)
           .order('created_at', { ascending: false });
 
-        if (!error && data && data.length > 0) {
-          const list = data.map(mapGrievanceRow);
-          list.forEach(g => this.memGrievances.set(g.id, g));
-          return list;
+        if (!error && data) {
+          return data.map(mapGrievanceRow);
         }
       } catch {}
     }
@@ -938,10 +900,8 @@ class CentralizedDatabase {
           .eq('assigned_officer_id', officerId)
           .order('created_at', { ascending: false });
 
-        if (!error && data && data.length > 0) {
-          const list = data.map(mapGrievanceRow);
-          list.forEach(g => this.memGrievances.set(g.id, g));
-          return list;
+        if (!error && data) {
+          return data.map(mapGrievanceRow);
         }
       } catch {}
     }
@@ -1245,10 +1205,8 @@ class CentralizedDatabase {
           .eq('grievance_id', grievanceId)
           .order('created_at', { ascending: true });
 
-        if (!error && data && data.length > 0) {
-          const list = data.map(mapStatusHistoryRow);
-          this.memStatusHistory.set(grievanceId, list);
-          return list;
+        if (!error && data) {
+          return data.map(mapStatusHistoryRow);
         }
       } catch {}
     }
@@ -1315,10 +1273,8 @@ class CentralizedDatabase {
           .eq('grievance_id', grievanceId)
           .order('created_at', { ascending: true });
 
-        if (!error && data && data.length > 0) {
-          const list = data.map(mapRemarkRow);
-          this.memRemarks.set(grievanceId, list);
-          return list;
+        if (!error && data) {
+          return data.map(mapRemarkRow);
         }
       } catch {}
     }
@@ -1416,10 +1372,13 @@ class CentralizedDatabase {
           .eq('grievance_id', grievanceId)
           .maybeSingle();
 
-        if (!error && data) {
-          const fb = mapFeedbackRow(data);
-          this.memFeedback.set(grievanceId, fb);
-          return fb;
+        if (!error) {
+          if (data) {
+            const fb = mapFeedbackRow(data);
+            this.memFeedback.set(grievanceId, fb);
+            return fb;
+          }
+          return undefined;
         }
       } catch {}
     }
@@ -1484,7 +1443,7 @@ class CentralizedDatabase {
           .eq('user_id', userId)
           .order('created_at', { ascending: false });
 
-        if (!error && data && data.length > 0) {
+        if (!error && data) {
           return data.map(mapNotificationRow);
         }
       } catch {}
@@ -1610,8 +1569,10 @@ class CentralizedDatabase {
   }
 
   public async getOfficersWithWorkload(): Promise<(UserProfile & { assignedActiveCount: number; resolvedCount: number })[]> {
-    const officers = await this.getProfilesByRole('OFFICER');
-    const allGrievances = await this.getAllGrievances();
+    const rawOfficers = await this.getProfilesByRole('OFFICER');
+    const officers = Array.isArray(rawOfficers) ? rawOfficers : [];
+    const rawGrievances = await this.getAllGrievances();
+    const allGrievances = Array.isArray(rawGrievances) ? rawGrievances : [];
 
     return officers.map(o => {
       const assigned = allGrievances.filter(g => g.assignedOfficerId === o.id);

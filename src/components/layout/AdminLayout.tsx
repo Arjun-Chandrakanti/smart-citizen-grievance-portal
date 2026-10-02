@@ -48,12 +48,12 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: t('dashboard', 'Dashboard'), icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'grievances', label: 'Grievances', icon: <FileStack className="w-4 h-4" /> },
-    { id: 'departments', label: 'Departments', icon: <Building2 className="w-4 h-4" /> },
-    { id: 'officers', label: 'Officers', icon: <Users className="w-4 h-4" /> },
-    { id: 'categories', label: 'Categories', icon: <Layers className="w-4 h-4" /> },
-    { id: 'sla', label: 'SLA Config', icon: <Clock className="w-4 h-4" /> },
-    { id: 'reports', label: 'Reports', icon: <BarChart3 className="w-4 h-4" /> },
+    { id: 'grievances', label: t('grievances', 'Grievances'), icon: <FileStack className="w-4 h-4" /> },
+    { id: 'departments', label: t('departments', 'Departments'), icon: <Building2 className="w-4 h-4" /> },
+    { id: 'officers', label: t('officers', 'Officers'), icon: <Users className="w-4 h-4" /> },
+    { id: 'categories', label: t('categories', 'Categories'), icon: <Layers className="w-4 h-4" /> },
+    { id: 'sla', label: t('slaConfig', 'SLA Config'), icon: <Clock className="w-4 h-4" /> },
+    { id: 'reports', label: t('reports', 'Reports'), icon: <BarChart3 className="w-4 h-4" /> },
   ];
 
   return (
@@ -71,7 +71,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 {t('adminConsole', 'ADMINISTRATION CONSOLE')}
               </span>
               <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">
-                Admin: {user?.fullName}
+                {t('admin', 'Admin')}: {user?.fullName}
               </span>
             </div>
           </div>
@@ -98,7 +98,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
           {/* Right Controls */}
           <div className="flex items-center gap-2">
             {/* Language Selector */}
-            <LanguageSelector variant="header" className="hidden sm:inline-block scale-95" />
+            <LanguageSelector variant="header" className="scale-95" />
 
             {/* Theme Toggle */}
             <ThemeToggle />
@@ -108,7 +108,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               type="button"
               onClick={() => setIsNotificationsOpen(true)}
               className="relative p-2 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              title="Notifications"
+              title={t('notifications', 'Notifications')}
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
@@ -126,35 +126,27 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   {user?.fullName}
                 </span>
                 <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-medium block uppercase tracking-wide">
-                  System Admin
+                  {t('admin', 'System Admin')}
                 </span>
               </div>
             </div>
 
-            {/* Logout */}
-            <button
-              type="button"
-              onClick={logout}
-              className="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors cursor-pointer"
-              title="Logout"
-            >
-              <LogOut className="w-5 h-5" />
-            </button>
-
-            {/* Mobile / Tablet Menu Toggle */}
+            {/* 3-line Hamburger Menu Toggle */}
             <button
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="xl:hidden p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg"
+              className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+              aria-label="Toggle navigation menu"
+              title="Menu"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile / Tablet Navigation Dropdown */}
+        {/* 3-line Navigation Menu Dropdown */}
         {isMobileMenuOpen && (
-          <div className="xl:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-4 grid grid-cols-2 gap-1 sm:grid-cols-4">
+          <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-4 space-y-1 shadow-lg animate-in fade-in duration-100">
             {navItems.map((item) => (
               <button
                 key={item.id}
@@ -163,7 +155,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                   onNavigate(item.id);
                   setIsMobileMenuOpen(false);
                 }}
-                className={`px-3 py-2 text-xs font-medium rounded-lg flex items-center gap-2 transition-colors text-left ${
+                className={`w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2.5 transition-colors text-left cursor-pointer ${
                   currentTab === item.id
                     ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 font-semibold'
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -173,6 +165,41 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                 {item.label}
               </button>
             ))}
+
+            {/* Notifications Menu Option */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsNotificationsOpen(true);
+                setIsMobileMenuOpen(false);
+              }}
+              className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center justify-between text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer"
+            >
+              <div className="flex items-center gap-2.5">
+                <Bell className="w-4 h-4" />
+                <span>{t('notifications', 'Notifications')}</span>
+              </div>
+              {unreadCount > 0 && (
+                <span className="text-xs bg-rose-500 text-white font-bold px-2 py-0.5 rounded-full">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            {/* Logout Option */}
+            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  logout();
+                }}
+                className="w-full px-3 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-2.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors text-left cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+                <span>{t('logout', 'Log Out')}</span>
+              </button>
+            </div>
           </div>
         )}
       </header>

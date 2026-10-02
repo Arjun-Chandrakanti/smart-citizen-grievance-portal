@@ -12,8 +12,6 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
-import { LanguageSelector } from '../../components/common/LanguageSelector.tsx';
-import { ThemeToggle } from '../../context/ThemeContext.tsx';
 import { useLanguage } from '../../context/LanguageContext.tsx';
 
 // =========================================================================
@@ -397,10 +395,6 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-end items-center gap-2 px-4 mb-2">
-          <ThemeToggle />
-          <LanguageSelector variant="compact" />
-        </div>
         <div className="flex justify-center mb-2">
           <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md">
             <ShieldCheck className="w-7 h-7" />

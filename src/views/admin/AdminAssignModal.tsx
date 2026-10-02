@@ -21,17 +21,22 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiClient.getOfficersList().then(list => {
+    apiClient.getOfficersList().then(rawList => {
+      const list = Array.isArray(rawList) ? rawList : [];
       setOfficers(list);
       if (list.length > 0) {
         // If grievance already has assigned officer, pre-select
-        const match = list.find(o => o.id === grievance?.assignedOfficerId);
+        const match = list.find(o => o && o.id === grievance?.assignedOfficerId);
         setSelectedOfficerId(match ? match.id : list[0].id);
       }
-    }).catch(() => {});
+    }).catch(() => {
+      setOfficers([]);
+    });
   }, [grievance]);
 
   if (!grievance) return null;
+
+  const safeOfficers = Array.isArray(officers) ? officers : [];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +99,7 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
               Select Designated Field Officer *
             </label>
-            {officers.length === 0 ? (
+            {safeOfficers.length === 0 ? (
               <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-900 dark:text-amber-200 text-xs">
                 No officers registered in the system yet. Please register an Officer first under the "Officers" tab.
               </div>
@@ -105,9 +110,9 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
                 className="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
                 required
               >
-                {officers.map((off) => (
+                {safeOfficers.map((off) => (
                   <option key={off.id} value={off.id}>
-                    {off.fullName} ({off.departmentName || 'General'}) — Active Cases: {off.assignedActiveCount}
+                    {off.fullName} ({off.departmentName || 'General'}) — Active Cases: {off.assignedActiveCount || 0}
                   </option>
                 ))}
               </select>
@@ -140,7 +145,7 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isLoading || officers.length === 0}
+              disabled={isLoading || safeOfficers.length === 0}
               className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs cursor-pointer flex items-center gap-1.5 transition-colors"
             >
               {isLoading ? 'Allocating...' : 'Confirm Assignment'}
