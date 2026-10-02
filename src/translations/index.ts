@@ -1,4 +1,5 @@
 export interface TranslationDictionary {
+  [key: string]: string;
   // Navigation & General
   portalTitle: string;
   tagline: string;
@@ -185,7 +186,7 @@ export interface TranslationDictionary {
 }
 
 export const translations: Record<string, TranslationDictionary> = {
-
+  en: {
     notifications: 'Notifications',
     grievances: 'Grievances',
     departments: 'Departments',
@@ -358,8 +359,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'Change Password',
     language: 'Language'
   },
-
-
+  hi: {
     notifications: 'सूचनाएं',
     grievances: 'शिकायतें',
     departments: 'विभाग',
@@ -532,8 +532,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'पासवर्ड बदलें',
     language: 'भाषा'
   },
-
-
+  te: {
     notifications: 'నోటిఫికేషన్లు',
     grievances: 'ఫిర్యాదులు',
     departments: 'విభాగాలు',
@@ -706,8 +705,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'పాస్‌వర్డ్ మార్చండి',
     language: 'భాష'
   },
-
-
+  ta: {
     notifications: 'அறிவிப்புகள்',
     grievances: 'புகார்கள்',
     departments: 'துறைகள்',
@@ -880,8 +878,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'கடவுச்சொல் மாற்றம்',
     language: 'மொழி'
   },
-
-
+  kn: {
     notifications: 'ಅಧಿಸೂಚನೆಗಳು',
     grievances: 'ದೂರುಗಳು',
     departments: 'ಇಲಾಖೆಗಳು',
@@ -1054,8 +1051,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'ಪಾಸ್‌ವರ್ಡ್ ಬದಲಾಯಿಸಿ',
     language: 'ಭಾಷೆ'
   },
-
-
+  ml: {
     notifications: 'അറിയിപ്പുകൾ',
     grievances: 'പരാതികൾ',
     departments: 'വകുപ്പുകൾ',
@@ -1228,8 +1224,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'പാസ്‌വേഡ് മാറ്റുക',
     language: 'ഭാഷ'
   },
-
-
+  mr: {
     notifications: 'सूचना',
     grievances: 'तक्रारी',
     departments: 'विभाग',
@@ -1402,8 +1397,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'पासवर्ड बदला',
     language: 'भाषा'
   },
-
-
+  gu: {
     notifications: 'સૂચનાઓ',
     grievances: 'ફરિયાદો',
     departments: 'વિભાગો',
@@ -1576,8 +1570,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'પાસવર્ડ બદલો',
     language: 'ભાષા'
   },
-
-
+  bn: {
     notifications: 'বিজ্ঞপ্তি',
     grievances: 'অভিযোগসমূহ',
     departments: 'বিভাগসমূহ',
@@ -1750,8 +1743,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'পাসওয়ার্ড পরিবর্তন',
     language: 'ভাষা'
   },
-
-
+  pa: {
     notifications: 'ਸੂਚਨਾਵਾਂ',
     grievances: 'ਸ਼ਿਕਾਇਤਾਂ',
     departments: 'ਵਿਭਾਗ',
@@ -1924,8 +1916,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'ਪਾਸਵਰਡ ਬਦਲੋ',
     language: 'ਭਾਸ਼ਾ'
   },
-
-
+  or: {
     notifications: 'ବିଜ୍ଞପ୍ତି',
     grievances: 'ଅଭିଯୋଗ',
     departments: 'ବିଭାଗ',
@@ -2098,8 +2089,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'ପାସୱାର୍ଡ ପରିବର୍ତ୍ତନ',
     language: 'ଭାଷା'
   },
-
-
+  ur: {
     notifications: 'اطلاعات',
     grievances: 'شکایات',
     departments: 'محکمے',
@@ -2272,8 +2262,7 @@ export const translations: Record<string, TranslationDictionary> = {
     changePassword: 'پاس ورڈ تبدیل کریں',
     language: 'زبان'
   },
-
-
+  as: {
     notifications: 'অধিসূচনা',
     grievances: 'অভিযোগসমূহ',
     departments: 'বিভাগসমূহ',

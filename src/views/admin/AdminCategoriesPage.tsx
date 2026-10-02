@@ -12,6 +12,7 @@ export const AdminCategoriesPage: React.FC = () => {
   // New Category form
   const [newCat, setNewCat] = useState({ name: '', departmentId: '', slaDays: 3, description: '' });
   const [error, setError] = useState<string | null>(null);
+  const [pageError, setPageError] = useState<string | null>(null);
 
   // In-line SLA editing state
   const [slaInputs, setSlaInputs] = useState<Record<string, number>>({});
@@ -52,6 +53,7 @@ export const AdminCategoriesPage: React.FC = () => {
 
     setSavingId(categoryId);
     setSavedSuccessId(null);
+    setPageError(null);
 
     try {
       await apiClient.updateCategorySla(categoryId, days);
@@ -59,7 +61,7 @@ export const AdminCategoriesPage: React.FC = () => {
       setTimeout(() => setSavedSuccessId(null), 3000);
       fetchCats();
     } catch (err: any) {
-      alert(err.message || 'Failed to update SLA.');
+      setPageError(err.message || 'Failed to update SLA.');
     } finally {
       setSavingId(null);
     }
@@ -81,6 +83,22 @@ export const AdminCategoriesPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {pageError && (
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span>{pageError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPageError(null)}
+            className="text-rose-600 hover:text-rose-800 text-xs font-semibold cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Civic Categories & SLA Targets</h1>

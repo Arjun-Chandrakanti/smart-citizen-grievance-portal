@@ -10,6 +10,7 @@ export const CitizenFeedbackPage: React.FC = () => {
   const [feedbackForms, setFeedbackForms] = useState<Record<string, { rating: number; comment: string }>>({});
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const fetchResolved = async () => {
     try {
@@ -41,6 +42,7 @@ export const CitizenFeedbackPage: React.FC = () => {
 
     setSubmittingId(grievanceId);
     setSuccessMsg(null);
+    setErrorMsg(null);
 
     try {
       await apiClient.submitFeedback({
@@ -51,7 +53,7 @@ export const CitizenFeedbackPage: React.FC = () => {
       setSuccessMsg('Your feedback has been saved in the database.');
       fetchResolved();
     } catch (err: any) {
-      alert(err.message || 'Failed to submit feedback.');
+      setErrorMsg(err.message || 'Failed to submit feedback.');
     } finally {
       setSubmittingId(null);
     }
@@ -74,6 +76,13 @@ export const CitizenFeedbackPage: React.FC = () => {
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
 
       {successMsg && (
         <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">

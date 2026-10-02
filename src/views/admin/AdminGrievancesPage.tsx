@@ -38,6 +38,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [detailGrievance, setDetailGrievance] = useState<Grievance | null>(null);
   const [assignGrievance, setAssignGrievance] = useState<Grievance | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const fetchData = async () => {
     try {
@@ -77,16 +78,30 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
   };
 
   const handleDirectStatusChange = async (grievanceId: string, newStatus: GrievanceStatus) => {
+    setActionError(null);
     try {
       await apiClient.updateGrievanceStatusAdmin(grievanceId, newStatus, `Status updated to ${newStatus} by central administrator`);
       fetchData();
     } catch (err: any) {
-      alert(err.message || 'Status update failed.');
+      setActionError(err.message || 'Status update failed.');
     }
   };
 
   return (
     <div className="space-y-6">
+      {actionError && (
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-center justify-between gap-2">
+          <span>{actionError}</span>
+          <button
+            type="button"
+            onClick={() => setActionError(null)}
+            className="text-rose-600 hover:text-rose-800 text-xs font-semibold cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

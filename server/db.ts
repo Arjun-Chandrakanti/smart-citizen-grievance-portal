@@ -283,9 +283,8 @@ class CentralizedDatabase {
       this.isSupabaseConnected = false;
     }
 
-    if (!this.isSupabaseConnected) {
-      this.seedInMemoryStore();
-    }
+    // Always seed in-memory store so default accounts and fallback data are instantly available
+    this.seedInMemoryStore();
   }
 
   private seedInMemoryStore() {
@@ -376,6 +375,23 @@ class CentralizedDatabase {
     };
 
     [catRoads, catSan, catWater, catDrain, catElec].forEach(c => this.memCategories.set(c.id, c));
+
+    // Initial System Administrator Account (for administrative portal access)
+    const adminUser: StoredProfile = {
+      id: 'a0000000-0000-0000-0000-000000000001',
+      email: 'admin@grievance.gov.in',
+      fullName: 'System Administrator',
+      role: 'ADMIN',
+      passwordHash: computePasswordHash('Admin@123'),
+      mobile: '',
+      address: 'Municipal Corporation Administration',
+      isActive: true,
+      isEmailVerified: true,
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+
+    this.memProfiles.set(adminUser.id, adminUser);
+    // Grievances, status history, remarks, feedback, notifications start 100% EMPTY
   }
 
   public getSupabaseClient(): SupabaseClient | null {
@@ -401,13 +417,10 @@ class CentralizedDatabase {
           .ilike('email', cleanEmail)
           .maybeSingle();
 
-        if (!error) {
-          if (data) {
-            const profile = mapProfileRow(data);
-            this.memProfiles.set(profile.id, profile);
-            return profile;
-          }
-          return null;
+        if (!error && data) {
+          const profile = mapProfileRow(data);
+          this.memProfiles.set(profile.id, profile);
+          return profile;
         }
       } catch {}
     }
@@ -429,13 +442,10 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error) {
-          if (data) {
-            const profile = mapProfileRow(data);
-            this.memProfiles.set(profile.id, profile);
-            return profile;
-          }
-          return null;
+        if (!error && data) {
+          const profile = mapProfileRow(data);
+          this.memProfiles.set(profile.id, profile);
+          return profile;
         }
       } catch {}
     }
@@ -455,6 +465,11 @@ class CentralizedDatabase {
 
         if (!error && data) {
           const profiles = data.map(mapProfileRow);
+          for (const memP of this.memProfiles.values()) {
+            if (memP.role === role && !profiles.some(p => p.id === memP.id || p.email === memP.email)) {
+              profiles.push(memP);
+            }
+          }
           return profiles;
         }
       } catch {}
@@ -548,7 +563,7 @@ class CentralizedDatabase {
           .select('*')
           .order('name', { ascending: true });
 
-        if (!error && data) {
+        if (!error && data && data.length > 0) {
           return data.map(mapDepartmentRow);
         }
       } catch {}
@@ -566,11 +581,8 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error) {
-          if (data) {
-            return mapDepartmentRow(data);
-          }
-          return null;
+        if (!error && data) {
+          return mapDepartmentRow(data);
         }
       } catch {}
     }
@@ -628,7 +640,7 @@ class CentralizedDatabase {
           .select('*, department:departments(name)')
           .order('name', { ascending: true });
 
-        if (!error && data) {
+        if (!error && data && data.length > 0) {
           return data.map(mapCategoryRow);
         }
       } catch {}
@@ -646,11 +658,8 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error) {
-          if (data) {
-            return mapCategoryRow(data);
-          }
-          return null;
+        if (!error && data) {
+          return mapCategoryRow(data);
         }
       } catch {}
     }
@@ -757,6 +766,11 @@ class CentralizedDatabase {
         const { data, error } = await query;
         if (!error && data) {
           let list = data.map(mapGrievanceRow);
+          for (const memG of this.memGrievances.values()) {
+            if (!list.some(g => g.id === memG.id || g.trackingId === memG.trackingId)) {
+              list.push(memG);
+            }
+          }
           if (filters?.search) {
             const s = filters.search.toLowerCase();
             list = list.filter(g =>
@@ -808,12 +822,8 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error) {
-          if (data) {
-            grievance = mapGrievanceRow(data);
-          } else {
-            return null;
-          }
+        if (!error && data) {
+          grievance = mapGrievanceRow(data);
         }
       } catch {}
     }
@@ -843,12 +853,8 @@ class CentralizedDatabase {
           .eq('tracking_id', cleanId)
           .maybeSingle();
 
-        if (!error) {
-          if (data) {
-            grievance = mapGrievanceRow(data);
-          } else {
-            return null;
-          }
+        if (!error && data) {
+          grievance = mapGrievanceRow(data);
         }
       } catch {}
     }
@@ -881,7 +887,13 @@ class CentralizedDatabase {
           .order('created_at', { ascending: false });
 
         if (!error && data) {
-          return data.map(mapGrievanceRow);
+          const list = data.map(mapGrievanceRow);
+          for (const memG of this.memGrievances.values()) {
+            if (memG.citizenId === citizenId && !list.some(g => g.id === memG.id || g.trackingId === memG.trackingId)) {
+              list.push(memG);
+            }
+          }
+          return list;
         }
       } catch {}
     }
@@ -901,7 +913,13 @@ class CentralizedDatabase {
           .order('created_at', { ascending: false });
 
         if (!error && data) {
-          return data.map(mapGrievanceRow);
+          const list = data.map(mapGrievanceRow);
+          for (const memG of this.memGrievances.values()) {
+            if (memG.assignedOfficerId === officerId && !list.some(g => g.id === memG.id || g.trackingId === memG.trackingId)) {
+              list.push(memG);
+            }
+          }
+          return list;
         }
       } catch {}
     }
@@ -1205,7 +1223,7 @@ class CentralizedDatabase {
           .eq('grievance_id', grievanceId)
           .order('created_at', { ascending: true });
 
-        if (!error && data) {
+        if (!error && data && data.length > 0) {
           return data.map(mapStatusHistoryRow);
         }
       } catch {}
@@ -1273,7 +1291,7 @@ class CentralizedDatabase {
           .eq('grievance_id', grievanceId)
           .order('created_at', { ascending: true });
 
-        if (!error && data) {
+        if (!error && data && data.length > 0) {
           return data.map(mapRemarkRow);
         }
       } catch {}

@@ -30,7 +30,7 @@ export const OfficerActionModal: React.FC<OfficerActionModalProps> = ({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file (JPEG, PNG, WebP).');
+      setError('Please select an image file (JPEG, PNG, WebP).');
       return;
     }
 

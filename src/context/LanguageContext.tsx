@@ -24,7 +24,7 @@ export const SUPPORTED_LANGUAGES: LanguageOption[] = [
   { code: 'as', name: 'অসমীয়া (Assamese)', nativeLabel: 'অসমীয়া' }
 ];
 
-export type TranslationKey = keyof TranslationDictionary | (string & {});
+export type TranslationKey = string;
 
 interface LanguageContextType {
   language: string;

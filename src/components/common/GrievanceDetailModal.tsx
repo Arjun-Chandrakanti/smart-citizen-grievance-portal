@@ -37,6 +37,7 @@ export const GrievanceDetailModal: React.FC<GrievanceDetailModalProps> = ({
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false);
   const [feedbackSuccess, setFeedbackSuccess] = useState(false);
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
 
   if (!grievance) return null;
 
@@ -168,8 +169,8 @@ export const GrievanceDetailModal: React.FC<GrievanceDetailModalProps> = ({
                   <img
                     src={grievance.evidenceUrl}
                     alt="Citizen Evidence"
-                    className="max-h-48 w-auto object-contain cursor-pointer"
-                    onClick={() => window.open(grievance.evidenceUrl, '_blank')}
+                    className="max-h-48 w-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                    onClick={() => setPreviewImage(grievance.evidenceUrl || null)}
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -190,8 +191,8 @@ export const GrievanceDetailModal: React.FC<GrievanceDetailModalProps> = ({
                   <img
                     src={grievance.resolutionEvidenceUrl}
                     alt="Resolution Evidence"
-                    className="max-h-48 w-auto object-contain cursor-pointer"
-                    onClick={() => window.open(grievance.resolutionEvidenceUrl, '_blank')}
+                    className="max-h-48 w-auto object-contain cursor-pointer hover:opacity-90 transition-opacity"
+                    onClick={() => setPreviewImage(grievance.resolutionEvidenceUrl || null)}
                     referrerPolicy="no-referrer"
                   />
                 </div>
@@ -326,6 +327,31 @@ export const GrievanceDetailModal: React.FC<GrievanceDetailModalProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Evidence Photo Lightbox Modal */}
+      {previewImage && (
+        <div 
+          className="fixed inset-0 z-60 bg-black/80 flex items-center justify-center p-4 backdrop-blur-xs cursor-pointer animate-in fade-in duration-150"
+          onClick={() => setPreviewImage(null)}
+        >
+          <div className="relative max-w-4xl max-h-[90vh] flex flex-col items-center">
+            <button
+              type="button"
+              onClick={() => setPreviewImage(null)}
+              className="absolute -top-10 right-0 text-white hover:text-slate-300 p-1 cursor-pointer"
+              aria-label="Close Preview"
+            >
+              <X className="w-6 h-6" />
+            </button>
+            <img
+              src={previewImage}
+              alt="Evidence Full View"
+              className="max-h-[85vh] max-w-full rounded-xl object-contain shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };
