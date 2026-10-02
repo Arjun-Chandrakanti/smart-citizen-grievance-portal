@@ -12,6 +12,7 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import type { Grievance, GrievanceStatus } from '../../types.ts';
 import { StatusBadge, SlaBadge } from '../../components/common/StatusBadge.tsx';
 import { EmptyState } from '../../components/common/EmptyState.tsx';
@@ -27,6 +28,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
   onNavigate,
   initialSelectedId
 }) => {
+  const { t } = useLanguage();
   const [grievances, setGrievances] = useState<Grievance[]>([]);
   const [filteredGrievances, setFilteredGrievances] = useState<Grievance[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -81,9 +83,11 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">My Grievances</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            {t('myGrievances', 'My Grievances')}
+          </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Complete record of your registered civic issues and real-time status updates.
+            {t('myGrievancesSubtitle', 'Complete record of your registered civic issues and real-time status updates.')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -93,12 +97,12 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
-            Lodge Grievance
+            {t('lodgeGrievance', 'Lodge Grievance')}
           </button>
           <button
             type="button"
             onClick={fetchGrievances}
-            title="Refresh list"
+            title={t('refresh', 'Refresh')}
             className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-colors cursor-pointer shadow-xs"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -113,7 +117,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search by ID, keyword, ward..."
+            placeholder={t('searchPlaceholder', 'Search by ID, keyword, ward...')}
             className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2.5" />
@@ -126,13 +130,13 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
             onChange={(e) => setStatusFilter(e.target.value)}
             className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer w-full sm:w-auto"
           >
-            <option value="ALL">All Statuses</option>
-            <option value="SUBMITTED">Submitted</option>
-            <option value="UNDER REVIEW">Under Review</option>
-            <option value="ASSIGNED">Assigned</option>
-            <option value="IN PROGRESS">In Progress</option>
-            <option value="RESOLVED">Resolved</option>
-            <option value="CLOSED">Closed</option>
+            <option value="ALL">{t('allStatuses', 'All Statuses')}</option>
+            <option value="SUBMITTED">{t('statusSubmitted', 'Submitted')}</option>
+            <option value="UNDER REVIEW">{t('statusUnderReview', 'Under Review')}</option>
+            <option value="ASSIGNED">{t('statusAssigned', 'Assigned')}</option>
+            <option value="IN PROGRESS">{t('statusInProgress', 'In Progress')}</option>
+            <option value="RESOLVED">{t('statusResolved', 'Resolved')}</option>
+            <option value="CLOSED">{t('statusClosed', 'Closed')}</option>
           </select>
         </div>
       </div>
@@ -140,11 +144,11 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
       {/* Grievances List or Empty State */}
       {filteredGrievances.length === 0 ? (
         <EmptyState
-          title="No grievances found."
+          title={t('noGrievancesYet', 'No grievances found.')}
           description={
             grievances.length === 0
-              ? "You haven't submitted any grievances yet. Any complaints you lodge will appear here."
-              : "No grievances match your current search or status filter."
+              ? t('noGrievancesDesc', "You haven't submitted any grievances yet. Any complaints you lodge will appear here.")
+              : t('noGrievancesMatch', 'No grievances match your current search or status filter.')
           }
           actionButton={
             grievances.length === 0 ? (
@@ -154,7 +158,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
               >
                 <PlusCircle className="w-4 h-4" />
-                Lodge Grievance Now
+                {t('lodgeFirstGrievance', 'Lodge Grievance Now')}
               </button>
             ) : (
               <button
@@ -162,7 +166,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
                 onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); }}
                 className="px-3 py-1.5 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold cursor-pointer"
               >
-                Clear Filters
+                {t('clearFilters', 'Clear Filters')}
               </button>
             )
           }
@@ -184,7 +188,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
                   {item.feedbackRating && (
                     <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
                       <Star className="w-3 h-3 fill-amber-400 text-amber-500" />
-                      Rated {item.feedbackRating}/5
+                      {t('rated', 'Rated')} {item.feedbackRating}/5
                     </span>
                   )}
                 </div>
@@ -203,7 +207,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
                     <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {new Date(item.createdAt).toLocaleDateString()}
                   </span>
-                  <span>Dept: {item.departmentName || 'General Civic'}</span>
+                  <span>{t('department', 'Dept')}: {item.departmentName || t('generalCivic', 'General Civic')}</span>
                 </div>
               </div>
 
@@ -214,7 +218,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
                   onClick={() => setSelectedGrievance(item)}
                   className="px-3 py-1.5 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 border border-transparent dark:border-blue-800/40"
                 >
-                  View Details & Timeline
+                  {t('viewDetailsTimeline', 'View Details & Timeline')}
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               </div>

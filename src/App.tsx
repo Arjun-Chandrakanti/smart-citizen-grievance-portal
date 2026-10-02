@@ -60,9 +60,16 @@ const MainContent: React.FC = () => {
   // Public routing state
   const [publicView, setPublicView] = useState<PublicNav>(() => {
     if (typeof window !== 'undefined') {
+      const hash = window.location.hash.replace('#', '');
+      if (['home', 'about', 'contact', 'login', 'register', 'verify-email'].includes(hash)) {
+        return hash as PublicNav;
+      }
       const params = new URLSearchParams(window.location.search);
-      const hash = window.location.hash;
-      if (params.get('action') === 'verify-email' || params.get('token') || (hash && hash.includes('type=signup'))) {
+      const viewParam = params.get('view');
+      if (viewParam && ['home', 'about', 'contact', 'login', 'register', 'verify-email'].includes(viewParam)) {
+        return viewParam as PublicNav;
+      }
+      if (params.get('action') === 'verify-email' || params.get('token') || (window.location.hash && window.location.hash.includes('type=signup'))) {
         return 'verify-email';
       }
       if (params.get('verified') === 'true') {
@@ -71,6 +78,24 @@ const MainContent: React.FC = () => {
     }
     return 'home';
   });
+
+  const navigatePublic = (view: PublicNav) => {
+    setPublicView(view);
+    if (typeof window !== 'undefined') {
+      window.location.hash = view;
+    }
+  };
+
+  useEffect(() => {
+    const handleHash = () => {
+      const hash = window.location.hash.replace('#', '');
+      if (['home', 'about', 'contact', 'login', 'register', 'verify-email'].includes(hash)) {
+        setPublicView(hash as PublicNav);
+      }
+    };
+    window.addEventListener('hashchange', handleHash);
+    return () => window.removeEventListener('hashchange', handleHash);
+  }, []);
 
   const [loginRole, setLoginRole] = useState<UserRole>('CITIZEN');
   const [loginEmail, setLoginEmail] = useState<string>('');
@@ -186,13 +211,13 @@ const MainContent: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-600 selection:text-white transition-colors duration-150">
       <PublicHeader
         currentTab={publicView === 'about' || publicView === 'contact' ? publicView : 'home'}
-        onNavigate={(tab) => setPublicView(tab)}
+        onNavigate={(tab) => navigatePublic(tab)}
         onOpenLogin={() => {
-          setPublicView('login');
+          navigatePublic('login');
         }}
         onOpenRegister={() => {
           setVerifiedRegistration(null);
-          setPublicView('register');
+          navigatePublic('register');
         }}
       />
 
@@ -200,11 +225,11 @@ const MainContent: React.FC = () => {
         {publicView === 'home' && (
           <HomePage
             onOpenLogin={() => {
-              setPublicView('login');
+              navigatePublic('login');
             }}
             onOpenRegister={() => {
               setVerifiedRegistration(null);
-              setPublicView('register');
+              navigatePublic('register');
             }}
           />
         )}
@@ -218,12 +243,12 @@ const MainContent: React.FC = () => {
             token={verifyToken}
             onNavigateToRegister={(email, token) => {
               setVerifiedRegistration({ email, token });
-              setPublicView('register');
+              navigatePublic('register');
             }}
             onNavigateToLogin={(email, verified) => {
               if (email) setLoginEmail(email);
               if (verified) setLoginVerifiedBanner(true);
-              setPublicView('login');
+              navigatePublic('login');
             }}
           />
         )}
@@ -236,7 +261,7 @@ const MainContent: React.FC = () => {
             initialNotice={loginNotice}
             onNavigateToRegister={() => {
               setVerifiedRegistration(null);
-              setPublicView('register');
+              navigatePublic('register');
             }}
             onSuccess={() => {
               // Context will automatically update state and trigger role view
@@ -254,22 +279,22 @@ const MainContent: React.FC = () => {
                 setLoginRole('CITIZEN');
                 setLoginVerifiedBanner(true);
               }
-              setPublicView('login');
+              navigatePublic('login');
             }}
             onSuccess={() => {
-              setPublicView('login');
+              navigatePublic('login');
             }}
           />
         )}
       </main>
 
       <PublicFooter
-        onNavigate={(tab) => setPublicView(tab)}
-        onOpenTrack={() => setPublicView('home')}
+        onNavigate={(tab) => navigatePublic(tab)}
+        onOpenTrack={() => navigatePublic('home')}
         onOpenLogin={() => {
-          setPublicView('login');
+          navigatePublic('login');
         }}
-        onOpenRegister={() => setPublicView('register')}
+        onOpenRegister={() => navigatePublic('register')}
       />
     </div>
   );

@@ -7,13 +7,15 @@ import {
   EyeOff, 
   AlertCircle, 
   CheckCircle2, 
-  ArrowLeft,
-  KeyRound,
-  User,
-  Briefcase,
-  ShieldAlert
+  ArrowLeft, 
+  KeyRound, 
+  User, 
+  Briefcase, 
+  ShieldAlert 
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
+import { LanguageSelector } from '../../components/common/LanguageSelector.tsx';
 import { apiClient } from '../../api/client.ts';
 import type { UserRole } from '../../types.ts';
 
@@ -35,6 +37,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onSuccess
 }) => {
   const { login } = useAuth();
+  const { t } = useLanguage();
 
   // Role Selection State (CITIZEN, OFFICER, ADMIN)
   const [selectedRole, setSelectedRole] = useState<UserRole>(initialRole);
@@ -48,7 +51,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   // Status & Feedback
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(
-    initialNotice || (verifiedBanner ? 'Registration successful! Please log in to access your dashboard.' : null)
+    initialNotice || (verifiedBanner ? t('registrationSuccessful', 'Registration successful! Please log in to access your dashboard.') : null)
   );
   const [isLoading, setIsLoading] = useState(false);
 
@@ -72,7 +75,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       setEmail(prefilledEmail);
     }
     if (verifiedBanner) {
-      setNotice('Registration successful! Please log in to access your dashboard.');
+      setNotice(t('registrationSuccessful', 'Registration successful! Please log in to access your dashboard.'));
     }
   }, [initialRole, prefilledEmail, verifiedBanner]);
 
@@ -85,20 +88,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     const cleanEmail = email.trim();
 
     if (!cleanEmail) {
-      setError('Please enter your email address.');
+      setError(t('emailRequired', 'Please enter your email address.'));
       return;
     }
 
     if (!password) {
-      setError('Please enter your password.');
+      setError(t('passwordRequired', 'Please enter your password.'));
       return;
     }
 
     setIsLoading(true);
 
     try {
-      // Reuses the existing backend authentication system
-      // Validates selectedRole against the user's actual role in the database
       const res = await login(cleanEmail.toLowerCase(), password, selectedRole, rememberMe);
       
       if (res.user) {
@@ -110,22 +111,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       console.error('[Sign In Failed]:', err);
       const rawMessage = (err?.message || '').toLowerCase();
 
-      if (rawMessage.includes('invalid role') || rawMessage.includes('role')) {
-        setError('Invalid role for this account.');
-      } else if (
-        rawMessage.includes('invalid') || 
-        rawMessage.includes('password') || 
-        rawMessage.includes('unauthorized') ||
-        rawMessage.includes('not found') ||
-        err?.status === 401
-      ) {
-        setError('Invalid email or password.');
+      if (err?.message && !err.message.includes('object Object')) {
+        setError(err.message);
+      } else if (rawMessage.includes('invalid role') || rawMessage.includes('role')) {
+        setError(t('invalidRoleAccount', 'Invalid role for this account. Please select the corresponding role tab above.'));
       } else if (rawMessage.includes('deactivated')) {
-        setError('Your account is currently inactive. Please contact the portal administrator.');
+        setError(t('accountInactive', 'Your account is currently inactive. Please contact the portal administrator.'));
       } else if (rawMessage.includes('verify your email')) {
-        setError('Please verify your email address before logging in.');
+        setError(t('verificationRequired', 'Please verify your email address before logging in.'));
       } else {
-        setError(err?.message || 'Invalid email or password.');
+        setError(t('invalidCredentials', 'Invalid email or password.'));
       }
     } finally {
       setIsLoading(false);
@@ -140,7 +135,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
     const cleanEmail = forgotEmail.trim().toLowerCase();
     if (!cleanEmail) {
-      setForgotError('Please enter your email address.');
+      setForgotError(t('emailRequired', 'Please enter your email address.'));
       return;
     }
 
@@ -149,7 +144,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     try {
       const res = await apiClient.requestPasswordReset(cleanEmail);
       setForgotNotice(
-        res.message || 'Verification code has been generated. Please check your email or enter your code below.'
+        res.message || t('verificationCodeSent', 'Verification code has been generated. Please check your email or enter your code below.')
       );
       if (res.code) {
         setResetCode(res.code);
@@ -159,9 +154,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       console.error('[Forgot Password Error]:', err);
       const msg = err?.message || '';
       if (msg.toLowerCase().includes('not found') || err?.status === 404) {
-        setForgotError('No account found with this email address. Please verify your email.');
+        setForgotError(t('noAccountFound', 'No account found with this email address. Please verify your email.'));
       } else {
-        setForgotError('Unable to process password reset request. Please try again.');
+        setForgotError(t('resetRequestFailed', 'Unable to process password reset request. Please try again.'));
       }
     } finally {
       setForgotLoading(false);
@@ -175,22 +170,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setForgotNotice(null);
 
     if (!resetCode.trim()) {
-      setForgotError('Please enter the verification code.');
+      setForgotError(t('enterVerificationCode', 'Please enter the verification code.'));
       return;
     }
 
     if (!newPassword) {
-      setForgotError('Please enter a new password.');
+      setForgotError(t('passwordRequired', 'Please enter a new password.'));
       return;
     }
 
     if (newPassword.length < 6) {
-      setForgotError('Password must be at least 6 characters long.');
+      setForgotError(t('passwordMinLength', 'Password must be at least 6 characters long.'));
       return;
     }
 
     if (newPassword !== confirmNewPassword) {
-      setForgotError('New password and confirm password do not match.');
+      setForgotError(t('passwordsDoNotMatch', 'New password and confirm password do not match.'));
       return;
     }
 
@@ -204,21 +199,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         confirmPassword: confirmNewPassword
       });
 
-      // Switch back to Login view with success message and email prefilled
       setEmail(forgotEmail.trim().toLowerCase());
       setPassword('');
       setIsForgotPassword(false);
       setForgotStep('REQUEST');
-      setNotice('Password reset successfully! Please sign in with your new password.');
+      setNotice(t('passwordResetSuccessful', 'Password reset successfully! Please sign in with your new password.'));
       setError(null);
     } catch (err: any) {
       console.error('[Reset Password Error]:', err);
-      const msg = err?.message || '';
-      if (msg.toLowerCase().includes('invalid') || msg.toLowerCase().includes('expired')) {
-        setForgotError('Invalid or expired verification code. Please request a new code.');
-      } else {
-        setForgotError('Failed to reset password. Please try again.');
-      }
+      setForgotError(err?.message || t('resetPasswordFailed', 'Failed to reset password. Please try again.'));
     } finally {
       setForgotLoading(false);
     }
@@ -229,7 +218,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       <div className="w-full max-w-md">
         
         {/* Main Card */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8 transition-colors">
+        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8 transition-colors relative">
+          <div className="absolute top-4 right-4 sm:top-5 sm:right-5">
+            <LanguageSelector variant="compact" className="scale-90 origin-top-right" />
+          </div>
           
           {/* Header / Branding */}
           <div className="text-center mb-6">
@@ -237,12 +229,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <Building2 className="w-6 h-6" />
             </div>
             <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              Smart Citizen Grievance Portal
+              {t('portalTitle', 'Smart Citizen Grievance Portal')}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
               {isForgotPassword 
-                ? 'Reset your portal account password' 
-                : 'Centralized Civic Grievance Redressal'}
+                ? t('resetPasswordTitle', 'Reset your portal account password') 
+                : t('centralizedCivicRedressal', 'Centralized Civic Grievance Redressal')}
             </p>
           </div>
 
@@ -262,9 +254,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             </div>
           )}
 
-          {/* ========================================================
-              PASSWORD RESET FLOW
-              ======================================================== */}
+          {/* PASSWORD RESET FLOW */}
           {isForgotPassword ? (
             <div className="space-y-4">
               {forgotNotice && (
@@ -285,7 +275,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <form onSubmit={handleRequestPasswordReset} className="space-y-4">
                   <div>
                     <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Email Address
+                      {t('emailAddress', 'Email Address')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -297,7 +287,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         required
                         value={forgotEmail}
                         onChange={(e) => setForgotEmail(e.target.value)}
-                        placeholder="Enter your email"
+                        placeholder={t('enterEmail', 'Enter your email')}
                         className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                       />
                     </div>
@@ -308,7 +298,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     disabled={forgotLoading}
                     className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer"
                   >
-                    {forgotLoading ? 'Sending...' : 'Send Reset Code'}
+                    {forgotLoading ? t('sending', 'Sending...') : t('sendResetCode', 'Send Reset Code')}
                   </button>
 
                   <div className="text-center pt-2">
@@ -322,7 +312,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Back to Sign In</span>
+                      <span>{t('backToSignIn', 'Back to Sign In')}</span>
                     </button>
                   </div>
                 </form>
@@ -330,7 +320,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <form onSubmit={handleCompletePasswordReset} className="space-y-4">
                   <div>
                     <label htmlFor="reset-code" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Verification Code
+                      {t('verificationCode', 'Verification Code')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -342,7 +332,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         required
                         value={resetCode}
                         onChange={(e) => setResetCode(e.target.value)}
-                        placeholder="Enter 6-digit code"
+                        placeholder={t('enterVerificationCode', 'Enter 6-digit code')}
                         className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors font-mono tracking-wider"
                       />
                     </div>
@@ -350,7 +340,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                   <div>
                     <label htmlFor="new-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      New Password
+                      {t('newPassword', 'New Password')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -362,14 +352,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         required
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="At least 6 characters"
+                        placeholder={t('password', 'Password')}
                         className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                       />
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
                         className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                        aria-label={showNewPassword ? 'Hide password' : 'Show password'}
+                        aria-label={showNewPassword ? t('hidePassword', 'Hide password') : t('showPassword', 'Show password')}
                       >
                         {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -378,7 +368,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
                   <div>
                     <label htmlFor="confirm-new-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      Confirm New Password
+                      {t('confirmNewPassword', 'Confirm New Password')}
                     </label>
                     <div className="relative">
                       <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -390,7 +380,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                         required
                         value={confirmNewPassword}
                         onChange={(e) => setConfirmNewPassword(e.target.value)}
-                        placeholder="Re-enter new password"
+                        placeholder={t('confirmPassword', 'Confirm Password')}
                         className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                       />
                     </div>
@@ -401,7 +391,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     disabled={forgotLoading}
                     className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer"
                   >
-                    {forgotLoading ? 'Updating...' : 'Update Password'}
+                    {forgotLoading ? t('updating', 'Updating...') : t('updatePassword', 'Update Password')}
                   </button>
 
                   <div className="text-center pt-2">
@@ -415,22 +405,20 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Back to Email Input</span>
+                      <span>{t('backToEmailInput', 'Back to Email Input')}</span>
                     </button>
                   </div>
                 </form>
               )}
             </div>
           ) : (
-            /* ========================================================
-               CLEAN PRIMARY SIGN IN FORM
-               ======================================================== */
+            /* PRIMARY SIGN IN FORM */
             <form onSubmit={handleSubmit} className="space-y-4">
               
               {/* Role Selection Tabs */}
               <div className="mb-4">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
-                  Login As
+                  {t('loginAs', 'Login As')}
                 </label>
                 <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 dark:bg-slate-900/80 rounded-xl">
                   <button
@@ -446,7 +434,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     }`}
                   >
                     <User className="w-3.5 h-3.5" />
-                    Citizen
+                    {t('citizen', 'Citizen')}
                   </button>
                   <button
                     type="button"
@@ -461,7 +449,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     }`}
                   >
                     <Briefcase className="w-3.5 h-3.5" />
-                    Officer
+                    {t('officer', 'Officer')}
                   </button>
                   <button
                     type="button"
@@ -476,7 +464,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     }`}
                   >
                     <ShieldAlert className="w-3.5 h-3.5" />
-                    Admin
+                    {t('admin', 'Admin')}
                   </button>
                 </div>
               </div>
@@ -484,7 +472,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               {/* Email Address */}
               <div>
                 <label htmlFor="login-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                  Email Address
+                  {t('emailAddress', 'Email Address')}
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
@@ -498,7 +486,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       setEmail(e.target.value);
                       if (error) setError(null);
                     }}
-                    placeholder="Enter your email"
+                    placeholder={t('enterEmail', 'Enter your email')}
                     className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                     autoComplete="email"
                   />
@@ -509,7 +497,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label htmlFor="login-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    Password
+                    {t('password', 'Password')}
                   </label>
                   <button
                     type="button"
@@ -521,7 +509,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     }}
                     className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
                   >
-                    Forgot Password?
+                    {t('forgotPassword', 'Forgot Password?')}
                   </button>
                 </div>
                 <div className="relative">
@@ -536,7 +524,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       setPassword(e.target.value);
                       if (error) setError(null);
                     }}
-                    placeholder="Enter your password"
+                    placeholder={t('enterPassword', 'Enter your password')}
                     className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
                     autoComplete="current-password"
                   />
@@ -544,7 +532,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-label={showPassword ? t('hidePassword', 'Hide password') : t('showPassword', 'Show password')}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -560,7 +548,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="rounded border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500 cursor-pointer"
                   />
-                  <span>Remember me</span>
+                  <span>{t('rememberMe', 'Remember me')}</span>
                 </label>
               </div>
 
@@ -575,7 +563,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                     'bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400'
                   }`}
                 >
-                  {isLoading ? 'Signing in...' : 'Sign In'}
+                  {isLoading ? t('signingIn', 'Signing in...') : t('signIn', 'Sign In')}
                 </button>
               </div>
             </form>
@@ -585,13 +573,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           {!isForgotPassword && (
             <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-700 text-center">
               <p className="text-xs text-slate-600 dark:text-slate-400">
-                Don't have an account?{' '}
+                {t('dontHaveAccount', "Don't have an account?")}{' '}
                 <button
                   type="button"
                   onClick={onNavigateToRegister}
                   className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold transition-colors underline underline-offset-2 cursor-pointer"
                 >
-                  Register
+                  {t('register', 'Register')}
                 </button>
               </p>
             </div>
@@ -601,7 +589,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
 
         {/* Municipal Public-Service Tagline */}
         <p className="text-center text-xs text-slate-400 dark:text-slate-500 mt-4">
-          Municipal Public Service & Civic Grievance Portal
+          {t('municipalPortalTagline', 'Municipal Public Service & Civic Grievance Portal')}
         </p>
 
       </div>

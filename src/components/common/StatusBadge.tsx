@@ -1,5 +1,6 @@
 import React from 'react';
 import type { GrievanceStatus } from '../../types.ts';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 interface StatusBadgeProps {
   status: GrievanceStatus;
@@ -7,6 +8,8 @@ interface StatusBadgeProps {
 }
 
 export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' }) => {
+  const { t } = useLanguage();
+
   const sizeClasses = {
     sm: 'text-xs px-2 py-0.5',
     md: 'text-xs px-2.5 py-1',
@@ -27,6 +30,8 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
         return 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
       case 'CLOSED':
         return 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700';
+      case 'REJECTED':
+        return 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800';
       default:
         return 'bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
     }
@@ -40,7 +45,29 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
       case 'IN PROGRESS': return 'bg-amber-500';
       case 'RESOLVED': return 'bg-emerald-500';
       case 'CLOSED': return 'bg-slate-500';
+      case 'REJECTED': return 'bg-rose-500';
       default: return 'bg-slate-400';
+    }
+  };
+
+  const getLocalizedLabel = () => {
+    switch (status) {
+      case 'SUBMITTED':
+        return t('statusSubmitted', 'Submitted');
+      case 'UNDER REVIEW':
+        return t('statusUnderReview', 'Under Review');
+      case 'ASSIGNED':
+        return t('statusAssigned', 'Assigned');
+      case 'IN PROGRESS':
+        return t('statusInProgress', 'In Progress');
+      case 'RESOLVED':
+        return t('statusResolved', 'Resolved');
+      case 'CLOSED':
+        return t('statusClosed', 'Closed');
+      case 'REJECTED':
+        return t('statusRejected', 'Rejected');
+      default:
+        return status;
     }
   };
 
@@ -49,7 +76,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, size = 'md' })
       className={`inline-flex items-center font-medium rounded-md border whitespace-nowrap ${sizeClasses} ${getStyle()}`}
     >
       <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${getDotColor()}`} />
-      {status}
+      {getLocalizedLabel()}
     </span>
   );
 };
@@ -58,6 +85,8 @@ export const SlaBadge: React.FC<{ slaStatus: 'ON_TIME' | 'DUE_SOON' | 'OVERDUE';
   slaStatus,
   dueAt
 }) => {
+  const { t } = useLanguage();
+
   const getStyle = () => {
     switch (slaStatus) {
       case 'ON_TIME':
@@ -71,18 +100,27 @@ export const SlaBadge: React.FC<{ slaStatus: 'ON_TIME' | 'DUE_SOON' | 'OVERDUE';
     }
   };
 
-  const label = {
-    ON_TIME: 'SLA: On Time',
-    DUE_SOON: 'SLA: Due Soon',
-    OVERDUE: 'SLA: Overdue'
-  }[slaStatus];
+  const getLabel = () => {
+    switch (slaStatus) {
+      case 'ON_TIME':
+        return `SLA: ${t('statusOnTime', 'On Time')}`;
+      case 'DUE_SOON':
+        return `SLA: ${t('statusDueSoon', 'Due Soon')}`;
+      case 'OVERDUE':
+        return `SLA: ${t('statusOverdue', 'Overdue')}`;
+      default:
+        return slaStatus;
+    }
+  };
 
   return (
     <span
-      title={dueAt ? `SLA Due: ${new Date(dueAt).toLocaleString()}` : undefined}
+      title={dueAt ? `${t('slaDueAt', 'SLA Due')}: ${new Date(dueAt).toLocaleString()}` : undefined}
       className={`inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded border whitespace-nowrap ${getStyle()}`}
     >
-      {label}
+      {getLabel()}
     </span>
   );
 };
+
+export default StatusBadge;

@@ -12,6 +12,7 @@ import {
   Building
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import { apiClient } from '../../api/client.ts';
 import type { OfficerStats, Grievance } from '../../types.ts';
 import { StatusBadge, SlaBadge } from '../../components/common/StatusBadge.tsx';
@@ -26,6 +27,7 @@ interface OfficerDashboardProps {
 
 export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }) => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [stats, setStats] = useState<OfficerStats>({
     assigned: 0,
     pendingAction: 0,
@@ -66,14 +68,14 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
       <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors">
         <div>
           <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block mb-1">
-            Departmental Field Desk
+            {t('departmentalFieldDesk', 'Departmental Field Desk')}
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Officer {user?.fullName}
+            {t('officer', 'Officer')} {user?.fullName}
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1 flex items-center gap-1.5">
             <Building className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-            Assigned Department: <strong className="text-slate-800 dark:text-slate-200">{user?.departmentName || 'Civic Services'}</strong>
+            {t('assignedDepartment', 'Assigned Department')}: <strong className="text-slate-800 dark:text-slate-200">{user?.departmentName || t('civicServices', 'Civic Services')}</strong>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -83,12 +85,12 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
             className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
           >
             <Briefcase className="w-4 h-4" />
-            View All Assigned ({stats.assigned})
+            {t('viewAllAssigned', 'View All Assigned')} ({stats.assigned})
           </button>
           <button
             type="button"
             onClick={loadData}
-            title="Refresh database"
+            title={t('refresh', 'Refresh')}
             className="p-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-300 rounded-xl transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -101,62 +103,64 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
         {/* Total Assigned */}
         <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-            Total Assigned
+            {t('totalAssigned', 'Total Assigned')}
           </span>
           <div className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">{stats.assigned}</div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Cumulative assigned to you</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('cumulativeAssigned', 'Cumulative assigned to you')}</p>
         </div>
 
         {/* Pending Action */}
         <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-            Pending Action
+            {t('pendingAction', 'Pending Action')}
           </span>
           <div className="text-2xl sm:text-3xl font-bold text-indigo-600 dark:text-indigo-400">{stats.pendingAction}</div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Assigned, awaiting start</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('awaitingStart', 'Assigned, awaiting start')}</p>
         </div>
 
         {/* In Progress */}
         <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-            In Progress
+            {t('statusInProgress', 'In Progress')}
           </span>
           <div className="text-2xl sm:text-3xl font-bold text-amber-600 dark:text-amber-400">{stats.inProgress}</div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Active field work</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('activeFieldWork', 'Active field work')}</p>
         </div>
 
         {/* Resolved */}
         <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-            Resolved
+            {t('statusResolved', 'Resolved')}
           </span>
           <div className="text-2xl sm:text-3xl font-bold text-emerald-600 dark:text-emerald-400">{stats.resolved}</div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Completed & verified</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('completedVerified', 'Completed & verified')}</p>
         </div>
 
         {/* Overdue */}
         <div className="bg-white dark:bg-slate-800 p-4 sm:p-5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs col-span-2 lg:col-span-1 transition-colors">
           <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-            SLA Overdue
+            {t('slaOverdue', 'SLA Overdue')}
           </span>
           <div className="text-2xl sm:text-3xl font-bold text-rose-600 dark:text-rose-400">{stats.overdue}</div>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Exceeded target timeline</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('exceededTimeline', 'Exceeded target timeline')}</p>
         </div>
       </div>
 
       {/* Assigned Grievances Active Queue */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">Assigned Grievance Queue</h2>
+          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+            {t('assignedGrievanceQueue', 'Assigned Grievance Queue')}
+          </h2>
           {grievances.length > 0 && (
-            <span className="text-xs text-slate-500 dark:text-slate-400">{grievances.length} total records</span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">{grievances.length} {t('totalRecords', 'total records')}</span>
           )}
         </div>
 
         {grievances.length === 0 ? (
           <EmptyState
-            title="No grievances assigned."
-            description="The central administrator has not assigned any complaints to your account yet. When an administrator allocates a grievance in your department, it will appear here instantly."
+            title={t('noGrievancesAssigned', 'No grievances assigned.')}
+            description={t('noGrievancesAssignedDesc', 'The central administrator has not assigned any complaints to your account yet. When an administrator allocates a grievance in your department, it will appear here instantly.')}
             icon={<Briefcase className="w-6 h-6 text-slate-400 dark:text-slate-500" />}
           />
         ) : (
@@ -187,7 +191,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
                     </span>
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                      Submitted: {new Date(item.createdAt).toLocaleDateString()}
+                      {t('submitted', 'Submitted')}: {new Date(item.createdAt).toLocaleDateString()}
                     </span>
                   </div>
                 </div>
@@ -199,7 +203,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
                     onClick={() => setDetailGrievance(item)}
                     className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                   >
-                    View Details
+                    {t('viewDetails', 'View Details')}
                   </button>
                   {item.status !== 'RESOLVED' && item.status !== 'CLOSED' && (
                     <button
@@ -207,7 +211,7 @@ export const OfficerDashboard: React.FC<OfficerDashboardProps> = ({ onNavigate }
                       onClick={() => setActionGrievance(item)}
                       className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
                     >
-                      Take Action
+                      {t('takeAction', 'Take Action')}
                       <ChevronRight className="w-3.5 h-3.5" />
                     </button>
                   )}

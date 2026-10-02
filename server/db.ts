@@ -376,22 +376,7 @@ class CentralizedDatabase {
 
     [catRoads, catSan, catWater, catDrain, catElec].forEach(c => this.memCategories.set(c.id, c));
 
-    // Initial System Administrator Account (for administrative portal access)
-    const adminUser: StoredProfile = {
-      id: 'a0000000-0000-0000-0000-000000000001',
-      email: 'admin@grievance.gov.in',
-      fullName: 'System Administrator',
-      role: 'ADMIN',
-      passwordHash: computePasswordHash('Admin@123'),
-      mobile: '',
-      address: 'Municipal Corporation Administration',
-      isActive: true,
-      isEmailVerified: true,
-      createdAt: '2026-01-01T00:00:00.000Z'
-    };
-
-    this.memProfiles.set(adminUser.id, adminUser);
-    // Grievances, status history, remarks, feedback, notifications start 100% EMPTY
+    // Zero dummy accounts seeded — Strictly show and query real database data!
   }
 
   public getSupabaseClient(): SupabaseClient | null {
@@ -418,11 +403,10 @@ class CentralizedDatabase {
           .maybeSingle();
 
         if (!error && data) {
-          const profile = mapProfileRow(data);
-          this.memProfiles.set(profile.id, profile);
-          return profile;
+          return mapProfileRow(data);
         }
       } catch {}
+      return null;
     }
 
     for (const p of this.memProfiles.values()) {
@@ -443,11 +427,10 @@ class CentralizedDatabase {
           .maybeSingle();
 
         if (!error && data) {
-          const profile = mapProfileRow(data);
-          this.memProfiles.set(profile.id, profile);
-          return profile;
+          return mapProfileRow(data);
         }
       } catch {}
+      return null;
     }
 
     return this.memProfiles.get(id) || null;
@@ -464,15 +447,10 @@ class CentralizedDatabase {
         const { data, error } = await query.order('created_at', { ascending: false });
 
         if (!error && data) {
-          const profiles = data.map(mapProfileRow);
-          for (const memP of this.memProfiles.values()) {
-            if (memP.role === role && !profiles.some(p => p.id === memP.id || p.email === memP.email)) {
-              profiles.push(memP);
-            }
-          }
-          return profiles;
+          return data.map(mapProfileRow);
         }
       } catch {}
+      return [];
     }
 
     return Array.from(this.memProfiles.values())
@@ -533,6 +511,44 @@ class CentralizedDatabase {
 
     this.saveToDisk();
     return created;
+  }
+
+  public async updateProfile(id: string, updates: Partial<StoredProfile>): Promise<StoredProfile | null> {
+    const existing = await this.findProfileById(id);
+    if (!existing) return null;
+
+    const updated: StoredProfile = {
+      ...existing,
+      ...updates,
+      id: existing.id
+    };
+
+    if (updates.departmentId && !updates.departmentName) {
+      const dept = this.memDepartments.get(updates.departmentId);
+      if (dept) updated.departmentName = dept.name;
+    }
+
+    this.memProfiles.set(updated.id, updated);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const payload: any = {};
+        if (updates.fullName) payload.full_name = updates.fullName;
+        if (updates.mobile !== undefined) payload.mobile = updates.mobile;
+        if (updates.address !== undefined) payload.address = updates.address;
+        if (updates.role) payload.role = updates.role;
+        if (updates.departmentId !== undefined) payload.department_id = updates.departmentId;
+        if (updates.isActive !== undefined) payload.is_active = updates.isActive;
+        if (updates.passwordHash) payload.password_hash = updates.passwordHash;
+
+        await this.supabase.from('profiles').update(payload).eq('id', updated.id);
+      } catch (err: any) {
+        console.warn('[DB] Supabase profile update notice, kept in memory:', err.message);
+      }
+    }
+
+    this.saveToDisk();
+    return updated;
   }
 
   public async countProfiles(role?: UserRole): Promise<number> {

@@ -681,12 +681,16 @@ router.post('/login', async (req, res) => {
     }
 
     if (!user) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
+      return res.status(401).json({ 
+        error: 'No account found with this email. Please check your credentials or click Register to create an account.' 
+      });
     }
 
     const isPasswordValid = verifyPassword(password, user.passwordHash);
     if (!isPasswordValid) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
+      return res.status(401).json({ 
+        error: 'Incorrect password. Please verify and try again.' 
+      });
     }
 
     // EMAIL VERIFICATION CHECK (Not required for Citizen accounts)
@@ -705,7 +709,7 @@ router.post('/login', async (req, res) => {
     // Strict Role Verification: Profile role in database must match requested role
     if (requestedRole && user.role !== requestedRole) {
       return res.status(403).json({
-        error: 'Invalid role for this account.'
+        error: `This account is registered as ${user.role}. Please select the ${user.role} tab above to sign in.`
       });
     }
 

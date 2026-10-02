@@ -1,5 +1,6 @@
 import React from 'react';
-import { ShieldCheck, GraduationCap } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 interface PublicFooterProps {
   onNavigate: (tab: 'home' | 'about' | 'contact') => void;
@@ -14,6 +15,8 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
   onOpenLogin,
   onOpenRegister
 }) => {
+  const { t } = useLanguage();
+
   return (
     <footer className="bg-slate-900 dark:bg-slate-950 text-slate-300 dark:text-slate-400 pt-12 pb-8 border-t border-slate-800 dark:border-slate-800/80 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -25,19 +28,19 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <span className="text-white font-bold text-base tracking-tight">
-                SMART CITIZEN GRIEVANCE PORTAL
+                {t('portalTitle', 'SMART CITIZEN GRIEVANCE PORTAL')}
               </span>
             </div>
             <p className="text-slate-400 text-xs sm:text-sm leading-relaxed max-w-md mb-4">
-              A transparent, centralized digital framework enabling citizens to lodge civic grievances, 
-              empowering officers to record ground-level progress, and providing administrators 
-              with real-time SLA oversight.
+              {t('heroSubtitle', 'A centralized digital platform connecting citizens, administration, and ground-level officers for systematic resolution and public tracking of civic issues.')}
             </p>
           </div>
 
           {/* Col 2: Navigation Links */}
           <div>
-            <h4 className="text-white font-semibold text-sm mb-3">Navigation</h4>
+            <h4 className="text-white font-semibold text-sm mb-3">
+              {t('portalInfo', 'Portal Information')}
+            </h4>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-400">
               <li>
                 <button
@@ -45,7 +48,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
                   onClick={() => onNavigate('home')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
-                  Home
+                  {t('home', 'Home')}
                 </button>
               </li>
               <li>
@@ -54,7 +57,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
                   onClick={() => onNavigate('about')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
-                  About
+                  {t('about', 'About')}
                 </button>
               </li>
               <li>
@@ -63,7 +66,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
                   onClick={() => onNavigate('contact')}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
-                  Contact
+                  {t('contact', 'Contact')}
                 </button>
               </li>
               <li>
@@ -72,15 +75,17 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
                   onClick={onOpenTrack}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
-                  Track Grievance
+                  {t('trackGrievance', 'Track Grievance')}
                 </button>
               </li>
             </ul>
           </div>
 
-          {/* Col 3: Portal Access & Legal */}
+          {/* Col 3: Portal Access & Roles */}
           <div>
-            <h4 className="text-white font-semibold text-sm mb-3">Access</h4>
+            <h4 className="text-white font-semibold text-sm mb-3">
+              {t('loginAs', 'Login As')}
+            </h4>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-400">
               <li>
                 <button
@@ -88,7 +93,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
                   onClick={() => onOpenLogin()}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
-                  Login
+                  {t('login', 'Login')}
                 </button>
               </li>
               <li>
@@ -97,7 +102,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
                   onClick={onOpenRegister}
                   className="hover:text-white transition-colors cursor-pointer"
                 >
-                  Register
+                  {t('register', 'Register')}
                 </button>
               </li>
             </ul>
@@ -107,13 +112,15 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({
         {/* Bottom Disclaimer */}
         <div className="pt-8 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <p>
-            &copy; {new Date().getFullYear()} Smart Citizen Grievance Portal. All rights reserved.
+            &copy; {new Date().getFullYear()} {t('portalTitle', 'Smart Citizen Grievance Portal')}.
           </p>
           <div className="flex items-center gap-4">
-            <span>Centralized Civic Redressal</span>
+            <span>{t('centralizedCivicRedressal', 'Centralized Civic Grievance Redressal')}</span>
           </div>
         </div>
       </div>
     </footer>
   );
 };
+
+export default PublicFooter;

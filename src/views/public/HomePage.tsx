@@ -229,7 +229,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-700 gap-3">
                 <div>
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
-                    Grievance ID
+                    {t('grievanceId', 'Grievance ID')}
                   </span>
                   <span className="text-lg font-mono font-bold text-slate-900 dark:text-white">
                     {trackingResult.trackingId}
@@ -242,15 +242,15 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 border-b border-slate-200 dark:border-slate-700 text-xs sm:text-sm">
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block text-xs">Category:</span>
+                  <span className="text-slate-500 dark:text-slate-400 block text-xs">{t('category', 'Category')}:</span>
                   <span className="font-medium text-slate-800 dark:text-slate-200">{trackingResult.categoryName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block text-xs">Department:</span>
+                  <span className="text-slate-500 dark:text-slate-400 block text-xs">{t('department', 'Department')}:</span>
                   <span className="font-medium text-slate-800 dark:text-slate-200">{trackingResult.departmentName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 dark:text-slate-400 block text-xs">Ward / Area:</span>
+                  <span className="text-slate-500 dark:text-slate-400 block text-xs">{t('wardArea', 'Ward / Area')}:</span>
                   <span className="font-medium text-slate-800 dark:text-slate-200 flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
                     {trackingResult.wardArea}
@@ -261,10 +261,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               {/* Status Timeline */}
               <div className="pt-4">
                 <h4 className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-3">
-                  Progress History
+                  {t('progressHistory', 'Progress History')}
                 </h4>
                 {trackingResult.statusHistory.length === 0 ? (
-                  <p className="text-xs text-slate-500 dark:text-slate-400 italic">Grievance submitted, awaiting review.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 italic">{t('statusSubmitted', 'Submitted')} - {t('statusUnderReview', 'Under Review')}</p>
                 ) : (
                   <div className="space-y-3">
                     {trackingResult.statusHistory.map((item, idx) => (
@@ -299,13 +299,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
               PUBLIC GRIEVANCE STATISTICS
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              Live aggregate statistics dynamically queried from the database.
+              {t('liveStatsSubtitle', 'Live aggregate statistics dynamically queried from the database.')}
             </p>
           </div>
           <button
             type="button"
             onClick={loadData}
-            title="Refresh database statistics"
+            title={t('refresh', 'Refresh')}
             className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
           >
             <RefreshCw className={`w-4 h-4 ${isLoadingStats ? 'animate-spin' : ''}`} />
@@ -326,7 +326,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {stats.registeredToday}
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">New complaints registered today</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{t('newComplaintsToday', 'New complaints registered today')}</p>
           </div>
 
           {/* Card 2: Total Grievances */}
@@ -342,7 +342,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
               {stats.totalGrievances}
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">Total grievances registered on portal</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{t('totalRegisteredOnPortal', 'Total grievances registered on portal')}</p>
           </div>
 
           {/* Card 3: Grievances Under Process */}
@@ -358,7 +358,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             <div className="text-3xl sm:text-4xl font-extrabold text-amber-600 dark:text-amber-400 tracking-tight">
               {stats.grievancesUnderProcess}
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">Under review, assigned, or in progress</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{t('activeFieldWork', 'Under review, assigned, or in progress')}</p>
           </div>
 
           {/* Card 4: Grievances Resolved */}
@@ -374,7 +374,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             <div className="text-3xl sm:text-4xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
               {stats.grievancesResolved}
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">Verified resolutions completed</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-2">{t('verifiedResolutions', 'Verified resolutions completed')}</p>
           </div>
         </div>
       </section>
@@ -386,13 +386,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             <div>
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 text-xs font-semibold mb-2">
                 <Users className="w-3.5 h-3.5" />
-                Municipal Administration Directory
+                {t('officersDirectory', 'Officers Directory')}
               </div>
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                Officers List
+                {t('officersList', 'Officers List')}
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                Contact information of designated nodal and field inspection officers responsible for grievance redressal.
+                {t('officersListSubtitle', 'Contact information of designated nodal and field inspection officers responsible for grievance redressal.')}
               </p>
             </div>
 
@@ -402,7 +402,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
                 type="text"
                 value={officerSearch}
                 onChange={(e) => setOfficerSearch(e.target.value)}
-                placeholder="Search officer or department..."
+                placeholder={t('searchOfficers', 'Search officer or department...')}
                 className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/60 dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -423,7 +423,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
                       : 'bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200'
                   }`}
                 >
-                  {dept}
+                  {dept === 'All' ? t('all', 'All') : dept}
                 </button>
               ))}
             </div>
@@ -433,8 +433,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
           {filteredOfficers.length === 0 ? (
             <div className="text-center py-12">
               <Users className="w-10 h-10 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">No officers found matching your criteria</p>
-              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Try clearing the search query or selecting "All" departments</p>
+              <p className="text-sm font-medium text-slate-600 dark:text-slate-300">{t('noOfficersFound', 'No officers found matching your criteria.')}</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">{t('tryClearingSearch', 'Try clearing the search query or selecting another department.')}</p>
             </div>
           ) : (
             <>
@@ -443,11 +443,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-                      <th className="py-3 px-4">Officer Name</th>
-                      <th className="py-3 px-4">Department</th>
-                      <th className="py-3 px-4">Designation</th>
-                      <th className="py-3 px-4">Contact Number</th>
-                      <th className="py-3 px-4">Email ID</th>
+                      <th className="py-3 px-4">{t('officerName', 'Officer Name')}</th>
+                      <th className="py-3 px-4">{t('department', 'Department')}</th>
+                      <th className="py-3 px-4">{t('designation', 'Designation')}</th>
+                      <th className="py-3 px-4">{t('contactNumber', 'Contact Number')}</th>
+                      <th className="py-3 px-4">{t('emailId', 'Email ID')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700 text-xs text-slate-700 dark:text-slate-300">
@@ -521,11 +521,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
 
                     <div className="pt-2 border-t border-slate-100 dark:border-slate-700 text-xs space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Department:</span>
+                        <span className="text-slate-400">{t('department', 'Department')}:</span>
                         <span className="font-medium text-slate-700 dark:text-slate-200 text-right">{officer.departmentName}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Contact:</span>
+                        <span className="text-slate-400">{t('contactNumber', 'Contact Number')}:</span>
                         <a 
                           href={`tel:${officer.mobile}`} 
                           className="font-mono text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1"
@@ -535,7 +535,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
                         </a>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400">Email:</span>
+                        <span className="text-slate-400">{t('emailId', 'Email ID')}:</span>
                         <a 
                           href={`mailto:${officer.email}`} 
                           className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1 truncate max-w-[180px]"
@@ -557,9 +557,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
       {/* 5. HOW IT WORKS */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-xl mx-auto mb-10">
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">HOW IT WORKS</h2>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{t('howItWorks', 'HOW IT WORKS')}</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            A structured workflow connecting citizens, administration, and ground-level officers.
+            {t('howItWorksSubtitle', 'A structured workflow connecting citizens, administration, and ground-level officers.')}
           </p>
         </div>
 
@@ -567,23 +567,23 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
           {[
             { 
               num: '1', 
-              title: 'Submit Grievance', 
-              desc: 'Registered citizens lodge complaints by selecting the category, detecting device GPS location, and attaching photographic proof.' 
+              title: t('step1Title', '1. Citizen Lodges Grievance'), 
+              desc: t('step1Desc', 'Register and submit complaints with live GPS tagging and photo evidence.') 
             },
             { 
               num: '2', 
-              title: 'Admin Reviews', 
-              desc: 'Central administrators evaluate incoming grievances, verify jurisdiction, assign designated officers, and schedule field review.' 
+              title: t('step2Title', '2. Department Assignment'), 
+              desc: t('step2Desc', 'Administrators assign complaints to designated nodal officers within SLA turnaround.') 
             },
             { 
               num: '3', 
-              title: 'Officer Takes Action', 
-              desc: 'Field officers inspect the site, initiate corrective measures, submit status updates, and document resolution proof.' 
+              title: t('step3Title', '3. Ground Inspection & Fix'), 
+              desc: t('step3Desc', 'Field officers inspect the site, perform remedial action, and upload resolution proof.') 
             },
             { 
               num: '4', 
-              title: 'Track Resolution', 
-              desc: 'Citizens and the public monitor milestone progress in real time using the unique Grievance Tracking ID.' 
+              title: t('step4Title', '4. Verification & Feedback'), 
+              desc: t('step4Desc', 'Citizens track real-time resolution timeline and rate service satisfaction.') 
             },
           ].map((item) => (
             <div key={item.num} className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs relative flex flex-col transition-colors">
@@ -603,13 +603,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
           <div className="max-w-2xl mx-auto text-center mb-10">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200/70 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold mb-3">
               <Info className="w-3.5 h-3.5" />
-              Portal Information
+              {t('portalInfo', 'Portal Information')}
             </div>
             <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-              About the Grievance Redressal System
+              {t('aboutTitle', 'About Smart Citizen Grievance Portal')}
             </h2>
             <p className="text-sm text-slate-600 dark:text-slate-300 mt-2">
-              The Smart Citizen Grievance Portal provides a transparent, accountable framework for addressing public service requests and civic infrastructure issues.
+              {t('portalInfoSubtitle', 'The Smart Citizen Grievance Portal provides a transparent, accountable framework for addressing public service requests and civic infrastructure issues.')}
             </p>
           </div>
 
@@ -617,30 +617,30 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
             <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
               <h4 className="font-semibold text-slate-900 dark:text-white text-sm mb-2 flex items-center gap-2">
                 <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                Transparent Tracking
+                {t('publicTrackerTitle', 'PUBLIC GRIEVANCE TRACKER')}
               </h4>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                Every grievance generates a unique tracking identifier. Anyone can look up progress milestones openly while keeping sensitive citizen details completely confidential.
+                {t('publicTrackerSubtitle', 'Enter any Grievance ID to inspect its current status, handling department, and chronological progress directly from the database.')}
               </p>
             </div>
 
             <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
               <h4 className="font-semibold text-slate-900 dark:text-white text-sm mb-2 flex items-center gap-2">
                 <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                Dedicated Field Officers
+                {t('fieldOfficer', 'Field Officer')}
               </h4>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                Designated departmental nodal and field officers conduct physical inspections, provide transparent updates, and directly redress civic grievances.
+                {t('officerWorkdeskSubtitle', 'Inspect assigned municipal cases, update redressal statuses, and record resolution proofs.')}
               </p>
             </div>
 
             <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
               <h4 className="font-semibold text-slate-900 dark:text-white text-sm mb-2 flex items-center gap-2">
                 <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                Structured Roles
+                {t('accountSecurity', 'Account Security')}
               </h4>
               <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-                Dedicated interfaces for Citizens, Departmental Officers, and Central Administrators ensure distinct responsibilities and accountability across every stage.
+                {t('tagline', 'Civic Redressal & Accountability Portal')}
               </p>
             </div>
           </div>

@@ -10,6 +10,8 @@ import {
 import { apiClient } from '../../api/client.ts';
 import { supabase } from '../../lib/supabase.ts';
 import { ThemeToggle } from '../../context/ThemeContext.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
+import { LanguageSelector } from '../../components/common/LanguageSelector.tsx';
 
 interface VerifyEmailPageProps {
   token?: string;
@@ -22,6 +24,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
   onNavigateToLogin,
   onNavigateToRegister
 }) => {
+  const { t } = useLanguage();
   const [token, setToken] = useState<string>(initialToken || '');
   const [status, setStatus] = useState<'verifying' | 'success' | 'error'>('verifying');
   const [message, setMessage] = useState<string>('');
@@ -42,31 +45,27 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
       if (typeof window !== 'undefined') {
         const hash = window.location.hash;
         if (hash && (hash.includes('access_token') || hash.includes('type=signup'))) {
-          console.log('[Supabase Auth] Detected confirmation hash in URL:', hash);
           try {
-            const { data, error } = await supabase.auth.getSession();
-            if (!isCancelled) {
-              if (data?.session?.user) {
-                const email = data.session.user.email || '';
-                if (email) {
-                  await apiClient.verifyEmail(email).catch(() => {});
-                }
-                setStatus('success');
-                setMessage('Email verified successfully! Proceeding to complete registration details...');
-                setVerifiedEmail(email);
-                setResendEmail(email);
-                setIsRegistration(true);
-                if (onNavigateToRegister && email) {
-                  setTimeout(() => {
-                    if (!isCancelled) {
-                      onNavigateToRegister(email, 'supabase-verified');
-                    }
-                  }, 800);
-                }
-                // Clear hash for clean URL
-                window.history.replaceState(null, '', window.location.pathname);
-                return;
+            const { data } = await supabase.auth.getSession();
+            if (!isCancelled && data?.session?.user) {
+              const email = data.session.user.email || '';
+              if (email) {
+                await apiClient.verifyEmail(email).catch(() => {});
               }
+              setStatus('success');
+              setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
+              setVerifiedEmail(email);
+              setResendEmail(email);
+              setIsRegistration(true);
+              if (onNavigateToRegister && email) {
+                setTimeout(() => {
+                  if (!isCancelled) {
+                    onNavigateToRegister(email, 'supabase-verified');
+                  }
+                }, 800);
+              }
+              window.history.replaceState(null, '', window.location.pathname);
+              return;
             }
           } catch (e) {
             console.warn('Session check error from hash:', e);
@@ -77,16 +76,15 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
         const searchParams = new URLSearchParams(window.location.search);
         const code = searchParams.get('code');
         if (code) {
-          console.log('[Supabase Auth] Detected PKCE confirmation code in URL:', code);
           try {
-            const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+            const { data } = await supabase.auth.exchangeCodeForSession(code);
             if (!isCancelled && data?.session?.user) {
               const email = data.session.user.email || '';
               if (email) {
                 await apiClient.verifyEmail(email).catch(() => {});
               }
               setStatus('success');
-              setMessage('Email verified successfully! Proceeding to complete registration details...');
+              setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
               setVerifiedEmail(email);
               setResendEmail(email);
               setIsRegistration(true);
@@ -109,7 +107,6 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
       // 2. Read token or token_hash from query string
       let activeToken = initialToken;
       let tokenHash = '';
-      let type = 'signup';
 
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
@@ -117,18 +114,14 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
           activeToken = params.get('token') || '';
         }
         tokenHash = params.get('token_hash') || '';
-        if (params.get('type')) {
-          type = params.get('type')!;
-        }
       }
 
       if (!activeToken && !tokenHash) {
-        // Also check if current session is already confirmed
         const { data } = await supabase.auth.getSession();
         if (data?.session?.user && (data.session.user.confirmed_at || (data.session.user as any).email_confirmed_at)) {
           if (!isCancelled) {
             setStatus('success');
-            setMessage('Email verified successfully! Your account is active.');
+            setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
             setVerifiedEmail(data.session.user.email || '');
             return;
           }
@@ -136,68 +129,38 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
 
         if (!isCancelled) {
           setStatus('error');
-          setMessage('No verification token found. Please check your verification link or request a new one.');
+          setMessage(t('verificationFailed', 'Verification link expired or invalid.'));
         }
         return;
       }
 
-      setToken(activeToken || tokenHash);
-
-      // 3. Verify with Supabase Auth or API backend
       try {
-        if (tokenHash) {
-          const { data, error } = await supabase.auth.verifyOtp({
-            token_hash: tokenHash,
-            type: type as any
-          });
-
-          if (error) {
-            throw error;
-          }
-
-          if (!isCancelled) {
-            setStatus('success');
-            setMessage('Email verified successfully! Proceeding to complete registration details...');
-            const verifiedAddr = data.user?.email || '';
-            if (verifiedAddr) {
-              setVerifiedEmail(verifiedAddr);
-              setResendEmail(verifiedAddr);
-              setIsRegistration(true);
-              if (onNavigateToRegister) {
-                setTimeout(() => {
-                  if (!isCancelled) {
-                    onNavigateToRegister(verifiedAddr, 'supabase-verified');
-                  }
-                }, 800);
-              }
-            }
-          }
-          return;
-        }
-
-        // Standard token verification via API client
-        const res = await apiClient.verifyEmail(activeToken!);
+        setToken(activeToken || tokenHash);
+        const res = await apiClient.verifyRegistrationToken(activeToken || tokenHash);
         if (!isCancelled) {
-          setStatus('success');
-          const isReg = (res as any).isRegistrationVerification || !res.message?.includes('activated');
-          setIsRegistration(isReg);
-          setMessage('Email verified successfully.');
-          if (res.email) {
+          if (res.success && res.email) {
+            setStatus('success');
+            setMessage(res.message || t('emailVerifiedSuccess', 'Email verified successfully!'));
             setVerifiedEmail(res.email);
             setResendEmail(res.email);
-          }
-          if (isReg && onNavigateToRegister && res.email) {
-            setTimeout(() => {
-              if (!isCancelled) {
-                onNavigateToRegister(res.email, activeToken!);
-              }
-            }, 1000);
+            setIsRegistration(true);
+
+            if (onNavigateToRegister) {
+              setTimeout(() => {
+                if (!isCancelled) {
+                  onNavigateToRegister(res.email, activeToken || tokenHash);
+                }
+              }, 1200);
+            }
+          } else {
+            setStatus('error');
+            setMessage(res.message || t('verificationFailed', 'Verification link expired or invalid.'));
           }
         }
       } catch (err: any) {
         if (!isCancelled) {
           setStatus('error');
-          setMessage(err.message || 'This verification link is invalid or has expired. Please request a new verification email.');
+          setMessage(err.message || t('verificationFailed', 'Verification link expired or invalid.'));
         }
       }
     };
@@ -219,10 +182,10 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
 
     try {
       await apiClient.resendVerificationEmail(resendEmail.trim().toLowerCase());
-      setResendNotice('Verification email sent. Please check your inbox and click the verification link to activate your account.');
+      setResendNotice(t('verificationCodeSent', 'Verification code sent to your email.'));
     } catch (err: any) {
       console.error('[Supabase Resend Error]:', err);
-      setResendError(err.message || 'Unable to send verification email. Please try again.');
+      setResendError(err.message || t('error', 'Unable to send verification email.'));
     } finally {
       setIsResending(false);
     }
@@ -231,8 +194,9 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-end px-4 mb-2">
+        <div className="flex justify-end items-center gap-2 px-4 mb-2">
           <ThemeToggle />
+          <LanguageSelector variant="compact" className="scale-90" />
         </div>
         <div className="flex justify-center mb-3">
           <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-md">
@@ -240,10 +204,10 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
           </div>
         </div>
         <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
-          Account Verification
+          {t('verifyEmail', 'Verify Email')}
         </h2>
         <p className="mt-1 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-          Smart Citizen Grievance Portal &bull; Supabase Authentication
+          {t('portalTitle', 'Smart Citizen Grievance Portal')}
         </p>
       </div>
 
@@ -256,9 +220,11 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
               <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 animate-spin">
                 <RefreshCw className="w-7 h-7" />
               </div>
-              <h3 className="text-lg font-bold text-slate-900 dark:text-white">Verifying Email Address...</h3>
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                {t('verifyingEmail', 'Verifying your email address...')}
+              </h3>
               <p className="text-sm text-slate-500 dark:text-slate-400 max-w-xs mx-auto">
-                Please wait while we validate your Supabase verification token and activate your account.
+                {t('waitingForVerification', 'Waiting for email verification...')}
               </p>
             </div>
           )}
@@ -271,15 +237,15 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
               </div>
               
               <div className="space-y-2">
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white">Email verified successfully.</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                  {t('emailVerifiedSuccess', 'Email verified successfully!')}
+                </h3>
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
-                  {isRegistration 
-                    ? 'Your email address has been verified. Redirecting to registration details...'
-                    : 'Your email address has been verified and your account is now activated. You can now log in to the portal.'}
+                  {message || t('emailVerifiedSuccess', 'Email verified successfully!')}
                 </p>
                 {verifiedEmail && (
                   <div className="inline-block mt-2 px-3 py-1 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-full text-xs font-semibold text-emerald-800 dark:text-emerald-300">
-                    ✓ Email Verified: {verifiedEmail}
+                    ✓ {t('emailVerifiedBadge', 'Email Verified')}: {verifiedEmail}
                   </div>
                 )}
               </div>
@@ -291,7 +257,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                     onClick={() => onNavigateToRegister(verifiedEmail, token)}
                     className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span>Continue to Registration Details</span>
+                    <span>{t('completeProfileToRegister', 'Complete your citizen profile to register.')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 ) : (
@@ -300,7 +266,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                     onClick={() => onNavigateToLogin(verifiedEmail, true)}
                     className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <span>Proceed to Login</span>
+                    <span>{t('proceedToLogin', 'Proceed to Login')}</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 )}
@@ -315,9 +281,11 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                 <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 border-2 border-rose-200 dark:border-rose-800 mb-3">
                   <AlertCircle className="w-9 h-9" />
                 </div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Verification Link Invalid or Expired</h3>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  {t('verificationFailed', 'Verification link expired or invalid.')}
+                </h3>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-sm mx-auto leading-relaxed">
-                  {message || 'This verification link is invalid, has expired, or has already been used.'}
+                  {message || t('verificationFailed', 'Verification link expired or invalid.')}
                 </p>
               </div>
 
@@ -338,7 +306,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
               {/* Resend Verification Form */}
               <form onSubmit={handleResend} className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-700">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
-                  Request a New Verification Link:
+                  {t('resendVerification', 'Resend Verification Email')}
                 </label>
                 <div className="relative">
                   <input
@@ -346,7 +314,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                     required
                     value={resendEmail}
                     onChange={(e) => setResendEmail(e.target.value)}
-                    placeholder="Enter your registered email"
+                    placeholder={t('enterEmail', 'Enter your email')}
                     className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-slate-900 dark:text-white bg-white dark:bg-slate-900 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   />
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -358,7 +326,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                   className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <RefreshCw className={`w-4 h-4 ${isResending ? 'animate-spin' : ''}`} />
-                  <span>{isResending ? 'Sending...' : 'Resend Verification Email'}</span>
+                  <span>{isResending ? t('sending', 'Sending...') : t('resendVerification', 'Resend Verification Email')}</span>
                 </button>
               </form>
 
@@ -366,9 +334,9 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateToLogin()}
-                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium underline"
+                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium underline cursor-pointer"
                 >
-                  Return to Login
+                  {t('backToSignIn', 'Back to Sign In')}
                 </button>
               </div>
             </div>
@@ -379,4 +347,5 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
     </div>
   );
 };
+
 export default VerifyEmailPage;

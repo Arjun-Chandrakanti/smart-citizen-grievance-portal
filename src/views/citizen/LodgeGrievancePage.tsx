@@ -14,6 +14,7 @@ import {
   Crosshair
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import type { Category, Grievance } from '../../types.ts';
 import type { CitizenTab } from '../../components/layout/CitizenLayout.tsx';
 
@@ -26,6 +27,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
   onNavigate,
   onSelectGrievance
 }) => {
+  const { t } = useLanguage();
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [description, setDescription] = useState('');
@@ -232,32 +234,32 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Grievance Registered Successfully!
+            {t('grievanceRegisteredSuccess', 'Grievance Registered Successfully!')}
           </h2>
           <p className="text-slate-600 dark:text-slate-300 text-sm mt-1">
-            Your grievance has been submitted to the municipal portal and dispatched to the concerned department.
+            {t('grievanceRegisteredDesc', 'Your grievance has been submitted to the municipal portal and dispatched to the concerned department.')}
           </p>
 
           <div className="my-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 inline-block text-left w-full max-w-md">
             <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-slate-700">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Tracking ID:</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('trackingId', 'Tracking ID')}:</span>
               <span className="text-sm font-mono font-bold text-blue-700 dark:text-blue-400">{createdGrievance.trackingId}</span>
             </div>
             <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-slate-700">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Department:</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('department', 'Department')}:</span>
               <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">{createdGrievance.departmentName}</span>
             </div>
             <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-slate-700">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Category:</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('category', 'Category')}:</span>
               <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">{createdGrievance.categoryName}</span>
             </div>
             <div className="flex justify-between items-center py-1">
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">Location:</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('location', 'Location')}:</span>
               <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[200px]">{createdGrievance.wardArea}</span>
             </div>
             {createdGrievance.latitude && createdGrievance.longitude && (
               <div className="flex justify-between items-center pt-1 border-t border-slate-200 dark:border-slate-700">
-                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">GPS Coordinates:</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('gpsCoordinates', 'GPS Coordinates')}:</span>
                 <span className="text-xs font-mono text-slate-700 dark:text-slate-300">
                   {createdGrievance.latitude.toFixed(4)}, {createdGrievance.longitude.toFixed(4)}
                 </span>
@@ -271,7 +273,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
               onClick={() => onSelectGrievance(createdGrievance.id)}
               className="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
-              View Grievance Details
+              {t('viewGrievanceDetails', 'View Grievance Details')}
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
@@ -290,7 +292,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
               }}
               className="w-full sm:w-auto px-6 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer"
             >
-              Lodge Another Grievance
+              {t('lodgeAnotherGrievance', 'Lodge Another Grievance')}
             </button>
           </div>
         </div>
@@ -304,13 +306,13 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
       <div>
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 text-xs font-semibold mb-2">
           <PlusCircle className="w-3.5 h-3.5" />
-          Civic Complaint Registration
+          {t('civicComplaintRegistration', 'Civic Complaint Registration')}
         </div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-          Lodge a New Grievance
+          {t('lodgeGrievance', 'Lodge a New Grievance')}
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Submit municipal issues with automatic GPS location and photographic proof for swift officer dispatch.
+          {t('lodgeSubtitle', 'Submit municipal issues with automatic GPS location and photographic proof for swift officer dispatch.')}
         </p>
       </div>
 
@@ -325,7 +327,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
         {/* Category Selection */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Grievance Category *
+            {t('grievanceCategory', 'Grievance Category')} *
           </label>
           <select
             value={selectedCategoryId}
@@ -335,7 +337,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
           >
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
-                {cat.name} ({cat.departmentName || 'General Civic'})
+                {cat.name} ({cat.departmentName || t('generalCivic', 'General Civic')})
               </option>
             ))}
           </select>
@@ -349,17 +351,17 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
         {/* Detailed Description */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Detailed Description of Grievance *
+            {t('detailedDescription', 'Detailed Description of Grievance')} *
           </label>
           <textarea
             rows={4}
             required
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe the issue clearly (e.g., Deep pothole causing vehicular traffic at the main corner of 4th cross, water pooling continuously since morning)..."
+            placeholder={t('describeIssuePlaceholder', 'Describe the issue clearly (e.g., Deep pothole causing vehicular traffic at the main corner of 4th cross, water pooling continuously since morning)...')}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
-          <span className="text-[11px] text-slate-400 dark:text-slate-500">Minimum 15 characters.</span>
+          <span className="text-[11px] text-slate-400 dark:text-slate-500">{t('minimumChars', 'Minimum 15 characters.')}</span>
         </div>
 
         {/* GPS LOCATION SECTION - Automatic Coordinate Detection */}
@@ -369,11 +371,11 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
               <div className="flex items-center gap-1.5">
                 <Crosshair className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                  GPS Location Capture
+                  {t('gpsLocationCapture', 'GPS Location Capture')}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                Automatically capture exact physical coordinates via your device's GPS for precise field inspection.
+                {t('gpsLocationDesc', 'Automatically capture exact physical coordinates via your device\'s GPS for precise field inspection.')}
               </p>
             </div>
 
@@ -388,12 +390,12 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                 {isGettingLocation ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Detecting location...</span>
+                    <span>{t('detectingLocation', 'Detecting location...')}</span>
                   </>
                 ) : (
                   <>
                     <Navigation className="w-4 h-4" />
-                    <span>Use Current Location</span>
+                    <span>{t('useCurrentLocation', 'Use Current Location')}</span>
                   </>
                 )}
               </button>
@@ -406,14 +408,14 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                   className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${isGettingLocation ? 'animate-spin' : ''}`} />
-                  <span>Re-detect</span>
+                  <span>{t('redetect', 'Re-detect')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={clearLocation}
                   className="px-2.5 py-1.5 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                 >
-                  Clear
+                  {t('clear', 'Clear')}
                 </button>
               </div>
             )}
@@ -423,7 +425,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
           {isGettingLocation && (
             <div className="p-3 rounded-lg bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 text-xs flex items-center gap-2">
               <RefreshCw className="w-4 h-4 text-blue-600 dark:text-blue-400 animate-spin shrink-0" />
-              <span>Acquiring GPS satellite fix and device coordinates...</span>
+              <span>{t('acquiringGPS', 'Acquiring GPS satellite fix and device coordinates...')}</span>
             </div>
           )}
 
@@ -439,7 +441,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                 onClick={handleDetectLocation}
                 className="text-xs font-semibold text-rose-700 dark:text-rose-400 hover:text-rose-900 dark:hover:text-rose-300 underline shrink-0 cursor-pointer"
               >
-                Retry
+                {t('retry', 'Retry')}
               </button>
             </div>
           )}
@@ -450,22 +452,22 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold flex items-center gap-1.5 text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  GPS Coordinates Locked
+                  {t('gpsCoordinatesLocked', 'GPS Coordinates Locked')}
                 </span>
                 {locationAccuracy !== null && (
                   <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    Accurate to ±{locationAccuracy}m
+                    {t('accurateTo', 'Accurate to')} ±{locationAccuracy}m
                   </span>
                 )}
               </div>
 
               <div className="flex flex-wrap items-center gap-4 text-xs font-mono pt-1">
                 <div className="bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                  <span className="text-slate-500 dark:text-slate-400 font-sans mr-1.5">Latitude:</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-sans mr-1.5">{t('latitude', 'Latitude')}:</span>
                   <span className="font-bold text-slate-800 dark:text-slate-200">{latitude.toFixed(6)}</span>
                 </div>
                 <div className="bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800">
-                  <span className="text-slate-500 dark:text-slate-400 font-sans mr-1.5">Longitude:</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-sans mr-1.5">{t('longitude', 'Longitude')}:</span>
                   <span className="font-bold text-slate-800 dark:text-slate-200">{longitude.toFixed(6)}</span>
                 </div>
                 <a
@@ -474,7 +476,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                   rel="noopener noreferrer"
                   className="text-blue-700 dark:text-blue-400 hover:underline font-sans text-xs flex items-center gap-1 py-1"
                 >
-                  <span>Preview on Map</span>
+                  <span>{t('previewOnMap', 'Preview on Map')}</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               </div>
@@ -492,7 +494,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Street Address / Landmark *
+              {t('streetAddress', 'Street Address / Landmark')} *
             </label>
             <div className="relative">
               <input
@@ -500,7 +502,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                 required
                 value={locationAddress}
                 onChange={(e) => setLocationAddress(e.target.value)}
-                placeholder="e.g. Near Community Center, 5th Cross Road"
+                placeholder={t('addressPlaceholder', 'e.g. Near Community Center, 5th Cross Road')}
                 className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
               />
               <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
@@ -509,14 +511,14 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-              Ward / Locality Name *
+              {t('wardArea', 'Ward / Locality Name')} *
             </label>
             <input
               type="text"
               required
               value={wardArea}
               onChange={(e) => setWardArea(e.target.value)}
-              placeholder="e.g. Ward 14 - South Sector"
+              placeholder={t('wardPlaceholder', 'e.g. Ward 14 - South Sector')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
           </div>
@@ -525,10 +527,10 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
         {/* Evidence Photo Upload */}
         <div>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            Photographic Evidence (Image)
+            {t('photographicEvidence', 'Photographic Evidence (Image)')}
           </label>
           <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">
-            Attach a clear photo of the site to substantiate the complaint.
+            {t('photoEvidenceDesc', 'Attach a clear photo of the site to substantiate the complaint.')}
           </p>
 
           {fileError && (
@@ -541,7 +543,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             <div className="relative rounded-xl border border-slate-200 dark:border-slate-700 p-2 bg-slate-50 dark:bg-slate-900/60 inline-block">
               <img
                 src={evidencePreview}
-                alt="Evidence preview"
+                alt={t('evidencePreview', 'Evidence preview')}
                 className="h-40 w-auto rounded-lg object-cover"
                 referrerPolicy="no-referrer"
               />
@@ -549,7 +551,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                 type="button"
                 onClick={removeEvidence}
                 className="absolute top-3 right-3 p-1.5 bg-rose-600 text-white rounded-full shadow-md hover:bg-rose-700 transition-colors cursor-pointer"
-                title="Remove photo"
+                title={t('removePhoto', 'Remove photo')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -561,7 +563,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             <label className="flex flex-col items-center justify-center p-6 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-400 rounded-xl bg-slate-50 dark:bg-slate-900/40 hover:bg-blue-50/40 dark:hover:bg-slate-800 transition-colors cursor-pointer">
               <UploadCloud className="w-8 h-8 text-slate-400 mb-2" />
               <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                Click to browse or drag & drop photo
+                {t('clickToBrowseOrDrag', 'Click to browse or drag & drop photo')}
               </span>
               <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                 PNG, JPG, or WebP (Max 5MB)
@@ -583,7 +585,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             onClick={() => onNavigate('dashboard')}
             className="px-5 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
           >
-            Cancel
+            {t('cancel', 'Cancel')}
           </button>
           <button
             type="submit"
@@ -593,12 +595,12 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             {isLoading ? (
               <>
                 <RefreshCw className="w-4 h-4 animate-spin" />
-                Submitting Grievance...
+                {t('submittingGrievance', 'Submitting Grievance...')}
               </>
             ) : (
               <>
                 <PlusCircle className="w-4 h-4" />
-                Register Grievance
+                {t('registerGrievance', 'Register Grievance')}
               </>
             )}
           </button>

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { Search, AlertCircle, RefreshCw, MapPin, Calendar, Building } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import type { PublicGrievanceTrackResult } from '../../types.ts';
 import { StatusBadge, SlaBadge } from '../../components/common/StatusBadge.tsx';
 
 export const CitizenTrackPage: React.FC = () => {
+  const { t } = useLanguage();
   const [trackingIdInput, setTrackingIdInput] = useState('');
   const [result, setResult] = useState<PublicGrievanceTrackResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export const CitizenTrackPage: React.FC = () => {
       const data = await apiClient.trackPublicGrievance(trackingIdInput.trim());
       setResult(data);
     } catch (err: any) {
-      setError(err.message || 'No grievance found with this ID.');
+      setError(err.message || t('noGrievanceFound', 'No grievance found with this ID.'));
     } finally {
       setIsSearching(false);
     }
@@ -31,9 +33,11 @@ export const CitizenTrackPage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Track Grievance Status</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+          {t('trackGrievanceStatus', 'Track Grievance Status')}
+        </h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Enter any Grievance Tracking ID to inspect milestone progression and administrative remarks.
+          {t('trackSubtitle', 'Enter any Grievance Tracking ID to inspect milestone progression and administrative remarks.')}
         </p>
       </div>
 
@@ -44,7 +48,7 @@ export const CitizenTrackPage: React.FC = () => {
             required
             value={trackingIdInput}
             onChange={(e) => setTrackingIdInput(e.target.value.toUpperCase())}
-            placeholder="e.g. GRV-2026-10293"
+            placeholder={t('trackingPlaceholder', 'e.g. GRV-2026-10293')}
             className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <button
@@ -53,7 +57,7 @@ export const CitizenTrackPage: React.FC = () => {
             className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             {isSearching ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-            Track Status
+            {t('trackStatus', 'Track Status')}
           </button>
         </form>
 
@@ -69,7 +73,7 @@ export const CitizenTrackPage: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-xl border border-slate-200/80 dark:border-slate-700">
               <div>
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 block">
-                  Tracking Identifier
+                  {t('trackingIdentifier', 'Tracking Identifier')}
                 </span>
                 <span className="font-mono font-bold text-lg text-slate-900 dark:text-white">
                   {result.trackingId}
@@ -83,22 +87,22 @@ export const CitizenTrackPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-100 dark:border-slate-700">
-                <span className="text-slate-400 dark:text-slate-500 block mb-0.5">Category</span>
+                <span className="text-slate-400 dark:text-slate-500 block mb-0.5">{t('category', 'Category')}</span>
                 <span className="font-semibold text-slate-800 dark:text-slate-200">{result.categoryName}</span>
               </div>
               <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-100 dark:border-slate-700">
-                <span className="text-slate-400 dark:text-slate-500 block mb-0.5">Department</span>
+                <span className="text-slate-400 dark:text-slate-500 block mb-0.5">{t('department', 'Department')}</span>
                 <span className="font-semibold text-slate-800 dark:text-slate-200">{result.departmentName}</span>
               </div>
               <div className="p-3 bg-slate-50 dark:bg-slate-900/60 rounded-lg border border-slate-100 dark:border-slate-700">
-                <span className="text-slate-400 dark:text-slate-500 block mb-0.5">Ward / Locality</span>
+                <span className="text-slate-400 dark:text-slate-500 block mb-0.5">{t('wardArea', 'Ward / Locality')}</span>
                 <span className="font-semibold text-slate-800 dark:text-slate-200">{result.wardArea}</span>
               </div>
             </div>
 
             <div>
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">
-                Chronological Progress Timeline
+                {t('chronologicalTimeline', 'Chronological Progress Timeline')}
               </h4>
               <div className="space-y-3">
                 {result.statusHistory.map((item, idx) => (

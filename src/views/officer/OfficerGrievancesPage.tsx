@@ -10,6 +10,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import type { Grievance } from '../../types.ts';
 import { StatusBadge, SlaBadge } from '../../components/common/StatusBadge.tsx';
 import { EmptyState } from '../../components/common/EmptyState.tsx';
@@ -17,6 +18,7 @@ import { GrievanceDetailModal } from '../../components/common/GrievanceDetailMod
 import { OfficerActionModal } from './OfficerActionModal.tsx';
 
 export const OfficerGrievancesPage: React.FC = () => {
+  const { t } = useLanguage();
   const [grievances, setGrievances] = useState<Grievance[]>([]);
   const [filtered, setFiltered] = useState<Grievance[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -72,14 +74,17 @@ export const OfficerGrievancesPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Assigned Grievances</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            {t('assignedGrievances', 'Assigned Grievances')}
+          </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Full queue of civic cases assigned to you for inspection and resolution.
+            {t('assignedGrievancesSubtitle', 'Full queue of civic cases assigned to you for inspection and resolution.')}
           </p>
         </div>
         <button
           type="button"
           onClick={fetchGrievances}
+          title={t('refresh', 'Refresh')}
           className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
@@ -93,7 +98,7 @@ export const OfficerGrievancesPage: React.FC = () => {
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search assigned cases..."
+            placeholder={t('searchAssignedCases', 'Search assigned cases...')}
             className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2.5" />
@@ -106,11 +111,11 @@ export const OfficerGrievancesPage: React.FC = () => {
             onChange={(e) => setStatusFilter(e.target.value)}
             className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
           >
-            <option value="ALL">All Statuses</option>
-            <option value="ASSIGNED">Assigned</option>
-            <option value="IN PROGRESS">In Progress</option>
-            <option value="RESOLVED">Resolved</option>
-            <option value="CLOSED">Closed</option>
+            <option value="ALL">{t('allStatuses', 'All Statuses')}</option>
+            <option value="ASSIGNED">{t('statusAssigned', 'Assigned')}</option>
+            <option value="IN PROGRESS">{t('statusInProgress', 'In Progress')}</option>
+            <option value="RESOLVED">{t('statusResolved', 'Resolved')}</option>
+            <option value="CLOSED">{t('statusClosed', 'Closed')}</option>
           </select>
 
           <select
@@ -118,10 +123,10 @@ export const OfficerGrievancesPage: React.FC = () => {
             onChange={(e) => setSlaFilter(e.target.value)}
             className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
           >
-            <option value="ALL">All SLA States</option>
-            <option value="ON_TIME">On Time</option>
-            <option value="DUE_SOON">Due Soon</option>
-            <option value="OVERDUE">Overdue</option>
+            <option value="ALL">{t('allSlaStates', 'All SLA States')}</option>
+            <option value="ON_TIME">{t('onTime', 'On Time')}</option>
+            <option value="DUE_SOON">{t('dueSoon', 'Due Soon')}</option>
+            <option value="OVERDUE">{t('overdue', 'Overdue')}</option>
           </select>
         </div>
       </div>
@@ -129,11 +134,11 @@ export const OfficerGrievancesPage: React.FC = () => {
       {/* Grievance list */}
       {filtered.length === 0 ? (
         <EmptyState
-          title="No grievances assigned."
+          title={t('noGrievancesAssigned', 'No grievances assigned.')}
           description={
             grievances.length === 0
-              ? "You currently have 0 complaints allocated in your queue."
-              : "No grievances match the active filter criteria."
+              ? t('noGrievancesAssignedQueue', 'You currently have 0 complaints allocated in your queue.')
+              : t('noGrievancesMatch', 'No grievances match the active filter criteria.')
           }
           actionButton={
             grievances.length > 0 ? (
@@ -142,7 +147,7 @@ export const OfficerGrievancesPage: React.FC = () => {
                 onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setSlaFilter('ALL'); }}
                 className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer"
               >
-                Clear Filters
+                {t('clearFilters', 'Clear Filters')}
               </button>
             ) : undefined
           }
@@ -175,7 +180,7 @@ export const OfficerGrievancesPage: React.FC = () => {
                   </span>
                   <span className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-                    Due by: {new Date(item.slaDueAt).toLocaleDateString()}
+                    {t('dueBy', 'Due by')}: {new Date(item.slaDueAt).toLocaleDateString()}
                   </span>
                 </div>
               </div>
@@ -187,7 +192,7 @@ export const OfficerGrievancesPage: React.FC = () => {
                   onClick={() => setDetailGrievance(item)}
                   className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
                 >
-                  Inspect Details
+                  {t('inspectDetails', 'Inspect Details')}
                 </button>
                 {item.status !== 'RESOLVED' && item.status !== 'CLOSED' && (
                   <button
@@ -195,7 +200,7 @@ export const OfficerGrievancesPage: React.FC = () => {
                     onClick={() => setActionGrievance(item)}
                     className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
                   >
-                    Take Action
+                    {t('takeAction', 'Take Action')}
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 )}

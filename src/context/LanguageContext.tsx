@@ -52,9 +52,32 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setLanguageState(code);
       try {
         localStorage.setItem('portal_language', code);
+        window.dispatchEvent(new CustomEvent('portal_language_change', { detail: code }));
       } catch {}
     }
   };
+
+  // Sync if changed in another tab or triggered via custom event
+  useEffect(() => {
+    const handleStorageChange = (e: StorageEvent) => {
+      if (e.key === 'portal_language' && e.newValue && SUPPORTED_LANGUAGES.some(l => l.code === e.newValue)) {
+        setLanguageState(e.newValue);
+      }
+    };
+    const handleCustomChange = (e: Event) => {
+      const customEvent = e as CustomEvent<string>;
+      if (customEvent.detail && SUPPORTED_LANGUAGES.some(l => l.code === customEvent.detail)) {
+        setLanguageState(customEvent.detail);
+      }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('portal_language_change', handleCustomChange);
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('portal_language_change', handleCustomChange);
+    };
+  }, []);
 
   const currentLang = useMemo(() => {
     return SUPPORTED_LANGUAGES.find(l => l.code === language) || SUPPORTED_LANGUAGES[0];
