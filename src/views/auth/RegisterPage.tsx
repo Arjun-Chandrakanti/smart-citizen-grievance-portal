@@ -37,7 +37,6 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   const isSuspectEmail = (e?: string) => {
     if (!e) return false;
     const lower = e.toLowerCase().trim();
-    if (lower.includes('239x1a0551')) return true;
     if (user?.email && user.email.toLowerCase() === lower && user.role === 'ADMIN') return true;
     return false;
   };

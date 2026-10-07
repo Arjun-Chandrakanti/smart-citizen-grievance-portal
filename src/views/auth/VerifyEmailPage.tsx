@@ -44,25 +44,58 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
       const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
       const emailParam = (searchParams.get('email') || '').trim().toLowerCase();
 
-      // 1. Check if redirected from Supabase with hash tokens (e.g. #access_token=...&type=signup)
       if (typeof window !== 'undefined') {
-        const hash = window.location.hash;
+        const hash = window.location.hash || '';
+
+        // 1a. Check for Supabase Auth redirect errors (e.g. #error=access_denied&error_code=otp_expired)
+        if (hash.includes('error=') || hash.includes('error_code=')) {
+          const hashParams = new URLSearchParams(hash.replace(/^#/, ''));
+          const errorCode = hashParams.get('error_code') || '';
+          const rawDesc = hashParams.get('error_description') || '';
+          const cleanDesc = rawDesc ? decodeURIComponent(rawDesc.replace(/\+/g, ' ')) : '';
+
+          if (emailParam) {
+            setResendEmail(emailParam);
+            // Determine if this user is already verified (e.g. link was already clicked/used)
+            try {
+              const statusRes = await apiClient.checkRegistrationStatus('', emailParam);
+              if (statusRes && statusRes.isVerified && !isCancelled) {
+                setStatus('success');
+                setMessage(t('emailAlreadyVerified', 'Your email address is already verified! You can proceed to log in.'));
+                setVerifiedEmail(emailParam);
+                return;
+              }
+            } catch {
+              // Not yet verified
+            }
+          }
+
+          if (!isCancelled) {
+            setStatus('error');
+            if (errorCode === 'otp_expired') {
+              setMessage(cleanDesc || t('otpExpiredMsg', 'Email confirmation link is invalid or has expired. If you recently registered, request a new link below or proceed to log in if already confirmed.'));
+            } else {
+              setMessage(cleanDesc || t('verificationFailed', 'Verification link expired or invalid.'));
+            }
+          }
+          return;
+        }
+
+        // 1b. Check if redirected from Supabase with hash tokens (e.g. #access_token=...&type=signup)
         if (hash && (hash.includes('access_token') || hash.includes('type=signup'))) {
           try {
             const { data } = await supabase.auth.getSession();
             if (!isCancelled) {
               const sessionEmail = (data?.session?.user?.email || '').trim().toLowerCase();
-              // Guard: NEVER use an unrelated cached admin session as the verified citizen
-              const isSuspectSession = sessionEmail.includes('239x1a0551');
-              const verifiedAddr = emailParam || (!isSuspectSession ? sessionEmail : '');
-              
+              const isAdminSession = sessionEmail === 'admin@grievance.gov.in';
+              const verifiedAddr = (!isAdminSession && sessionEmail) ? sessionEmail : emailParam;
+
               if (verifiedAddr) {
                 await apiClient.verifyEmail(verifiedAddr).catch(() => {});
                 setStatus('success');
                 setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
                 setVerifiedEmail(verifiedAddr);
                 setResendEmail(verifiedAddr);
-                window.history.replaceState(null, '', window.location.pathname);
                 return;
               }
             }
@@ -71,23 +104,22 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
           }
         }
 
-        // 1b. Check PKCE code in URL search params (e.g. ?code=...)
+        // 1c. Check PKCE code in URL search params (e.g. ?code=...)
         const code = searchParams.get('code');
         if (code) {
           try {
             const { data } = await supabase.auth.exchangeCodeForSession(code);
             if (!isCancelled) {
               const sessionEmail = (data?.session?.user?.email || '').trim().toLowerCase();
-              const isSuspectSession = sessionEmail.includes('239x1a0551');
-              const verifiedAddr = emailParam || (!isSuspectSession ? sessionEmail : '');
-              
+              const isAdminSession = sessionEmail === 'admin@grievance.gov.in';
+              const verifiedAddr = (!isAdminSession && sessionEmail) ? sessionEmail : emailParam;
+
               if (verifiedAddr) {
                 await apiClient.verifyEmail(verifiedAddr).catch(() => {});
                 setStatus('success');
                 setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
                 setVerifiedEmail(verifiedAddr);
                 setResendEmail(verifiedAddr);
-                window.history.replaceState(null, '', window.location.pathname);
                 return;
               }
             }
@@ -96,7 +128,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
           }
         }
 
-        // 1c. Direct verification via URL email parameter
+        // 1d. Direct verification via URL email parameter
         if (emailParam && emailParam.includes('@')) {
           try {
             await apiClient.verifyEmail(emailParam);
@@ -105,7 +137,6 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
               setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
               setVerifiedEmail(emailParam);
               setResendEmail(emailParam);
-              window.history.replaceState(null, '', window.location.pathname);
               return;
             }
           } catch {

@@ -248,15 +248,40 @@ router.get('/registration-status', async (req, res) => {
     }
 
     const status = await db.getRegistrationVerificationStatus(token || email);
-    if (!status) {
-      return res.status(404).json({ error: 'No active registration verification found.' });
+    if (status) {
+      return res.json({
+        isVerified: status.isVerified,
+        email: status.email,
+        ...(status.isVerified ? { token: status.token } : {})
+      });
     }
 
-    return res.json({
-      isVerified: status.isVerified,
-      email: status.email,
-      ...(status.isVerified ? { token: status.token } : {})
-    });
+    // Also check if user profile is already verified or user is confirmed in Supabase
+    const cleanEmail = email ? email.trim().toLowerCase() : '';
+    if (cleanEmail) {
+      const prof = await db.findProfileByEmail(cleanEmail);
+      if (prof && prof.isEmailVerified && prof.isActive) {
+        return res.json({
+          isVerified: true,
+          email: prof.email
+        });
+      }
+
+      if (supabaseAuth) {
+        try {
+          const { data: { users } } = await supabaseAuth.auth.admin.listUsers();
+          const supaUser = users?.find(u => u.email?.toLowerCase() === cleanEmail);
+          if (supaUser && (supaUser.email_confirmed_at || supaUser.confirmed_at)) {
+            return res.json({
+              isVerified: true,
+              email: cleanEmail
+            });
+          }
+        } catch {}
+      }
+    }
+
+    return res.status(404).json({ error: 'No active registration verification found.' });
   } catch (err: any) {
     return res.status(500).json({ error: 'Failed to check verification status.' });
   }
@@ -696,6 +721,41 @@ router.post('/verify-email', async (req, res) => {
           email: existing.email
         });
       }
+
+      // Check if user is already confirmed in Supabase Auth
+      if (supabaseAuth) {
+        try {
+          const { data: { users } } = await supabaseAuth.auth.admin.listUsers();
+          const supaUser = users?.find(u => u.email?.toLowerCase() === cleanEmail);
+          if (supaUser && (supaUser.email_confirmed_at || supaUser.confirmed_at)) {
+            let prof = await db.findProfileByEmail(cleanEmail);
+            if (!prof) {
+              const meta: any = supaUser.user_metadata || {};
+              prof = await db.createProfile({
+                id: supaUser.id,
+                email: cleanEmail,
+                passwordHash: hashPassword('CitizenSec123!'),
+                fullName: meta.full_name || 'Citizen User',
+                mobile: meta.mobile || '',
+                address: meta.address || '',
+                role: 'CITIZEN',
+                isActive: true,
+                isEmailVerified: true,
+                createdAt: new Date().toISOString()
+              });
+            } else {
+              await db.verifyUserProfileEmail(prof.id);
+            }
+            return res.json({
+              success: true,
+              message: 'Email verified successfully! Your account is active. You can now log in.',
+              email: cleanEmail
+            });
+          }
+        } catch (e) {
+          console.warn('[Supabase auth check in verify-email notice]:', e);
+        }
+      }
     }
 
     // 4. Stored verification token check
@@ -756,25 +816,6 @@ router.post('/login', async (req, res) => {
 
     const cleanEmail = email.trim().toLowerCase();
 
-    // Constraint: A citizen whose email has not been verified is BLOCKED from accessing the application
-    const pending = await db.findPendingRegistrationByEmail(cleanEmail);
-    if (pending) {
-      return res.status(403).json({ 
-        error: 'Please verify your email address before logging in.',
-        isUnverified: true,
-        email: cleanEmail
-      });
-    }
-
-    const unverifiedProfile = await db.findProfileByEmail(cleanEmail);
-    if (unverifiedProfile && (!unverifiedProfile.isEmailVerified || !unverifiedProfile.isActive)) {
-      return res.status(403).json({ 
-        error: 'Please verify your email address before logging in.',
-        isUnverified: true,
-        email: cleanEmail
-      });
-    }
-
     // 1. Check with Supabase Auth if available
     let supaUserConfirmed = true;
     let supaUserId: string | undefined;
@@ -807,6 +848,46 @@ router.post('/login', async (req, res) => {
         if (supaUserId) {
           await db.verifyUserProfileEmail(supaUserId);
         }
+      }
+    }
+
+    // Constraint: Check pending registration
+    const pending = await db.findPendingRegistrationByEmail(cleanEmail);
+    if (pending) {
+      if (supaUserConfirmed && supaUserId) {
+        // User confirmed their email in Supabase! Create/activate profile from pending data
+        await db.createProfile({
+          id: supaUserId,
+          email: cleanEmail,
+          passwordHash: hashPassword(password),
+          fullName: pending.fullName || supaUserMetadata?.full_name || 'Citizen User',
+          mobile: pending.mobile || supaUserMetadata?.mobile || '',
+          address: pending.address || supaUserMetadata?.address || '',
+          role: 'CITIZEN',
+          isActive: true,
+          isEmailVerified: true,
+          createdAt: new Date().toISOString()
+        });
+        await db.removePendingRegistration(pending.token);
+      } else {
+        return res.status(403).json({ 
+          error: 'Please verify your email address before logging in.',
+          isUnverified: true,
+          email: cleanEmail
+        });
+      }
+    }
+
+    const unverifiedProfile = await db.findProfileByEmail(cleanEmail);
+    if (unverifiedProfile && (!unverifiedProfile.isEmailVerified || !unverifiedProfile.isActive)) {
+      if (supaUserConfirmed) {
+        await db.verifyUserProfileEmailByEmail(cleanEmail);
+      } else {
+        return res.status(403).json({ 
+          error: 'Please verify your email address before logging in.',
+          isUnverified: true,
+          email: cleanEmail
+        });
       }
     }
 

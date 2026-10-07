@@ -71,7 +71,16 @@ const MainContent: React.FC = () => {
       if (viewParam && ['home', 'about', 'contact', 'login', 'register', 'verify-email'].includes(viewParam)) {
         return viewParam as PublicNav;
       }
-      if (params.get('action') === 'verify-email' || params.get('token') || (window.location.hash && window.location.hash.includes('type=signup'))) {
+      if (
+        params.get('action') === 'verify-email' || 
+        params.get('token') || 
+        (window.location.hash && (
+          window.location.hash.includes('type=signup') || 
+          window.location.hash.includes('access_token') || 
+          window.location.hash.includes('error=') ||
+          window.location.hash.includes('error_code=')
+        ))
+      ) {
         return 'verify-email';
       }
       if (params.get('verified') === 'true') {
