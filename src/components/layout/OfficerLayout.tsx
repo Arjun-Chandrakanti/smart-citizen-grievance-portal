@@ -61,26 +61,7 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
             </div>
           </div>
 
-          {/* Desktop Nav Items */}
-          <nav className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigate(item.id)}
-                className={`px-3 py-2 text-xs sm:text-sm font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  currentTab === item.id
-                    ? 'text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                {item.icon}
-                {item.label}
-              </button>
-            ))}
-          </nav>
-
-          {/* Right Controls */}
+          {/* Right Controls - Essential elements only */}
           <div className="flex items-center gap-2">
             {/* Language Selector */}
             <LanguageSelector variant="header" className="scale-95" />
@@ -121,8 +102,8 @@ export const OfficerLayout: React.FC<OfficerLayoutProps> = ({
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              aria-label="Toggle navigation menu"
-              title="Menu"
+              aria-label={t('toggleMenu', 'Toggle navigation menu')}
+              title={t('menu', 'Menu')}
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>

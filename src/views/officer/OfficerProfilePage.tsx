@@ -7,20 +7,22 @@ import {
   Briefcase, 
   CheckCircle2, 
   Clock, 
-  ShieldCheck,
-  Lock,
-  KeyRound,
-  AlertCircle,
-  RefreshCw,
-  Eye,
-  EyeOff
+  ShieldCheck, 
+  Lock, 
+  KeyRound, 
+  AlertCircle, 
+  RefreshCw, 
+  Eye, 
+  EyeOff 
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 import { apiClient } from '../../api/client.ts';
 import type { OfficerStats } from '../../types.ts';
 
 export const OfficerProfilePage: React.FC = () => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [stats, setStats] = useState<OfficerStats | null>(null);
 
   // Change Password state
@@ -44,17 +46,17 @@ export const OfficerProfilePage: React.FC = () => {
     setPasswordSuccess(null);
 
     if (!currentPassword || !newPassword) {
-      setPasswordError('Please provide both current and new passwords.');
+      setPasswordError(t('provideCurrentAndNewPw', 'Please provide both current and new passwords.'));
       return;
     }
 
     if (newPassword.length < 6) {
-      setPasswordError('New password must be at least 6 characters long.');
+      setPasswordError(t('passwordMinLength', 'New password must be at least 6 characters long.'));
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordError('New password and confirm password do not match.');
+      setPasswordError(t('passwordsDoNotMatch', 'New password and confirm password do not match.'));
       return;
     }
 
@@ -65,7 +67,7 @@ export const OfficerProfilePage: React.FC = () => {
         newPassword,
         confirmPassword
       });
-      setPasswordSuccess('Password updated successfully!');
+      setPasswordSuccess(t('passwordUpdatedSuccess', 'Password updated successfully!'));
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
@@ -74,7 +76,7 @@ export const OfficerProfilePage: React.FC = () => {
         setPasswordSuccess(null);
       }, 2500);
     } catch (err: any) {
-      setPasswordError(err.message || 'Failed to update password. Please check your current password.');
+      setPasswordError(err.message || t('updatePwFailed', 'Failed to update password. Please check your current password.'));
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -83,9 +85,9 @@ export const OfficerProfilePage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Field Officer Profile</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{t('fieldOfficerProfile', 'Field Officer Profile')}</h1>
         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-          Designated officer credentials and real-time workload statistics.
+          {t('officerProfileSubtitle', 'Designated officer credentials and real-time workload statistics.')}
         </p>
       </div>
 
@@ -98,12 +100,12 @@ export const OfficerProfilePage: React.FC = () => {
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">{user?.fullName}</h2>
               <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                OFFICER
+                {t('officer', 'OFFICER')}
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-1.5">
               <Building className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              {user?.departmentName || 'Civic Services Department'}
+              {user?.departmentName || t('civicServices', 'Civic Services Department')}
             </p>
           </div>
         </div>
@@ -111,7 +113,7 @@ export const OfficerProfilePage: React.FC = () => {
         {/* Info Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 space-y-1">
-            <span className="text-slate-400 dark:text-slate-500 font-medium block">Official Email</span>
+            <span className="text-slate-400 dark:text-slate-500 font-medium block">{t('officialEmail', 'Official Email')}</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <Mail className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
               {user?.email}
@@ -119,26 +121,26 @@ export const OfficerProfilePage: React.FC = () => {
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 space-y-1">
-            <span className="text-slate-400 dark:text-slate-500 font-medium block">Contact Mobile</span>
+            <span className="text-slate-400 dark:text-slate-500 font-medium block">{t('contactMobile', 'Contact Mobile')}</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <Phone className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              {user?.mobile || 'Not recorded'}
+              {user?.mobile || t('notRecorded', 'Not recorded')}
             </span>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 space-y-1">
-            <span className="text-slate-400 dark:text-slate-500 font-medium block">Jurisdiction Department</span>
+            <span className="text-slate-400 dark:text-slate-500 font-medium block">{t('jurisdictionDept', 'Jurisdiction Department')}</span>
             <span className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <Building className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
-              {user?.departmentName || 'General Municipal Workdesk'}
+              {user?.departmentName || t('generalMunicipalWorkdesk', 'General Municipal Workdesk')}
             </span>
           </div>
 
           <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 space-y-1">
-            <span className="text-slate-400 dark:text-slate-500 font-medium block">Account Status</span>
+            <span className="text-slate-400 dark:text-slate-500 font-medium block">{t('accountStatus', 'Account Status')}</span>
             <span className="font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              Active & Authorized
+              {t('activeAuthorized', 'Active & Authorized')}
             </span>
           </div>
         </div>
@@ -147,20 +149,20 @@ export const OfficerProfilePage: React.FC = () => {
         {stats && (
           <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
             <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-3">
-              Field Workload Performance
+              {t('fieldWorkloadPerformance', 'Field Workload Performance')}
             </h4>
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700">
                 <span className="text-xl font-bold text-slate-900 dark:text-white block">{stats.assigned}</span>
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">Total Cases</span>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">{t('totalCases', 'Total Cases')}</span>
               </div>
               <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-100 dark:border-amber-800/60">
                 <span className="text-xl font-bold text-amber-700 dark:text-amber-400 block">{stats.inProgress}</span>
-                <span className="text-[11px] text-amber-800 dark:text-amber-300">In Progress</span>
+                <span className="text-[11px] text-amber-800 dark:text-amber-300">{t('inProgress', 'In Progress')}</span>
               </div>
               <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-100 dark:border-emerald-800/60">
                 <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400 block">{stats.resolved}</span>
-                <span className="text-[11px] text-emerald-800 dark:text-emerald-300">Resolved</span>
+                <span className="text-[11px] text-emerald-800 dark:text-emerald-300">{t('resolved', 'Resolved')}</span>
               </div>
             </div>
           </div>
@@ -175,8 +177,8 @@ export const OfficerProfilePage: React.FC = () => {
               <KeyRound className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Account Security</h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Update officer portal password</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t('accountSecurity', 'Account Security')}</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t('updateOfficerPassword', 'Update officer portal password')}</p>
             </div>
           </div>
           <button
@@ -188,7 +190,7 @@ export const OfficerProfilePage: React.FC = () => {
             }}
             className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           >
-            {showPasswordForm ? 'Cancel' : 'Change Password'}
+            {showPasswordForm ? t('cancel', 'Cancel') : t('changePassword', 'Change Password')}
           </button>
         </div>
 
@@ -210,7 +212,7 @@ export const OfficerProfilePage: React.FC = () => {
           <form onSubmit={handleChangePassword} className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-700">
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Current Password
+                {t('currentPassword', 'Current Password')}
               </label>
               <div className="relative">
                 <input
@@ -218,7 +220,7 @@ export const OfficerProfilePage: React.FC = () => {
                   required
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Enter current password"
+                  placeholder={t('enterCurrentPassword', 'Enter current password')}
                   className="w-full pl-9 pr-10 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
                 <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-2.5" />
@@ -234,7 +236,7 @@ export const OfficerProfilePage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                New Password
+                {t('newPasswordLabel', 'New Password')}
               </label>
               <div className="relative">
                 <input
@@ -243,7 +245,7 @@ export const OfficerProfilePage: React.FC = () => {
                   minLength={6}
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="At least 6 characters"
+                  placeholder={t('atLeastSixChars', 'At least 6 characters')}
                   className="w-full pl-9 pr-10 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
                 <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-2.5" />
@@ -259,7 +261,7 @@ export const OfficerProfilePage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                Confirm New Password
+                {t('confirmPasswordLabel', 'Confirm New Password')}
               </label>
               <div className="relative">
                 <input
@@ -268,7 +270,7 @@ export const OfficerProfilePage: React.FC = () => {
                   minLength={6}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter new password"
+                  placeholder={t('reenterNewPassword', 'Re-enter new password')}
                   className="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
                 />
                 <Lock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-2.5" />
@@ -284,10 +286,10 @@ export const OfficerProfilePage: React.FC = () => {
                 {isUpdatingPassword ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    <span>Updating...</span>
+                    <span>{t('updating', 'Updating...')}</span>
                   </>
                 ) : (
-                  <span>Update Password</span>
+                  <span>{t('updatePasswordBtn', 'Update Password')}</span>
                 )}
               </button>
             </div>

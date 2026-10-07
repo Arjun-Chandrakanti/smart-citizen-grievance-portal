@@ -71,13 +71,35 @@ export interface RemarkItem {
   createdAt: string;
 }
 
+export type FeedbackReviewStatus = 'PENDING' | 'VERIFIED' | 'REOPENED';
+
 export interface GrievanceFeedback {
   id: string;
   grievanceId: string;
   citizenId: string;
+  citizenName?: string;
+  citizenMobile?: string;
   rating: number;
   comment?: string;
+  reviewStatus?: FeedbackReviewStatus;
+  reviewedBy?: string;
+  reviewedByName?: string;
+  reviewedAt?: string;
+  reviewRemarks?: string;
   createdAt: string;
+  // Associated grievance details for Admin review
+  trackingId?: string;
+  categoryName?: string;
+  departmentName?: string;
+  description?: string;
+  wardArea?: string;
+  locationAddress?: string;
+  currentStatus?: GrievanceStatus;
+  assignedOfficerId?: string;
+  assignedOfficerName?: string;
+  resolutionEvidenceUrl?: string;
+  resolutionNotes?: string;
+  resolvedAt?: string;
 }
 
 export interface Grievance {

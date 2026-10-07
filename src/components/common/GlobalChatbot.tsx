@@ -225,7 +225,7 @@ export const GlobalChatbot: React.FC = () => {
             }}
             title={t('chatbotTooltip', 'AI Civic Assistant')}
             aria-label={t('chatbotAriaLabel', 'Open AI Civic Assistant')}
-            className="group relative flex items-center justify-center h-12 w-12 md:hover:w-auto md:hover:px-4 md:hover:gap-2.5 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-full shadow-lg hover:shadow-2xl transition-all duration-300 ease-out cursor-pointer focus:outline-none focus:ring-4 focus:ring-blue-500/40 select-none overflow-hidden shrink-0"
+            className="group relative flex items-center justify-start h-12 w-12 hover:w-64 sm:hover:w-72 focus-visible:w-64 sm:focus-visible:w-72 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-full shadow-lg hover:shadow-2xl transition-[width,padding,box-shadow] duration-300 ease-out cursor-pointer focus:outline-none focus:ring-4 focus:ring-blue-500/40 select-none overflow-hidden shrink-0 px-3.5 hover:px-4"
           >
             {/* Centered chat icon with online status indicator */}
             <div className="relative shrink-0 flex items-center justify-center">
@@ -234,12 +234,12 @@ export const GlobalChatbot: React.FC = () => {
             </div>
 
             {/* Localized label smoothly expanded on desktop hover */}
-            <span className="max-w-0 opacity-0 overflow-hidden whitespace-nowrap md:group-hover:max-w-xs md:group-hover:opacity-100 transition-all duration-300 ease-out font-semibold text-xs sm:text-sm tracking-tight text-white">
+            <span className="ml-2.5 max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs group-hover:opacity-100 group-focus-visible:max-w-xs group-focus-visible:opacity-100 transition-all duration-300 ease-out font-semibold text-xs sm:text-sm tracking-tight text-white truncate">
               {t('chatbotTitle', 'Civic AI Assistant')}
             </span>
 
             {/* Sparkle icon that displays when expanded on hover */}
-            <Sparkles className="w-0 opacity-0 overflow-hidden md:group-hover:w-4 md:group-hover:opacity-100 text-blue-200 transition-all duration-300 ease-out shrink-0 group-hover:rotate-12" />
+            <Sparkles className="w-0 opacity-0 overflow-hidden group-hover:w-4 group-hover:opacity-100 group-focus-visible:w-4 group-focus-visible:opacity-100 text-blue-200 transition-all duration-300 ease-out shrink-0 group-hover:rotate-12 ml-auto" />
           </button>
         )}
 

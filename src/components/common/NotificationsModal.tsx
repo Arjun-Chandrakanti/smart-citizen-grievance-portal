@@ -1,6 +1,7 @@
 import React from 'react';
 import { Bell, Check, CheckCheck, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 interface NotificationsModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
   onSelectGrievance
 }) => {
   const { notifications, unreadCount, markNotificationRead, markAllNotificationsRead } = useAuth();
+  const { t } = useLanguage();
 
   if (!isOpen) return null;
 
@@ -26,10 +28,10 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/90">
           <div className="flex items-center gap-2">
             <Bell className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-            <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-base">Notifications</h3>
+            <h3 className="font-semibold text-slate-800 dark:text-slate-100 text-base">{t('notifications', 'Notifications')}</h3>
             {unreadCount > 0 && (
               <span className="bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-semibold px-2 py-0.5 rounded-full">
-                {unreadCount} new
+                {unreadCount} {t('newNotifications', 'new')}
               </span>
             )}
           </div>
@@ -41,7 +43,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                 className="text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium flex items-center gap-1 cursor-pointer px-2 py-1 rounded hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors"
               >
                 <CheckCheck className="w-3.5 h-3.5" />
-                Mark all read
+                {t('markAllAsRead', 'Mark all read')}
               </button>
             )}
             <button
@@ -59,9 +61,9 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
           {notifications.length === 0 ? (
             <div className="py-12 text-center text-slate-500 dark:text-slate-400">
               <Bell className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
-              <p className="font-medium text-slate-700 dark:text-slate-200">No notifications available.</p>
+              <p className="font-medium text-slate-700 dark:text-slate-200">{t('noNotifications', 'No notifications available.')}</p>
               <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                You will be notified whenever a real grievance event occurs.
+                {t('noNotificationsDesc', 'You will be notified whenever a real grievance event occurs.')}
               </p>
             </div>
           ) : (
@@ -90,7 +92,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                       }}
                       className="mt-2 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold underline underline-offset-2 inline-flex items-center gap-1 cursor-pointer"
                     >
-                      View Grievance Details &rarr;
+                      {t('viewGrievanceDetails', 'View Grievance Details')} &rarr;
                     </button>
                   )}
                 </div>
@@ -98,7 +100,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
                   <button
                     type="button"
                     onClick={() => markNotificationRead(item.id)}
-                    title="Mark as read"
+                    title={t('markAsRead', 'Mark as read')}
                     className="text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 p-1 hover:bg-slate-100 dark:hover:bg-slate-700 rounded"
                   >
                     <Check className="w-4 h-4" />
@@ -116,7 +118,7 @@ export const NotificationsModal: React.FC<NotificationsModalProps> = ({
             onClick={onClose}
             className="px-4 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-600 cursor-pointer shadow-xs transition-colors"
           >
-            Close
+            {t('close', 'Close')}
           </button>
         </div>
       </div>

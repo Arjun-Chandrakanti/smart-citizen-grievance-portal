@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useLanguage } from '../../context/LanguageContext.tsx';
-import { LanguageSelector } from '../../components/common/LanguageSelector.tsx';
 import { apiClient } from '../../api/client.ts';
 import type { UserRole } from '../../types.ts';
 
@@ -111,14 +110,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       console.error('[Sign In Failed]:', err);
       const rawMessage = (err?.message || '').toLowerCase();
 
-      if (err?.message && !err.message.includes('object Object')) {
-        setError(err.message);
-      } else if (rawMessage.includes('invalid role') || rawMessage.includes('role')) {
+      if (rawMessage.includes('invalid role') || rawMessage.includes('role')) {
         setError(t('invalidRoleAccount', 'Invalid role for this account. Please select the corresponding role tab above.'));
-      } else if (rawMessage.includes('deactivated')) {
+      } else if (rawMessage.includes('deactivated') || rawMessage.includes('inactive')) {
         setError(t('accountInactive', 'Your account is currently inactive. Please contact the portal administrator.'));
-      } else if (rawMessage.includes('verify your email')) {
+      } else if (rawMessage.includes('verify your email') || rawMessage.includes('not verified')) {
         setError(t('verificationRequired', 'Please verify your email address before logging in.'));
+      } else if (rawMessage.includes('invalid') || rawMessage.includes('credential') || rawMessage.includes('password') || rawMessage.includes('not found') || rawMessage.includes('user')) {
+        setError(t('invalidCredentials', 'Invalid email or password.'));
+      } else if (err?.message && !err.message.includes('object Object')) {
+        setError(err.message);
       } else {
         setError(t('invalidCredentials', 'Invalid email or password.'));
       }
@@ -218,11 +219,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       <div className="w-full max-w-md">
         
         {/* Main Card */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8 transition-colors relative">
-          <div className="absolute top-4 right-4 sm:top-5 sm:right-5">
-            <LanguageSelector variant="compact" className="scale-90 origin-top-right" />
-          </div>
-          
+        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8 transition-colors">
           {/* Header / Branding */}
           <div className="text-center mb-6">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900 mb-3">

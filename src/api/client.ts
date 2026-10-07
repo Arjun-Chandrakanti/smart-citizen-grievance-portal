@@ -2,6 +2,8 @@ import type {
   UserProfile, 
   UserRole, 
   Grievance, 
+  GrievanceFeedback,
+  FeedbackReviewStatus,
   PublicStats, 
   CitizenStats, 
   OfficerStats, 
@@ -75,6 +77,8 @@ export const apiClient = {
       err.status = response.status;
       err.details = data.details;
       err.isUnverified = data.isUnverified;
+      err.code = data.code;
+      err.error = data.error;
       throw err;
     }
 
@@ -147,6 +151,7 @@ export const apiClient = {
       success: boolean;
       message: string;
       email: string;
+      token?: string;
     }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(data)
@@ -287,6 +292,7 @@ export const apiClient = {
   },
 
   async lodgeGrievance(data: {
+    departmentId?: string;
     categoryId: string;
     description: string;
     locationAddress: string;
@@ -367,6 +373,10 @@ export const apiClient = {
     return this.request<Grievance>(`/api/admin/grievances/${id}`);
   },
 
+  async getAdminGrievanceById(id: string): Promise<Grievance> {
+    return this.request<Grievance>(`/api/admin/grievances/${id}`);
+  },
+
   async assignOfficer(id: string, officerId: string, remarks?: string) {
     return this.request<{ message: string; grievance: Grievance }>(`/api/admin/grievances/${id}/assign`, {
       method: 'POST',
@@ -378,6 +388,13 @@ export const apiClient = {
     return this.request<{ message: string; grievance: Grievance }>(`/api/admin/grievances/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, remarks })
+    });
+  },
+
+  async reassignGrievanceDepartmentAdmin(id: string, departmentId: string, remarks?: string) {
+    return this.request<{ message: string; grievance: Grievance }>(`/api/admin/grievances/${id}/department`, {
+      method: 'PATCH',
+      body: JSON.stringify({ departmentId, remarks })
     });
   },
 
@@ -444,6 +461,28 @@ export const apiClient = {
       totalResolved: number;
       overdueActive: number;
     }>('/api/admin/reports');
+  },
+
+  async getFeedbackReviews(reviewStatus?: FeedbackReviewStatus): Promise<GrievanceFeedback[]> {
+    const query = reviewStatus ? `?reviewStatus=${encodeURIComponent(reviewStatus)}` : '';
+    const res = await this.request<any>(`/api/admin/feedback-reviews${query}`).catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
+  },
+
+  async verifyResolution(grievanceId: string, remarks?: string): Promise<{ message: string; feedback: GrievanceFeedback; grievance: Grievance }> {
+    return this.request<{ message: string; feedback: GrievanceFeedback; grievance: Grievance }>(`/api/admin/feedback-reviews/${grievanceId}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ remarks })
+    });
+  },
+
+  async reopenGrievance(grievanceId: string, reason: string): Promise<{ message: string; feedback: GrievanceFeedback; grievance: Grievance }> {
+    return this.request<{ message: string; feedback: GrievanceFeedback; grievance: Grievance }>(`/api/admin/feedback-reviews/${grievanceId}/reopen`, {
+      method: 'POST',
+      body: JSON.stringify({ reason })
+    });
   },
 
   // Notifications

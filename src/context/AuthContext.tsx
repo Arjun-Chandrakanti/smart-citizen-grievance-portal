@@ -23,7 +23,7 @@ interface AuthContextType {
     confirmPassword?: string;
     address?: string;
     registrationToken?: string;
-  }) => Promise<{ success: boolean; message: string; email: string }>;
+  }) => Promise<{ success: boolean; message: string; email: string; token?: string }>;
   logout: () => void;
   refreshUser: () => Promise<void>;
   notifications: NotificationItem[];

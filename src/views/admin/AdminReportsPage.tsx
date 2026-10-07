@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { BarChart3, PieChart, CheckCircle2, AlertTriangle, Clock, RefreshCw, Layers, Building2 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 export const AdminReportsPage: React.FC = () => {
+  const { t } = useLanguage();
   const [reports, setReports] = useState<{
     totalGrievances: number;
     statusCounts: Record<string, number>;
@@ -37,9 +39,9 @@ export const AdminReportsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Administrative SLA & Analytics Reports</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{t('reportsTitle', 'Administrative SLA & Analytics Reports')}</h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Audit civic resolution metrics, department turnaround efficiency, and overall SLA compliance.
+            {t('reportsSubtitle', 'Audit civic resolution metrics, department turnaround efficiency, and overall SLA compliance.')}
           </p>
         </div>
         <button
@@ -58,47 +60,47 @@ export const AdminReportsPage: React.FC = () => {
             {/* SLA Compliance Rate */}
             <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-                SLA Compliance Rate
+                {t('slaComplianceRate', 'SLA Compliance Rate')}
               </span>
               <div className="text-3xl font-extrabold text-indigo-700 dark:text-indigo-400 tracking-tight">
                 {reports.slaComplianceRate}%
               </div>
               <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
-                {reports.onTimeResolutions} on-time resolutions / {reports.totalResolved} total resolved
+                {reports.onTimeResolutions} {t('onTimeResolutions', 'on-time resolutions')} / {reports.totalResolved} {t('statusResolved', 'Resolved')}
               </p>
             </div>
 
             {/* Total Registered */}
             <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-                Total Grievances
+                {t('totalGrievances', 'Total Grievances')}
               </span>
               <div className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
                 {reports.totalGrievances}
               </div>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Logged across all wards</p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('loggedAcrossWards', 'Logged across all wards')}</p>
             </div>
 
             {/* Resolved */}
             <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-                Resolved Complaints
+                {t('resolvedComplaints', 'Resolved Complaints')}
               </span>
               <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tracking-tight">
                 {reports.totalResolved}
               </div>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Field verified completions</p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('fieldVerifiedCompletions', 'Field verified completions')}</p>
             </div>
 
             {/* Overdue Active */}
             <div className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
-                Active SLA Overdue
+                {t('activeSlaOverdue', 'Active SLA Overdue')}
               </span>
               <div className="text-3xl font-extrabold text-rose-600 dark:text-rose-400 tracking-tight">
                 {reports.overdueActive}
               </div>
-              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">Immediate intervention required</p>
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">{t('immediateInterventionRequired', 'Immediate intervention required')}</p>
             </div>
           </div>
 
@@ -106,22 +108,22 @@ export const AdminReportsPage: React.FC = () => {
           <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-4 transition-colors">
             <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
               <Building2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              Civic Department Resolution Performance
+              {t('departmentPerformance', 'Civic Department Resolution Performance')}
             </h3>
 
             {reports.departmentReport.length === 0 ? (
-              <p className="text-xs text-slate-400 dark:text-slate-500 italic">No departmental grievance data recorded yet.</p>
+              <p className="text-xs text-slate-400 dark:text-slate-500 italic">{t('noDeptDataRecorded', 'No departmental grievance data recorded yet.')}</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs text-slate-600 dark:text-slate-300">
                   <thead className="bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-200 uppercase font-semibold border-b border-slate-200 dark:border-slate-700">
                     <tr>
-                      <th className="py-3 px-4">Department</th>
-                      <th className="py-3 px-4">Code</th>
-                      <th className="py-3 px-4 text-center">Total Cases</th>
-                      <th className="py-3 px-4 text-center">Resolved</th>
-                      <th className="py-3 px-4 text-center">Overdue</th>
-                      <th className="py-3 px-4 text-right">Resolution Rate</th>
+                      <th className="py-3 px-4">{t('department', 'Department')}</th>
+                      <th className="py-3 px-4">{t('code', 'Code')}</th>
+                      <th className="py-3 px-4 text-center">{t('totalCases', 'Total Cases')}</th>
+                      <th className="py-3 px-4 text-center">{t('statusResolved', 'Resolved')}</th>
+                      <th className="py-3 px-4 text-center">{t('overdue', 'Overdue')}</th>
+                      <th className="py-3 px-4 text-right">{t('resolutionRate', 'Resolution Rate')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
@@ -150,7 +152,7 @@ export const AdminReportsPage: React.FC = () => {
           <div className="bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-4 transition-colors">
             <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
               <Layers className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              Category Breakdown
+              {t('categoryDistribution', 'Category Breakdown')}
             </h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -158,7 +160,7 @@ export const AdminReportsPage: React.FC = () => {
                 <div key={cat.categoryId || cat.categoryName || `cat-${index}`} className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 space-y-2">
                   <div className="flex justify-between items-center">
                     <h4 className="font-semibold text-slate-900 dark:text-white text-xs">{cat.categoryName}</h4>
-                    <span className="font-bold text-indigo-700 dark:text-indigo-400 text-xs">{cat.total} total</span>
+                    <span className="font-bold text-indigo-700 dark:text-indigo-400 text-xs">{cat.total} {t('totalRecords', 'total')}</span>
                   </div>
                   <div className="w-full bg-slate-200 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
                     <div
@@ -169,8 +171,8 @@ export const AdminReportsPage: React.FC = () => {
                     />
                   </div>
                   <div className="flex justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                    <span>Resolved: {cat.resolved}</span>
-                    <span>Pending: {cat.total - cat.resolved}</span>
+                    <span>{t('statusResolved', 'Resolved')}: {cat.resolved}</span>
+                    <span>{t('pendingCases', 'Pending')}: {cat.total - cat.resolved}</span>
                   </div>
                 </div>
               ))}
@@ -181,3 +183,4 @@ export const AdminReportsPage: React.FC = () => {
     </div>
   );
 };
+

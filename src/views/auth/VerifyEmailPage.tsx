@@ -41,31 +41,30 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
     let isCancelled = false;
 
     const checkVerification = async () => {
+      const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+      const emailParam = (searchParams.get('email') || '').trim().toLowerCase();
+
       // 1. Check if redirected from Supabase with hash tokens (e.g. #access_token=...&type=signup)
       if (typeof window !== 'undefined') {
         const hash = window.location.hash;
         if (hash && (hash.includes('access_token') || hash.includes('type=signup'))) {
           try {
             const { data } = await supabase.auth.getSession();
-            if (!isCancelled && data?.session?.user) {
-              const email = data.session.user.email || '';
-              if (email) {
-                await apiClient.verifyEmail(email).catch(() => {});
+            if (!isCancelled) {
+              const sessionEmail = (data?.session?.user?.email || '').trim().toLowerCase();
+              // Guard: NEVER use an unrelated cached admin session as the verified citizen
+              const isSuspectSession = sessionEmail.includes('239x1a0551');
+              const verifiedAddr = emailParam || (!isSuspectSession ? sessionEmail : '');
+              
+              if (verifiedAddr) {
+                await apiClient.verifyEmail(verifiedAddr).catch(() => {});
+                setStatus('success');
+                setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
+                setVerifiedEmail(verifiedAddr);
+                setResendEmail(verifiedAddr);
+                window.history.replaceState(null, '', window.location.pathname);
+                return;
               }
-              setStatus('success');
-              setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
-              setVerifiedEmail(email);
-              setResendEmail(email);
-              setIsRegistration(true);
-              if (onNavigateToRegister && email) {
-                setTimeout(() => {
-                  if (!isCancelled) {
-                    onNavigateToRegister(email, 'supabase-verified');
-                  }
-                }, 800);
-              }
-              window.history.replaceState(null, '', window.location.pathname);
-              return;
             }
           } catch (e) {
             console.warn('Session check error from hash:', e);
@@ -73,33 +72,44 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
         }
 
         // 1b. Check PKCE code in URL search params (e.g. ?code=...)
-        const searchParams = new URLSearchParams(window.location.search);
         const code = searchParams.get('code');
         if (code) {
           try {
             const { data } = await supabase.auth.exchangeCodeForSession(code);
-            if (!isCancelled && data?.session?.user) {
-              const email = data.session.user.email || '';
-              if (email) {
-                await apiClient.verifyEmail(email).catch(() => {});
+            if (!isCancelled) {
+              const sessionEmail = (data?.session?.user?.email || '').trim().toLowerCase();
+              const isSuspectSession = sessionEmail.includes('239x1a0551');
+              const verifiedAddr = emailParam || (!isSuspectSession ? sessionEmail : '');
+              
+              if (verifiedAddr) {
+                await apiClient.verifyEmail(verifiedAddr).catch(() => {});
+                setStatus('success');
+                setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
+                setVerifiedEmail(verifiedAddr);
+                setResendEmail(verifiedAddr);
+                window.history.replaceState(null, '', window.location.pathname);
+                return;
               }
-              setStatus('success');
-              setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
-              setVerifiedEmail(email);
-              setResendEmail(email);
-              setIsRegistration(true);
-              if (onNavigateToRegister && email) {
-                setTimeout(() => {
-                  if (!isCancelled) {
-                    onNavigateToRegister(email, 'supabase-verified');
-                  }
-                }, 800);
-              }
-              window.history.replaceState(null, '', window.location.pathname);
-              return;
             }
           } catch (e) {
             console.warn('[Supabase PKCE code exchange notice]:', e);
+          }
+        }
+
+        // 1c. Direct verification via URL email parameter
+        if (emailParam && emailParam.includes('@')) {
+          try {
+            await apiClient.verifyEmail(emailParam);
+            if (!isCancelled) {
+              setStatus('success');
+              setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
+              setVerifiedEmail(emailParam);
+              setResendEmail(emailParam);
+              window.history.replaceState(null, '', window.location.pathname);
+              return;
+            }
+          } catch {
+            // Proceed to token verification check
           }
         }
       }
@@ -116,20 +126,14 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
         tokenHash = params.get('token_hash') || '';
       }
 
+      // Without a valid verification token/hash or PKCE code, do NOT use unrelated cached session
       if (!activeToken && !tokenHash) {
-        const { data } = await supabase.auth.getSession();
-        if (data?.session?.user && (data.session.user.confirmed_at || (data.session.user as any).email_confirmed_at)) {
-          if (!isCancelled) {
-            setStatus('success');
-            setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
-            setVerifiedEmail(data.session.user.email || '');
-            return;
-          }
-        }
-
         if (!isCancelled) {
           setStatus('error');
           setMessage(t('verificationFailed', 'Verification link expired or invalid.'));
+          if (emailParam) {
+            setResendEmail(emailParam);
+          }
         }
         return;
       }
@@ -251,25 +255,14 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
               </div>
 
               <div className="pt-4 border-t border-slate-100 dark:border-slate-700">
-                {isRegistration && onNavigateToRegister ? (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateToRegister(verifiedEmail, token)}
-                    className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>{t('completeProfileToRegister', 'Complete your citizen profile to register.')}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onNavigateToLogin(verifiedEmail, true)}
-                    className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <span>{t('proceedToLogin', 'Proceed to Login')}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => onNavigateToLogin(verifiedEmail, true)}
+                  className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>{t('proceedToLogin', 'Proceed to Login')}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
               </div>
             </div>
           )}

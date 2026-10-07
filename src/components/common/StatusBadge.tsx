@@ -3,7 +3,7 @@ import type { GrievanceStatus } from '../../types.ts';
 import { useLanguage } from '../../context/LanguageContext.tsx';
 
 interface StatusBadgeProps {
-  status: GrievanceStatus;
+  status: GrievanceStatus | 'REJECTED';
   size?: 'sm' | 'md' | 'lg';
 }
 

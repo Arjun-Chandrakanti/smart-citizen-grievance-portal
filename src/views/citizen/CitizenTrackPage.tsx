@@ -48,7 +48,7 @@ export const CitizenTrackPage: React.FC = () => {
             required
             value={trackingIdInput}
             onChange={(e) => setTrackingIdInput(e.target.value.toUpperCase())}
-            placeholder={t('trackingPlaceholder', 'e.g. GRV-2026-10293')}
+            placeholder={t('trackingPlaceholder', 'e.g. MUN-2026-00001, PWD-2026-00001')}
             className="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <button

@@ -22,11 +22,26 @@ router.get('/stats', async (req: AuthenticatedRequest, res) => {
 // Lodge a new Grievance
 router.post('/grievances', async (req: AuthenticatedRequest, res) => {
   try {
-    const { categoryId, description, locationAddress, wardArea, latitude, longitude, evidenceUrl } = req.body;
+    const { departmentId, categoryId, description, locationAddress, wardArea, latitude, longitude, evidenceUrl } = req.body;
 
     if (!categoryId) {
       return res.status(400).json({ error: 'Please select a grievance category.' });
     }
+
+    const category = await db.findCategoryById(categoryId);
+    if (!category) {
+      return res.status(400).json({ error: 'Selected grievance category was not found.' });
+    }
+
+    const effectiveDeptId = departmentId || category.departmentId;
+    if (!effectiveDeptId) {
+      return res.status(400).json({ error: 'Please select a department for this grievance.' });
+    }
+
+    if (departmentId && category.departmentId && category.departmentId !== departmentId) {
+      return res.status(400).json({ error: 'Selected category does not belong to the selected department.' });
+    }
+
     if (!description || description.trim().length < 10) {
       return res.status(400).json({ error: 'Please provide a detailed description (minimum 10 characters).' });
     }
@@ -39,6 +54,7 @@ router.post('/grievances', async (req: AuthenticatedRequest, res) => {
 
     const grievance = await db.createGrievance({
       citizenId: req.user!.id,
+      departmentId: effectiveDeptId,
       categoryId,
       description: description.trim(),
       locationAddress: locationAddress.trim(),
@@ -114,11 +130,24 @@ router.post('/feedback', async (req: AuthenticatedRequest, res) => {
       return res.status(400).json({ error: 'Feedback can only be submitted after the grievance is resolved.' });
     }
 
+    const existingFeedback = await db.getGrievanceFeedback(grievanceId);
+    if (existingFeedback) {
+      return res.status(409).json({ error: 'Feedback has already been submitted for this grievance.' });
+    }
+
+    const parsedRating = parseInt(rating, 10);
     const feedback = await db.submitFeedback({
       grievanceId,
       citizenId: req.user!.id,
-      rating: parseInt(rating, 10),
+      rating: parsedRating,
       comment: comment?.trim() || ''
+    });
+
+    // Notify administrators of incoming feedback requiring review
+    await db.notifyAdmins({
+      grievanceId,
+      title: 'New Feedback Submitted for Review',
+      message: `Citizen ${req.user!.fullName} submitted feedback (${parsedRating}/5 stars) for resolved grievance ${grievance.trackingId}. Administrative review required.`
     });
 
     return res.status(201).json({

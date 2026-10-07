@@ -90,7 +90,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
       const result = await apiClient.trackPublicGrievance(trackingIdInput.trim());
       setTrackingResult(result);
     } catch (err: any) {
-      setTrackingError(err.message || 'No grievance found with this ID.');
+      setTrackingError(err.message || t('noGrievanceFoundWithId', 'No grievance found with this ID.'));
     } finally {
       setIsTracking(false);
     }
@@ -191,7 +191,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onOpenLogin }) => {
                 type="text"
                 value={trackingIdInput}
                 onChange={(e) => setTrackingIdInput(e.target.value.toUpperCase())}
-                placeholder={t('enterGrievanceId', 'Enter Grievance ID (e.g. GRV-2026-0001)')}
+                placeholder={t('enterGrievanceId', 'Enter Grievance ID (e.g. MUN-2026-00001, PWD-2026-00001)')}
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm font-mono uppercase bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 required
               />

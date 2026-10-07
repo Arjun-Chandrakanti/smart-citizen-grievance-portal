@@ -9,10 +9,18 @@ const router = Router();
 router.use(authMiddleware);
 router.use(requireRole(['OFFICER']));
 
+// Helper to get officer authorized department
+async function getOfficerDepartmentId(req: AuthenticatedRequest): Promise<string | undefined> {
+  if (req.user?.departmentId) return req.user.departmentId;
+  const profile = await db.findProfileById(req.user!.id);
+  return profile?.departmentId;
+}
+
 // Officer dashboard stats
 router.get('/stats', async (req: AuthenticatedRequest, res) => {
   try {
-    const stats = await db.getOfficerStats(req.user!.id);
+    const deptId = await getOfficerDepartmentId(req);
+    const stats = await db.getOfficerStats(req.user!.id, deptId);
     return res.json(stats);
   } catch (err) {
     console.error('Error fetching officer stats:', err);
@@ -20,10 +28,11 @@ router.get('/stats', async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// Officer assigned grievances list
+// Officer assigned grievances list (within authorized department scope)
 router.get('/grievances', async (req: AuthenticatedRequest, res) => {
   try {
-    const grievances = await db.getOfficerGrievances(req.user!.id);
+    const deptId = await getOfficerDepartmentId(req);
+    const grievances = await db.getOfficerGrievances(req.user!.id, deptId);
     return res.json(grievances);
   } catch (err) {
     console.error('Error fetching assigned grievances:', err);
@@ -31,7 +40,7 @@ router.get('/grievances', async (req: AuthenticatedRequest, res) => {
   }
 });
 
-// View specific assigned grievance details
+// View specific assigned grievance details (strictly within authorized department scope)
 router.get('/grievances/:id', async (req: AuthenticatedRequest, res) => {
   try {
     const grievance = await db.findGrievanceById(req.params.id);
@@ -39,9 +48,13 @@ router.get('/grievances/:id', async (req: AuthenticatedRequest, res) => {
       return res.status(404).json({ error: 'Grievance not found.' });
     }
 
-    // Security check: Must be assigned to this officer
-    if (grievance.assignedOfficerId !== req.user!.id) {
-      return res.status(403).json({ error: 'Access denied. You can only view grievances assigned to you.' });
+    const deptId = await getOfficerDepartmentId(req);
+    const isAssigned = grievance.assignedOfficerId === req.user!.id;
+    const isWithinDeptScope = deptId && grievance.departmentId === deptId;
+
+    // Security check: Must be assigned to this officer OR within authorized department scope
+    if (!isAssigned && !isWithinDeptScope) {
+      return res.status(403).json({ error: 'Access denied. You can only access grievances within your authorized department scope.' });
     }
 
     return res.json(grievance);
@@ -68,8 +81,12 @@ router.post('/grievances/:id/status', async (req: AuthenticatedRequest, res) => 
       return res.status(404).json({ error: 'Grievance not found.' });
     }
 
-    if (grievance.assignedOfficerId !== req.user!.id) {
-      return res.status(403).json({ error: 'Access denied. Grievance is not assigned to you.' });
+    const deptId = await getOfficerDepartmentId(req);
+    const isAssigned = grievance.assignedOfficerId === req.user!.id;
+    const isWithinDeptScope = deptId && grievance.departmentId === deptId;
+
+    if (!isAssigned && !isWithinDeptScope) {
+      return res.status(403).json({ error: 'Access denied. You can only update grievances within your authorized department scope.' });
     }
 
     if (newStatus === 'RESOLVED' && !resolutionNotes && !remarks) {

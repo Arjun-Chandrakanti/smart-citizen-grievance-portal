@@ -10,6 +10,7 @@ import {
   Bell, 
   LogOut, 
   ShieldAlert,
+  CheckSquare,
   Menu,
   X
 } from 'lucide-react';
@@ -21,12 +22,13 @@ import { ThemeToggle } from '../../context/ThemeContext.tsx';
 
 export type AdminTab = 
   | 'dashboard' 
+  | 'officers'
+  | 'departments'
+  | 'categories'
   | 'grievances' 
-  | 'departments' 
-  | 'officers' 
-  | 'categories' 
-  | 'sla' 
-  | 'reports';
+  | 'reports'
+  | 'feedback-review'
+  | 'sla';
 
 interface AdminLayoutProps {
   currentTab: AdminTab;
@@ -48,17 +50,18 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: t('dashboard', 'Dashboard'), icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'grievances', label: t('grievances', 'Grievances'), icon: <FileStack className="w-4 h-4" /> },
-    { id: 'departments', label: t('departments', 'Departments'), icon: <Building2 className="w-4 h-4" /> },
     { id: 'officers', label: t('officers', 'Officers'), icon: <Users className="w-4 h-4" /> },
+    { id: 'departments', label: t('departments', 'Departments'), icon: <Building2 className="w-4 h-4" /> },
     { id: 'categories', label: t('categories', 'Categories'), icon: <Layers className="w-4 h-4" /> },
-    { id: 'sla', label: t('slaConfig', 'SLA Config'), icon: <Clock className="w-4 h-4" /> },
+    { id: 'grievances', label: t('grievances', 'Grievances'), icon: <FileStack className="w-4 h-4" /> },
     { id: 'reports', label: t('reports', 'Reports'), icon: <BarChart3 className="w-4 h-4" /> },
+    { id: 'feedback-review', label: t('feedbackReview', 'Feedback Review'), icon: <CheckSquare className="w-4 h-4" /> },
+    { id: 'sla', label: t('slaConfig', 'SLA Config'), icon: <Clock className="w-4 h-4" /> },
   ];
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col transition-colors duration-150">
-      {/* Top Navbar */}
+      {/* Top Navbar - Clean: Only logo/title, user name/role, language, theme, notifications, hamburger */}
       <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           {/* Brand */}
@@ -76,26 +79,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
             </div>
           </div>
 
-          {/* Desktop Nav Items */}
-          <nav className="hidden xl:flex items-center gap-1">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigate(item.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  currentTab === item.id
-                    ? 'text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 font-semibold'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                {item.icon}
-                {item.label}
-              </button>
-            ))}
-          </nav>
-
-          {/* Right Controls */}
+          {/* Right Controls - Essential elements only */}
           <div className="flex items-center gap-2">
             {/* Language Selector */}
             <LanguageSelector variant="header" className="scale-95" />
@@ -136,8 +120,8 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
               type="button"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-              aria-label="Toggle navigation menu"
-              title="Menu"
+              aria-label={t('toggleMenu', 'Toggle navigation menu')}
+              title={t('menu', 'Menu')}
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>

@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Building2, Plus, RefreshCw, CheckCircle2, AlertCircle, Layers } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import type { Department } from '../../types.ts';
+import { useLanguage } from '../../context/LanguageContext.tsx';
 
 export const AdminDepartmentsPage: React.FC = () => {
+  const { t } = useLanguage();
   const [departments, setDepartments] = useState<Department[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -39,7 +41,7 @@ export const AdminDepartmentsPage: React.FC = () => {
       setForm({ name: '', code: '', description: '' });
       fetchDepts();
     } catch (err: any) {
-      setError(err.message || 'Failed to create department.');
+      setError(err.message || t('failedToCreateDepartment', 'Failed to create department.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -49,9 +51,9 @@ export const AdminDepartmentsPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Civic Departments</h1>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">{t('civicDepartmentsTitle', 'Civic Departments')}</h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Municipal divisions responsible for categorizing grievances and field officers.
+            {t('civicDepartmentsSubtitle', 'Municipal divisions responsible for categorizing grievances and field officers.')}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -61,7 +63,7 @@ export const AdminDepartmentsPage: React.FC = () => {
             className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            Add Department
+            {t('addDepartment', 'Add Department')}
           </button>
           <button
             type="button"
@@ -83,7 +85,7 @@ export const AdminDepartmentsPage: React.FC = () => {
               <span className="text-[11px] text-slate-400 dark:text-slate-500">ID: {dept.id.slice(0, 8)}...</span>
             </div>
             <h3 className="font-semibold text-slate-900 dark:text-white text-base">{dept.name}</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{dept.description || 'No description provided.'}</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{dept.description || t('noDescriptionProvided', 'No description provided.')}</p>
           </div>
         ))}
       </div>
@@ -92,7 +94,7 @@ export const AdminDepartmentsPage: React.FC = () => {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
           <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 transition-colors">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
-              <h3 className="font-bold text-slate-900 dark:text-white text-base">Add New Department</h3>
+              <h3 className="font-bold text-slate-900 dark:text-white text-base">{t('addDepartment', 'Add New Department')}</h3>
               <button type="button" onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
                 &times;
               </button>
@@ -106,36 +108,36 @@ export const AdminDepartmentsPage: React.FC = () => {
               )}
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Department Name *</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{t('departmentName', 'Department Name')} *</label>
                 <input
                   type="text"
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. Parks & Recreation"
+                  placeholder={t('deptNamePlaceholder', 'e.g. Parks & Recreation')}
                   className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Department Code *</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{t('departmentCode', 'Department Code')} *</label>
                 <input
                   type="text"
                   required
                   value={form.code}
                   onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
-                  placeholder="e.g. PARK"
+                  placeholder={t('deptCodePlaceholder', 'e.g. PARK')}
                   className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 uppercase font-mono"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Description</label>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">{t('departmentDescription', 'Description')}</label>
                 <textarea
                   rows={2}
                   value={form.description}
                   onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  placeholder="Scope of civic responsibilities..."
+                  placeholder={t('deptDescPlaceholder', 'Scope of civic responsibilities...')}
                   className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
               </div>
@@ -146,14 +148,14 @@ export const AdminDepartmentsPage: React.FC = () => {
                   onClick={() => setShowAddModal(false)}
                   className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
                 >
-                  Cancel
+                  {t('cancel', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs cursor-pointer transition-colors"
                 >
-                  {isSubmitting ? 'Saving...' : 'Create Department'}
+                  {isSubmitting ? t('saving', 'Saving...') : t('createDepartment', 'Create Department')}
                 </button>
               </div>
             </form>
@@ -163,3 +165,4 @@ export const AdminDepartmentsPage: React.FC = () => {
     </div>
   );
 };
+

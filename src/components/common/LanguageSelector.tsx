@@ -11,7 +11,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
   variant = 'header',
   className = ''
 }) => {
-  const { currentLang, languages, setLanguage } = useLanguage();
+  const { currentLang, languages, setLanguage, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -61,7 +61,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
         className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer select-none bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-xs hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
           isOpen ? 'ring-2 ring-blue-500/30 border-blue-500' : ''
         }`}
-        title="Select Language / भाषा चुनें"
+        title={t('selectLanguage', 'Select Language')}
       >
         <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
         <span className="font-medium text-slate-800 dark:text-slate-200 tracking-tight">

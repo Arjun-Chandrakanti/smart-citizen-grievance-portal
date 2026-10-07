@@ -10,6 +10,7 @@ import type {
   StatusHistoryItem, 
   RemarkItem, 
   GrievanceFeedback, 
+  FeedbackReviewStatus,
   NotificationItem, 
   GrievanceStatus,
   UserRole,
@@ -72,11 +73,26 @@ export function computeSlaStatus(slaDueAtStr: string, currentStatus: GrievanceSt
   return 'ON_TIME';
 }
 
-// Tracking ID Generator (e.g., GRV-2026-52051)
-export function generateTrackingId(): string {
-  const year = new Date().getFullYear();
-  const rand = Math.floor(10000 + Math.random() * 90000);
-  return `GRV-${year}-${rand}`;
+// Concurrency-Safe Sequential Counter Mutex Lock
+export class AsyncLock {
+  private queues = new Map<string, Promise<void>>();
+  async acquire<T>(key: string, fn: () => Promise<T>): Promise<T> {
+    const current = this.queues.get(key) || Promise.resolve();
+    let release: () => void;
+    const next = new Promise<void>(res => { release = res; });
+    this.queues.set(key, current.then(() => next));
+    try {
+      await current;
+      return await fn();
+    } finally {
+      release!();
+    }
+  }
+}
+
+// Fallback Tracking ID Generator (format: <DEPT>-<YEAR>-<00001>)
+export function generateTrackingId(deptCode = 'MUN', seq = 1, year = new Date().getFullYear()): string {
+  return `${deptCode.toUpperCase()}-${year}-${String(seq).padStart(5, '0')}`;
 }
 
 const GRIEVANCE_SELECT = `
@@ -189,9 +205,28 @@ function mapFeedbackRow(row: any): GrievanceFeedback {
     id: row.id,
     grievanceId: row.grievance_id,
     citizenId: row.citizen_id,
+    citizenName: row.citizen?.full_name || undefined,
+    citizenMobile: row.citizen?.mobile || undefined,
     rating: row.rating,
     comment: row.comment || undefined,
-    createdAt: row.created_at
+    reviewStatus: (row.review_status as any) || 'PENDING',
+    reviewedBy: row.reviewed_by || undefined,
+    reviewedByName: row.reviewer?.full_name || undefined,
+    reviewedAt: row.reviewed_at || undefined,
+    reviewRemarks: row.review_remarks || undefined,
+    createdAt: row.created_at,
+    trackingId: row.grievance?.tracking_id,
+    categoryName: row.grievance?.category?.name,
+    departmentName: row.grievance?.department?.name,
+    description: row.grievance?.description,
+    wardArea: row.grievance?.ward_area,
+    locationAddress: row.grievance?.location_address,
+    currentStatus: row.grievance?.status,
+    assignedOfficerId: row.grievance?.assigned_officer_id,
+    assignedOfficerName: row.grievance?.officer?.full_name,
+    resolutionEvidenceUrl: row.grievance?.resolution_evidence_url,
+    resolutionNotes: row.grievance?.resolution_notes,
+    resolvedAt: row.grievance?.resolved_at
   };
 }
 
@@ -244,6 +279,10 @@ class CentralizedDatabase {
   private memPasswordResetTokens: PasswordResetTokenRecord[] = [];
   private memRegistrationVerifications = new Map<string, RegistrationVerificationRecord>();
 
+  // Concurrency-Safe Sequential Counter Mutex Lock and State
+  private seqLock = new AsyncLock();
+  private memCounters = new Map<string, number>();
+
   constructor() {
     const isHttp = (val?: string) => Boolean(val && (val.startsWith('http://') || val.startsWith('https://')));
     const supabaseUrl = isHttp(process.env.SUPABASE_URL)
@@ -287,96 +326,158 @@ class CentralizedDatabase {
     this.seedInMemoryStore();
   }
 
+  // Atomic & Concurrency-Safe Sequential Grievance ID Generator
+  // Formats: MUN-YYYY-00001, EDU-YYYY-00001, ELE-YYYY-00001, WAT-YYYY-00001, PWD-YYYY-00001
+  public async generateDepartmentTrackingId(deptCode: string, year: number = new Date().getFullYear()): Promise<string> {
+    const cleanCode = (deptCode || 'MUN').trim().toUpperCase();
+    const lockKey = `${cleanCode}-${year}`;
+
+    return this.seqLock.acquire(lockKey, async () => {
+      let maxVal = this.memCounters.get(lockKey) || 0;
+
+      // 1. Check Supabase for latest sequential ID with this department prefix and year
+      if (this.supabase && this.isSupabaseConnected) {
+        try {
+          const { data } = await this.supabase
+            .from('grievances')
+            .select('tracking_id')
+            .like('tracking_id', `${cleanCode}-${year}-%`)
+            .order('tracking_id', { ascending: false })
+            .limit(1);
+
+          if (data && data.length > 0 && data[0].tracking_id) {
+            const parts = data[0].tracking_id.split('-');
+            const num = parseInt(parts[parts.length - 1], 10);
+            if (!isNaN(num) && num > maxVal) {
+              maxVal = num;
+            }
+          }
+        } catch {}
+      }
+
+      // 2. Also check in-memory store
+      for (const g of this.memGrievances.values()) {
+        if (g.trackingId && g.trackingId.startsWith(`${cleanCode}-${year}-`)) {
+          const parts = g.trackingId.split('-');
+          const num = parseInt(parts[parts.length - 1], 10);
+          if (!isNaN(num) && num > maxVal) {
+            maxVal = num;
+          }
+        }
+      }
+
+      const nextVal = maxVal + 1;
+      this.memCounters.set(lockKey, nextVal);
+      return `${cleanCode}-${year}-${String(nextVal).padStart(5, '0')}`;
+    });
+  }
+
   private seedInMemoryStore() {
-    // 1. Departments
-    const deptRoads: Department = {
-      id: '11111111-1111-1111-1111-111111111111',
-      name: 'Roads & Infrastructure',
-      code: 'ROADS',
-      description: 'Road construction, pothole repairs, footpath maintenance, and road safety.',
+    // 1. Canonical Five Departments
+    const deptMun: Department = {
+      id: 'e29a0e87-41c6-4bab-ad6f-8c5ee629ac77',
+      name: 'Municipality',
+      code: 'MUN',
+      description: 'Garbage collection, public bins, street sweeping, dump clearing, and civic sanitation.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
-    const deptSan: Department = {
-      id: '22222222-2222-2222-2222-222222222222',
-      name: 'Sanitation & Waste Management',
-      code: 'SAN',
-      description: 'Garbage collection, public bins, street sweeping, and dump clearing.',
+    const deptPwd: Department = {
+      id: 'cebc60c3-29ac-4efb-997f-ce4c58b810ec',
+      name: 'Public Works',
+      code: 'PWD',
+      description: 'Road construction, government buildings, bridges, and public infrastructure works.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
-    const deptWater: Department = {
-      id: '33333333-3333-3333-3333-333333333333',
-      name: 'Water Supply & Sewerage',
-      code: 'WATER',
-      description: 'Drinking water pipelines, leakage, supply shortages, and sewer pipelines.',
+    const deptWat: Department = {
+      id: '05c77502-3f3d-4cdd-9c80-4617add7021c',
+      name: 'Water Supply',
+      code: 'WAT',
+      description: 'Drinking water pipelines, leakage, supply shortages, and water purification.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
-    const deptDrain: Department = {
-      id: '44444444-4444-4444-4444-444444444444',
-      name: 'Drainage & Stormwater',
-      code: 'DRAIN',
-      description: 'Open storm drains, water-logging, blocked culverts, and canal overflow.',
+    const deptEle: Department = {
+      id: '6b314b18-851c-4cd0-8254-78d61c60a0ab',
+      name: 'Electricity',
+      code: 'ELE',
+      description: 'Power outages, street light failures, electrical transformers, and line hazards.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
-    const deptElec: Department = {
-      id: '55555555-5555-5555-5555-555555555555',
-      name: 'Electrical & Street Lighting',
-      code: 'ELEC',
-      description: 'Street light failures, flickering lamps, exposed wires, and pole damages.',
+    const deptEdu: Department = {
+      id: 'b0a4213a-7034-41c1-8939-0df867d586c6',
+      name: 'Education',
+      code: 'EDU',
+      description: 'Government schools, educational institutions, admissions, and student welfare facilities.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
 
-    [deptRoads, deptSan, deptWater, deptDrain, deptElec].forEach(d => this.memDepartments.set(d.id, d));
+    [deptMun, deptPwd, deptWat, deptEle, deptEdu].forEach(d => this.memDepartments.set(d.id, d));
 
-    // 2. Categories
+    // 2. Categories with Department Associations & SLA Turnarounds
     const catRoads: Category = {
-      id: 'c1111111-1111-1111-1111-111111111111',
+      id: 'e80c247b-fd31-4a78-85a4-d4c8c5d8594d',
       name: 'Roads & Potholes',
-      departmentId: deptRoads.id,
-      departmentName: deptRoads.name,
+      departmentId: deptPwd.id,
+      departmentName: deptPwd.name,
       slaDays: 7,
       description: 'Damaged road surfaces, dangerous potholes, uneven road tarring.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
     const catSan: Category = {
-      id: 'c2222222-2222-2222-2222-222222222222',
+      id: '786b09fc-2376-4881-b4bf-963f37c6d0e1',
       name: 'Sanitation & Garbage',
-      departmentId: deptSan.id,
-      departmentName: deptSan.name,
+      departmentId: deptMun.id,
+      departmentName: deptMun.name,
       slaDays: 3,
       description: 'Accumulated waste, overflowing dumpsters, uncollected garbage.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
     const catWater: Category = {
-      id: 'c3333333-3333-3333-3333-333333333333',
+      id: '7ccddb40-017d-425d-a0f0-54b75e423c84',
       name: 'Water Supply',
-      departmentId: deptWater.id,
-      departmentName: deptWater.name,
+      departmentId: deptWat.id,
+      departmentName: deptWat.name,
       slaDays: 2,
       description: 'Contaminated water, low pressure, broken supply pipelines.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
     const catDrain: Category = {
-      id: 'c4444444-4444-4444-4444-444444444444',
+      id: '3cdba29f-c284-49ad-bdbe-abe3babe7eee',
       name: 'Drainage',
-      departmentId: deptDrain.id,
-      departmentName: deptDrain.name,
+      departmentId: deptMun.id,
+      departmentName: deptMun.name,
       slaDays: 5,
       description: 'Clogged stormwater drains, stagnant sewage water, flooded streets.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
     const catElec: Category = {
-      id: 'c5555555-5555-5555-5555-555555555555',
+      id: '16d97a56-1b14-41fd-83f7-e831d523de0e',
       name: 'Street Lights',
-      departmentId: deptElec.id,
-      departmentName: deptElec.name,
+      departmentId: deptEle.id,
+      departmentName: deptEle.name,
       slaDays: 4,
       description: 'Non-functioning street lamps, dark neighborhood lanes, pole faults.',
       createdAt: '2026-01-01T00:00:00.000Z'
     };
+    const catSchool: Category = {
+      id: '2a111abe-efba-4506-ae82-7abc39664b1b',
+      name: 'School Infrastructure & Facilities',
+      departmentId: deptEdu.id,
+      departmentName: deptEdu.name,
+      slaDays: 5,
+      description: 'Damaged classrooms, benches, blackboard, or boundary walls.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
+    const catMeal: Category = {
+      id: 'b48d75ac-58fe-4361-932c-716fe7f0f2ed',
+      name: 'Midday Meal & Drinking Water in Schools',
+      departmentId: deptEdu.id,
+      departmentName: deptEdu.name,
+      slaDays: 3,
+      description: 'Quality of food, kitchen hygiene, and drinking water availability in schools.',
+      createdAt: '2026-01-01T00:00:00.000Z'
+    };
 
-    [catRoads, catSan, catWater, catDrain, catElec].forEach(c => this.memCategories.set(c.id, c));
-
-    // Zero dummy accounts seeded — Strictly show and query real database data!
+    [catRoads, catSan, catWater, catDrain, catElec, catSchool, catMeal].forEach(c => this.memCategories.set(c.id, c));
   }
 
   public getSupabaseClient(): SupabaseClient | null {
@@ -919,19 +1020,27 @@ class CentralizedDatabase {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  public async getOfficerGrievances(officerId: string): Promise<Grievance[]> {
+  public async getOfficerGrievances(officerId: string, departmentId?: string): Promise<Grievance[]> {
     if (this.supabase && this.isSupabaseConnected) {
       try {
-        const { data, error } = await this.supabase
+        let query = this.supabase
           .from('grievances')
           .select(GRIEVANCE_SELECT)
-          .eq('assigned_officer_id', officerId)
           .order('created_at', { ascending: false });
+
+        if (departmentId) {
+          query = query.or(`department_id.eq.${departmentId},assigned_officer_id.eq.${officerId}`);
+        } else {
+          query = query.eq('assigned_officer_id', officerId);
+        }
+
+        const { data, error } = await query;
 
         if (!error && data) {
           const list = data.map(mapGrievanceRow);
           for (const memG of this.memGrievances.values()) {
-            if (memG.assignedOfficerId === officerId && !list.some(g => g.id === memG.id || g.trackingId === memG.trackingId)) {
+            const inScope = (departmentId && memG.departmentId === departmentId) || memG.assignedOfficerId === officerId;
+            if (inScope && !list.some(g => g.id === memG.id || g.trackingId === memG.trackingId)) {
               list.push(memG);
             }
           }
@@ -941,12 +1050,13 @@ class CentralizedDatabase {
     }
 
     return Array.from(this.memGrievances.values())
-      .filter(g => g.assignedOfficerId === officerId)
+      .filter(g => (departmentId && g.departmentId === departmentId) || g.assignedOfficerId === officerId)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   public async createGrievance(params: {
     citizenId: string;
+    departmentId?: string;
     categoryId: string;
     description: string;
     locationAddress: string;
@@ -961,10 +1071,23 @@ class CentralizedDatabase {
     const citizen = await this.findProfileById(params.citizenId);
     if (!citizen) throw new Error('Citizen user not found.');
 
-    const departmentId = category.departmentId;
-    const departmentName = category.departmentName || (departmentId ? (await this.findDepartmentById(departmentId))?.name : undefined);
+    const departmentId = params.departmentId || category.departmentId;
+    if (!departmentId) throw new Error('Please select a department for this grievance.');
 
-    const trackingId = generateTrackingId();
+    const department = await this.findDepartmentById(departmentId);
+    if (!department) throw new Error('Selected department not found.');
+
+    // Validate category-department relationship
+    if (category.departmentId && category.departmentId !== department.id) {
+      throw new Error('Selected category does not belong to the selected department.');
+    }
+
+    const departmentName = department.name;
+    const deptCode = department.code || 'MUN';
+    const submissionYear = new Date().getFullYear();
+
+    // Atomic, concurrency-safe, department-specific tracking ID (e.g. MUN-2026-00007, PWD-2026-00002)
+    const trackingId = await this.generateDepartmentTrackingId(deptCode, submissionYear);
     const id = crypto.randomUUID();
     const nowIso = new Date().toISOString();
     const slaDueAt = new Date(Date.now() + (category.slaDays || 5) * 24 * 3600 * 1000).toISOString();
@@ -977,7 +1100,7 @@ class CentralizedDatabase {
       citizenMobile: citizen.mobile,
       categoryId: category.id,
       categoryName: category.name,
-      departmentId,
+      departmentId: department.id,
       departmentName,
       description: params.description,
       locationAddress: params.locationAddress,
@@ -999,7 +1122,7 @@ class CentralizedDatabase {
       grievanceId: id,
       status: 'SUBMITTED',
       changedById: citizen.id,
-      remarks: 'Grievance lodged by citizen via portal.'
+      remarks: `Grievance lodged by citizen in ${departmentName} (${category.name}).`
     });
 
     // Notify citizen
@@ -1007,7 +1130,7 @@ class CentralizedDatabase {
       userId: citizen.id,
       grievanceId: id,
       title: 'Grievance Lodged Successfully',
-      message: `Your complaint ${trackingId} has been registered with SLA target ${new Date(slaDueAt).toLocaleDateString()}.`
+      message: `Your complaint ${trackingId} has been registered with ${departmentName} (SLA target: ${new Date(slaDueAt).toLocaleDateString()}).`
     });
 
     // Notify administrators
@@ -1017,11 +1140,11 @@ class CentralizedDatabase {
         userId: admin.id,
         grievanceId: id,
         title: 'New Civic Grievance Submitted',
-        message: `Grievance ${trackingId} in ${category.name} (${params.wardArea}) requires officer assignment.`
+        message: `Grievance ${trackingId} in ${departmentName} / ${category.name} (${params.wardArea}) requires officer assignment.`
       });
     }
 
-    // Attempt Supabase insert
+    // Attempt Supabase insert with database uniqueness protection
     if (this.supabase && this.isSupabaseConnected) {
       try {
         const { data, error } = await this.supabase
@@ -1031,7 +1154,7 @@ class CentralizedDatabase {
             tracking_id: trackingId,
             citizen_id: citizen.id,
             category_id: category.id,
-            department_id: departmentId || null,
+            department_id: department.id,
             description: params.description,
             location_address: params.locationAddress,
             ward_area: params.wardArea,
@@ -1047,6 +1170,8 @@ class CentralizedDatabase {
         if (!error && data) {
           const mapped = mapGrievanceRow(data);
           this.memGrievances.set(mapped.id, mapped);
+        } else if (error) {
+          console.warn('[DB] Supabase grievance insert warning:', error.message);
         }
       } catch (err: any) {
         console.warn('[DB] Supabase grievance insert warning:', err.message);
@@ -1105,6 +1230,65 @@ class CentralizedDatabase {
           })
           .eq('id', grievanceId);
       } catch {}
+    }
+
+    this.saveToDisk();
+    return grievance;
+  }
+
+  // Reassign Department: Preserves original public tracking ID and records change in history
+  public async reassignGrievanceDepartment(
+    grievanceId: string,
+    newDepartmentId: string,
+    adminId: string,
+    remarks?: string
+  ): Promise<Grievance | null> {
+    const grievance = await this.findGrievanceById(grievanceId);
+    if (!grievance) throw new Error('Grievance not found');
+
+    const newDept = await this.findDepartmentById(newDepartmentId);
+    if (!newDept) throw new Error('Target department not found');
+
+    const oldDeptName = grievance.departmentName || 'Previous Department';
+    const originalTrackingId = grievance.trackingId; // PRESERVE ORIGINAL ID
+
+    const nowIso = new Date().toISOString();
+    grievance.departmentId = newDept.id;
+    grievance.departmentName = newDept.name;
+    grievance.updatedAt = nowIso;
+
+    this.memGrievances.set(grievanceId, grievance);
+
+    const historyRemarks = remarks
+      ? `${remarks} (Department transferred from ${oldDeptName} to ${newDept.name}. Original tracking ID ${originalTrackingId} preserved).`
+      : `Department transferred from ${oldDeptName} to ${newDept.name}. Original tracking ID ${originalTrackingId} preserved.`;
+
+    await this.createStatusHistory({
+      grievanceId,
+      status: grievance.status,
+      changedById: adminId,
+      remarks: historyRemarks
+    });
+
+    await this.createNotification({
+      userId: grievance.citizenId,
+      grievanceId,
+      title: 'Grievance Department Transferred',
+      message: `Your grievance ${originalTrackingId} has been transferred to ${newDept.name}. Your tracking ID remains ${originalTrackingId}.`
+    });
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase
+          .from('grievances')
+          .update({
+            department_id: newDept.id,
+            updated_at: nowIso
+          })
+          .eq('id', grievanceId);
+      } catch (err: any) {
+        console.warn('[DB] Supabase department transfer notice:', err.message);
+      }
     }
 
     this.saveToDisk();
@@ -1358,7 +1542,7 @@ class CentralizedDatabase {
   }
 
   // ==========================================
-  // 6. CITIZEN FEEDBACK
+  // 6. CITIZEN FEEDBACK & ADMIN REVIEW
   // ==========================================
 
   public async submitFeedback(entry: {
@@ -1370,12 +1554,30 @@ class CentralizedDatabase {
     const id = crypto.randomUUID();
     const nowIso = new Date().toISOString();
 
+    const grievance = await this.findGrievanceById(entry.grievanceId);
+    const citizen = await this.findProfileById(entry.citizenId);
+
     const fb: GrievanceFeedback = {
       id,
       grievanceId: entry.grievanceId,
       citizenId: entry.citizenId,
+      citizenName: citizen?.fullName || 'Citizen',
+      citizenMobile: citizen?.mobile,
       rating: entry.rating,
       comment: entry.comment?.trim(),
+      reviewStatus: 'PENDING',
+      trackingId: grievance?.trackingId,
+      categoryName: grievance?.categoryName,
+      departmentName: grievance?.departmentName,
+      description: grievance?.description,
+      wardArea: grievance?.wardArea,
+      locationAddress: grievance?.locationAddress,
+      currentStatus: grievance?.status || 'RESOLVED',
+      assignedOfficerId: grievance?.assignedOfficerId,
+      assignedOfficerName: grievance?.assignedOfficerName,
+      resolutionEvidenceUrl: grievance?.resolutionEvidenceUrl,
+      resolutionNotes: grievance?.resolutionNotes,
+      resolvedAt: grievance?.resolvedAt,
       createdAt: nowIso
     };
 
@@ -1388,9 +1590,12 @@ class CentralizedDatabase {
           grievance_id: entry.grievanceId,
           citizen_id: entry.citizenId,
           rating: entry.rating,
-          comment: entry.comment?.trim() || null
+          comment: entry.comment?.trim() || null,
+          review_status: 'PENDING'
         });
-      } catch {}
+      } catch (err: any) {
+        console.warn('[DB] Supabase feedback insert notice:', err.message);
+      }
     }
 
     this.saveToDisk();
@@ -1402,22 +1607,355 @@ class CentralizedDatabase {
       try {
         const { data, error } = await this.supabase
           .from('feedback')
+          .select(`
+            *,
+            citizen:profiles!feedback_citizen_id_fkey(full_name, mobile),
+            reviewer:profiles!feedback_reviewed_by_fkey(full_name)
+          `)
+          .eq('grievance_id', grievanceId)
+          .maybeSingle();
+
+        if (!error && data) {
+          const fb = mapFeedbackRow(data);
+          this.memFeedback.set(grievanceId, fb);
+          return fb;
+        }
+
+        const fallback = await this.supabase
+          .from('feedback')
           .select('*')
           .eq('grievance_id', grievanceId)
           .maybeSingle();
 
-        if (!error) {
-          if (data) {
-            const fb = mapFeedbackRow(data);
-            this.memFeedback.set(grievanceId, fb);
-            return fb;
-          }
-          return undefined;
+        if (!fallback.error && fallback.data) {
+          const fb = mapFeedbackRow(fallback.data);
+          this.memFeedback.set(grievanceId, fb);
+          return fb;
         }
       } catch {}
     }
 
     return this.memFeedback.get(grievanceId);
+  }
+
+  public async getAllFeedbackReviews(statusFilter?: FeedbackReviewStatus): Promise<GrievanceFeedback[]> {
+    const resultsMap = new Map<string, GrievanceFeedback>();
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('feedback')
+          .select(`
+            *,
+            citizen:profiles!feedback_citizen_id_fkey(full_name, mobile),
+            reviewer:profiles!feedback_reviewed_by_fkey(full_name),
+            grievance:grievances(
+              id, tracking_id, description, status, location_address, ward_area, evidence_url,
+              assigned_officer_id, sla_due_at, resolved_at, closed_at,
+              resolution_evidence_url, resolution_notes,
+              category:categories(name),
+              department:departments(name),
+              officer:profiles!grievances_assigned_officer_id_fkey(full_name)
+            )
+          `)
+          .order('created_at', { ascending: false });
+
+        if (!error && data) {
+          for (const row of data) {
+            const fb = mapFeedbackRow(row);
+            resultsMap.set(fb.grievanceId, fb);
+            this.memFeedback.set(fb.grievanceId, fb);
+          }
+        } else {
+          const fallback = await this.supabase
+            .from('feedback')
+            .select('*')
+            .order('created_at', { ascending: false });
+
+          if (!fallback.error && fallback.data) {
+            for (const row of fallback.data) {
+              const fb = mapFeedbackRow(row);
+              resultsMap.set(fb.grievanceId, fb);
+              this.memFeedback.set(fb.grievanceId, fb);
+            }
+          }
+        }
+      } catch (err: any) {
+        console.warn('[DB] Supabase feedback review query notice:', err.message);
+      }
+    }
+
+    for (const [gId, fb] of this.memFeedback.entries()) {
+      if (!resultsMap.has(gId)) {
+        resultsMap.set(gId, { ...fb });
+      }
+    }
+
+    const enrichedList: GrievanceFeedback[] = [];
+    for (const fb of resultsMap.values()) {
+      // Check memory store first for immediate response
+      const memG = this.memGrievances.get(fb.grievanceId);
+      const memCitizen = this.memProfiles.get(fb.citizenId);
+      const memReviewer = fb.reviewedBy ? this.memProfiles.get(fb.reviewedBy) : undefined;
+
+      const enriched: GrievanceFeedback = {
+        ...fb,
+        citizenName: fb.citizenName || memCitizen?.fullName || 'Citizen',
+        citizenMobile: fb.citizenMobile || memCitizen?.mobile,
+        reviewedByName: fb.reviewedByName || memReviewer?.fullName,
+        trackingId: fb.trackingId || memG?.trackingId || 'UNKNOWN',
+        categoryName: fb.categoryName || memG?.categoryName || 'General',
+        departmentName: fb.departmentName || memG?.departmentName,
+        description: fb.description || memG?.description || '',
+        wardArea: fb.wardArea || memG?.wardArea || '',
+        locationAddress: fb.locationAddress || memG?.locationAddress || '',
+        currentStatus: fb.currentStatus || memG?.status || 'RESOLVED',
+        assignedOfficerId: fb.assignedOfficerId || memG?.assignedOfficerId,
+        assignedOfficerName: fb.assignedOfficerName || memG?.assignedOfficerName || 'Not Assigned',
+        resolutionEvidenceUrl: fb.resolutionEvidenceUrl || memG?.resolutionEvidenceUrl,
+        resolutionNotes: fb.resolutionNotes || memG?.resolutionNotes,
+        resolvedAt: fb.resolvedAt || memG?.resolvedAt
+      };
+
+      if (!statusFilter || enriched.reviewStatus === statusFilter) {
+        enrichedList.push(enriched);
+      }
+    }
+
+    return enrichedList.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  public async verifyGrievanceResolution(
+    grievanceId: string,
+    adminId: string,
+    remarks?: string
+  ): Promise<{ feedback: GrievanceFeedback; grievance: Grievance }> {
+    const grievance = await this.findGrievanceById(grievanceId);
+    if (!grievance) throw new Error('Grievance not found');
+
+    const admin = await this.findProfileById(adminId);
+    if (!admin || admin.role !== 'ADMIN') {
+      throw new Error('Unauthorized: only administrators can verify resolutions.');
+    }
+
+    const nowIso = new Date().toISOString();
+
+    grievance.status = 'CLOSED';
+    grievance.closedAt = nowIso;
+    grievance.updatedAt = nowIso;
+    grievance.slaStatus = computeSlaStatus(grievance.slaDueAt, 'CLOSED');
+    this.memGrievances.set(grievanceId, grievance);
+
+    let fb = await this.getGrievanceFeedback(grievanceId);
+    if (!fb) {
+      fb = {
+        id: crypto.randomUUID(),
+        grievanceId,
+        citizenId: grievance.citizenId,
+        rating: 5,
+        reviewStatus: 'VERIFIED',
+        reviewedBy: adminId,
+        reviewedByName: admin.fullName,
+        reviewedAt: nowIso,
+        reviewRemarks: remarks?.trim() || 'Resolution verified by administrator.',
+        createdAt: nowIso
+      };
+    } else {
+      fb.reviewStatus = 'VERIFIED';
+      fb.reviewedBy = adminId;
+      fb.reviewedByName = admin.fullName;
+      fb.reviewedAt = nowIso;
+      fb.reviewRemarks = remarks?.trim() || 'Resolution verified by administrator.';
+    }
+    this.memFeedback.set(grievanceId, fb);
+
+    await this.createStatusHistory({
+      grievanceId,
+      status: 'CLOSED',
+      changedById: adminId,
+      remarks: remarks?.trim()
+        ? `Resolution verified by Administrator: ${remarks.trim()}`
+        : 'Resolution verified and closed by Administrator.'
+    });
+
+    await this.addRemark({
+      grievanceId,
+      authorId: adminId,
+      authorName: admin.fullName,
+      authorRole: 'ADMIN',
+      remarkText: remarks?.trim()
+        ? `[Resolution Verified] ${remarks.trim()}`
+        : '[Resolution Verified] Satisfactory resolution verified by administrator.'
+    });
+
+    await this.createNotification({
+      userId: grievance.citizenId,
+      grievanceId,
+      title: 'Resolution Verified & Closed',
+      message: `Your grievance ${grievance.trackingId} resolution has been verified by the administrator. The issue is officially closed.${remarks?.trim() ? ` Notes: ${remarks.trim()}` : ''}`
+    });
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase.from('grievances').update({
+          status: 'CLOSED',
+          closed_at: nowIso,
+          updated_at: nowIso
+        }).eq('id', grievanceId);
+
+        await this.supabase.from('feedback').upsert({
+          id: fb.id,
+          grievance_id: grievanceId,
+          citizen_id: grievance.citizenId,
+          rating: fb.rating,
+          comment: fb.comment || null,
+          review_status: 'VERIFIED',
+          reviewed_by: adminId,
+          reviewed_at: nowIso,
+          review_remarks: remarks?.trim() || 'Resolution verified by administrator.'
+        }, { onConflict: 'grievance_id' });
+      } catch (err: any) {
+        console.warn('[DB] Supabase resolution verify notice:', err.message);
+      }
+    }
+
+    this.saveToDisk();
+    return { feedback: fb, grievance };
+  }
+
+  public async reopenGrievance(
+    grievanceId: string,
+    adminId: string,
+    reason: string
+  ): Promise<{ feedback: GrievanceFeedback; grievance: Grievance }> {
+    if (!reason || !reason.trim()) {
+      throw new Error('A reason is required to reopen this grievance.');
+    }
+
+    const grievance = await this.findGrievanceById(grievanceId);
+    if (!grievance) throw new Error('Grievance not found');
+
+    const admin = await this.findProfileById(adminId);
+    if (!admin || admin.role !== 'ADMIN') {
+      throw new Error('Unauthorized: only administrators can reopen grievances.');
+    }
+
+    const nowIso = new Date().toISOString();
+    const newStatus: GrievanceStatus = grievance.assignedOfficerId ? 'IN PROGRESS' : 'UNDER REVIEW';
+
+    grievance.status = newStatus;
+    grievance.resolvedAt = undefined;
+    grievance.closedAt = undefined;
+    grievance.updatedAt = nowIso;
+    grievance.slaStatus = computeSlaStatus(grievance.slaDueAt, newStatus);
+    this.memGrievances.set(grievanceId, grievance);
+
+    let fb = await this.getGrievanceFeedback(grievanceId);
+    if (!fb) {
+      fb = {
+        id: crypto.randomUUID(),
+        grievanceId,
+        citizenId: grievance.citizenId,
+        rating: 1,
+        reviewStatus: 'REOPENED',
+        reviewedBy: adminId,
+        reviewedByName: admin.fullName,
+        reviewedAt: nowIso,
+        reviewRemarks: reason.trim(),
+        createdAt: nowIso
+      };
+    } else {
+      fb.reviewStatus = 'REOPENED';
+      fb.reviewedBy = adminId;
+      fb.reviewedByName = admin.fullName;
+      fb.reviewedAt = nowIso;
+      fb.reviewRemarks = reason.trim();
+    }
+    this.memFeedback.set(grievanceId, fb);
+
+    await this.createStatusHistory({
+      grievanceId,
+      status: newStatus,
+      changedById: adminId,
+      remarks: `Grievance reopened by Administrator: ${reason.trim()}`
+    });
+
+    await this.addRemark({
+      grievanceId,
+      authorId: adminId,
+      authorName: admin.fullName,
+      authorRole: 'ADMIN',
+      remarkText: `[Grievance Reopened] Reason: ${reason.trim()}`
+    });
+
+    await this.createNotification({
+      userId: grievance.citizenId,
+      grievanceId,
+      title: 'Grievance Reopened for Further Action',
+      message: `Your grievance ${grievance.trackingId} has been reopened for further action following administrative review. Reason: ${reason.trim()}`
+    });
+
+    if (grievance.assignedOfficerId) {
+      await this.createNotification({
+        userId: grievance.assignedOfficerId,
+        grievanceId,
+        title: 'Grievance Reopened by Administrator',
+        message: `Grievance ${grievance.trackingId} has been reopened for additional resolution. Citizen feedback requires review. Reason: ${reason.trim()}`
+      });
+    }
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        await this.supabase.from('grievances').update({
+          status: newStatus,
+          resolved_at: null,
+          closed_at: null,
+          updated_at: nowIso
+        }).eq('id', grievanceId);
+
+        await this.supabase.from('feedback').upsert({
+          id: fb.id,
+          grievance_id: grievanceId,
+          citizen_id: grievance.citizenId,
+          rating: fb.rating,
+          comment: fb.comment || null,
+          review_status: 'REOPENED',
+          reviewed_by: adminId,
+          reviewed_at: nowIso,
+          review_remarks: reason.trim()
+        }, { onConflict: 'grievance_id' });
+      } catch (err: any) {
+        console.warn('[DB] Supabase reopen notice:', err.message);
+      }
+    }
+
+    this.saveToDisk();
+    return { feedback: fb, grievance };
+  }
+
+  public async notifyAdmins(params: { grievanceId?: string; title: string; message: string }): Promise<void> {
+    const adminIds = new Set<string>();
+    for (const p of this.memProfiles.values()) {
+      if (p.role === 'ADMIN') {
+        adminIds.add(p.id);
+      }
+    }
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data } = await this.supabase.from('profiles').select('id').eq('role', 'ADMIN');
+        if (data) {
+          data.forEach(d => adminIds.add(d.id));
+        }
+      } catch {}
+    }
+    for (const adminId of adminIds) {
+      await this.createNotification({
+        userId: adminId,
+        grievanceId: params.grievanceId,
+        title: params.title,
+        message: params.message
+      });
+    }
   }
 
   // ==========================================
@@ -1557,13 +2095,13 @@ class CentralizedDatabase {
     };
   }
 
-  public async getOfficerStats(officerId: string): Promise<OfficerStats> {
-    const all = await this.getOfficerGrievances(officerId);
+  public async getOfficerStats(officerId: string, departmentId?: string): Promise<OfficerStats> {
+    const all = await this.getOfficerGrievances(officerId, departmentId);
     const assigned = all.length;
-    const pendingAction = all.filter(g => g.status === 'ASSIGNED').length;
+    const pendingAction = all.filter(g => g.status === 'ASSIGNED' || g.status === 'SUBMITTED' || g.status === 'UNDER REVIEW').length;
     const inProgress = all.filter(g => g.status === 'IN PROGRESS').length;
     const resolved = all.filter(g => ['RESOLVED', 'CLOSED'].includes(g.status)).length;
-    const overdue = all.filter(g => ['ASSIGNED', 'IN PROGRESS'].includes(g.status) && computeSlaStatus(g.slaDueAt, g.status) === 'OVERDUE').length;
+    const overdue = all.filter(g => !['RESOLVED', 'CLOSED'].includes(g.status) && computeSlaStatus(g.slaDueAt, g.status) === 'OVERDUE').length;
 
     return {
       assigned,

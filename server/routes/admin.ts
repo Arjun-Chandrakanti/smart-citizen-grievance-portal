@@ -92,6 +92,29 @@ router.patch('/grievances/:id/status', async (req: AuthenticatedRequest, res) =>
   }
 });
 
+// Reassign grievance department (Preserves original public tracking ID and logs history)
+router.patch('/grievances/:id/department', async (req: AuthenticatedRequest, res) => {
+  try {
+    const { departmentId, remarks } = req.body;
+    if (!departmentId) {
+      return res.status(400).json({ error: 'Target department ID is required.' });
+    }
+
+    const updated = await db.reassignGrievanceDepartment(req.params.id, departmentId, req.user!.id, remarks);
+    if (!updated) {
+      return res.status(404).json({ error: 'Grievance not found.' });
+    }
+
+    return res.json({ 
+      message: `Grievance transferred to ${updated.departmentName}. Original tracking ID ${updated.trackingId} preserved.`, 
+      grievance: updated 
+    });
+  } catch (err: any) {
+    console.error('Error reassigning department by admin:', err);
+    return res.status(400).json({ error: err.message || 'Failed to transfer department.' });
+  }
+});
+
 // List real registered officers with workload
 router.get('/officers', async (req, res) => {
   try {
@@ -247,6 +270,60 @@ router.get('/reports', async (req, res) => {
   } catch (err) {
     console.error('Error generating reports:', err);
     return res.status(500).json({ error: 'Failed to generate reports.' });
+  }
+});
+
+// ==========================================
+// Feedback Reviews & Verification (Admin-only)
+// ==========================================
+
+// List all citizen feedback reviews with filtering
+router.get('/feedback-reviews', async (req, res) => {
+  try {
+    const { reviewStatus } = req.query;
+    const filter = (typeof reviewStatus === 'string' && ['PENDING', 'VERIFIED', 'REOPENED'].includes(reviewStatus))
+      ? (reviewStatus as any)
+      : undefined;
+
+    const list = await db.getAllFeedbackReviews(filter);
+    return res.json(list);
+  } catch (err: any) {
+    console.error('Error fetching feedback reviews:', err);
+    return res.status(500).json({ error: 'Failed to load feedback reviews.' });
+  }
+});
+
+// Admin verifies grievance resolution
+router.post('/feedback-reviews/:id/verify', async (req: AuthenticatedRequest, res) => {
+  try {
+    const { remarks } = req.body;
+    const result = await db.verifyGrievanceResolution(req.params.id, req.user!.id, remarks);
+    return res.json({
+      message: 'Resolution verified successfully and grievance closed.',
+      ...result
+    });
+  } catch (err: any) {
+    console.error('Error verifying resolution:', err);
+    return res.status(400).json({ error: err.message || 'Failed to verify resolution.' });
+  }
+});
+
+// Admin reopens grievance
+router.post('/feedback-reviews/:id/reopen', async (req: AuthenticatedRequest, res) => {
+  try {
+    const { reason } = req.body;
+    if (!reason || !reason.trim()) {
+      return res.status(400).json({ error: 'Please provide a reason for reopening this grievance.' });
+    }
+
+    const result = await db.reopenGrievance(req.params.id, req.user!.id, reason);
+    return res.json({
+      message: 'Grievance reopened and assigned officer notified.',
+      ...result
+    });
+  } catch (err: any) {
+    console.error('Error reopening grievance:', err);
+    return res.status(400).json({ error: err.message || 'Failed to reopen grievance.' });
   }
 });
 

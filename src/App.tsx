@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
-import { LanguageProvider } from './context/LanguageContext.tsx';
+import { LanguageProvider, useLanguage } from './context/LanguageContext.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
 import type { UserRole } from './types.ts';
 
@@ -36,12 +36,14 @@ import { AdminOfficersPage } from './views/admin/AdminOfficersPage.tsx';
 import { AdminDepartmentsPage } from './views/admin/AdminDepartmentsPage.tsx';
 import { AdminCategoriesPage } from './views/admin/AdminCategoriesPage.tsx';
 import { AdminReportsPage } from './views/admin/AdminReportsPage.tsx';
+import { AdminFeedbackReviewPage } from './views/admin/AdminFeedbackReviewPage.tsx';
 import { GlobalChatbot } from './components/common/GlobalChatbot.tsx';
 
 type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email';
 
 const MainContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
+  const { t } = useLanguage();
 
   // Parse verification token or action from URL parameters if present
   const [verifyToken, setVerifyToken] = useState<string | undefined>(() => {
@@ -123,7 +125,7 @@ const MainContent: React.FC = () => {
       <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 text-slate-500 dark:text-slate-400 text-sm">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-3 border-blue-600 border-t-transparent rounded-full animate-spin" />
-          <p className="font-medium text-slate-700 dark:text-slate-300">Connecting to Smart Citizen Grievance Portal...</p>
+          <p className="font-medium text-slate-700 dark:text-slate-300">{t('connectingToPortal', 'Connecting to Smart Citizen Grievance Portal...')}</p>
         </div>
       </div>
     );
@@ -200,8 +202,17 @@ const MainContent: React.FC = () => {
         )}
         {adminTab === 'officers' && <AdminOfficersPage />}
         {adminTab === 'departments' && <AdminDepartmentsPage />}
-        {adminTab === 'sla' && <AdminCategoriesPage />}
+        {adminTab === 'categories' && <AdminCategoriesPage />}
         {adminTab === 'reports' && <AdminReportsPage />}
+        {adminTab === 'feedback-review' && (
+          <AdminFeedbackReviewPage
+            onSelectGrievance={(id) => {
+              setSelectedAdminGrievanceId(id);
+              setAdminTab('grievances');
+            }}
+          />
+        )}
+        {adminTab === 'sla' && <AdminCategoriesPage />}
       </AdminLayout>
     );
   }
@@ -229,6 +240,7 @@ const MainContent: React.FC = () => {
             }}
             onOpenRegister={() => {
               setVerifiedRegistration(null);
+              setVerifyToken(undefined);
               navigatePublic('register');
             }}
           />
@@ -261,6 +273,7 @@ const MainContent: React.FC = () => {
             initialNotice={loginNotice}
             onNavigateToRegister={() => {
               setVerifiedRegistration(null);
+              setVerifyToken(undefined);
               navigatePublic('register');
             }}
             onSuccess={() => {
@@ -271,7 +284,7 @@ const MainContent: React.FC = () => {
 
         {publicView === 'register' && (
           <RegisterPage
-            initialToken={verifiedRegistration?.token || verifyToken}
+            initialToken={verifiedRegistration?.token}
             initialVerifiedEmail={verifiedRegistration?.email}
             onNavigateToLogin={(email) => {
               if (email) {
@@ -294,7 +307,11 @@ const MainContent: React.FC = () => {
         onOpenLogin={() => {
           navigatePublic('login');
         }}
-        onOpenRegister={() => navigatePublic('register')}
+        onOpenRegister={() => {
+          setVerifiedRegistration(null);
+          setVerifyToken(undefined);
+          navigatePublic('register');
+        }}
       />
     </div>
   );

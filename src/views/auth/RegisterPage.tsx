@@ -13,140 +13,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import { useLanguage } from '../../context/LanguageContext.tsx';
-import { LanguageSelector } from '../../components/common/LanguageSelector.tsx';
-
-export interface EmailVerificationProps {
-  email: string;
-  setEmail: (email: string) => void;
-  onSendVerification: (e: React.FormEvent) => void;
-  isLoading: boolean;
-  step: 'ENTER_EMAIL' | 'EMAIL_SENT';
-  isCheckingStatus: boolean;
-  onResendVerification: () => void;
-  onUseDifferentEmail: () => void;
-  clearError?: () => void;
-}
-
-export const EmailVerification: React.FC<EmailVerificationProps> = ({
-  email,
-  setEmail,
-  onSendVerification,
-  isLoading,
-  step,
-  isCheckingStatus,
-  onResendVerification,
-  onUseDifferentEmail,
-  clearError
-}) => {
-  const { t } = useLanguage();
-
-  return (
-    <div className="email-verification-component">
-      {/* STEP 1: Email Input Field and 'Verify Email' Button */}
-      {step === 'ENTER_EMAIL' && (
-        <form onSubmit={onSendVerification} className="space-y-5">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-              {t('emailAddress', 'Email Address')} <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                <Mail className="w-4 h-4" />
-              </div>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  if (clearError) clearError();
-                }}
-                placeholder={t('enterEmail', 'user@example.com')}
-                className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
-              />
-            </div>
-            <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-              {t('enterEmailToVerify', 'Enter your email address and click Verify Email.')}
-            </p>
-          </div>
-
-          <div>
-            <button
-              type="submit"
-              disabled={isLoading || !email.trim()}
-              className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
-            >
-              {isLoading ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>{t('sending', 'Sending...')}</span>
-                </>
-              ) : (
-                <>
-                  <span>{t('verifyEmail', 'Verify Email')}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* STEP 2: Email Dispatched State */}
-      {step === 'EMAIL_SENT' && (
-        <div className="space-y-5 text-center">
-          <div className="relative inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 mb-1">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-20"></span>
-            <Mail className="w-8 h-8 relative z-10" />
-          </div>
-
-          <div className="space-y-2">
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {t('checkInbox', 'Check Your Inbox')}
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
-              {t('verificationEmailSentTo', 'Verification email sent to')} <strong className="text-slate-900 dark:text-white">{email}</strong>.
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
-              {t('clickToVerifyInstruction', 'Please open your email inbox and click the verification link to activate your account.')}
-            </p>
-          </div>
-
-          {/* Live waiting indicator */}
-          <div className="py-2.5 px-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-            <RefreshCw className={`w-3.5 h-3.5 text-blue-600 dark:text-blue-400 ${isCheckingStatus ? 'animate-spin' : 'animate-spin'}`} />
-            <span>{t('waitingForVerification', 'Waiting for email verification...')}</span>
-          </div>
-
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-normal max-w-xs mx-auto">
-            {t('didntReceiveEmail', "Didn't receive the email? Check Spam or click resend below.")}
-          </p>
-
-          {/* Action options */}
-          <div className="pt-2 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={onResendVerification}
-              disabled={isLoading}
-              className="w-full py-2 px-4 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>{isLoading ? t('resending', 'Resending...') : t('resendVerification', 'Resend Verification Email')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onUseDifferentEmail}
-              className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium py-1"
-            >
-              {t('useDifferentEmail', 'Use a different email address')}
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-};
+import { useAuth } from '../../context/AuthContext.tsx';
 
 interface RegisterPageProps {
   initialToken?: string;
@@ -155,7 +22,7 @@ interface RegisterPageProps {
   onSuccess?: () => void;
 }
 
-type RegistrationStep = 'ENTER_EMAIL' | 'EMAIL_SENT' | 'ENTER_DETAILS';
+type RegistrationStep = 'REGISTER_FORM' | 'EMAIL_SENT' | 'ENTER_DETAILS';
 
 export const RegisterPage: React.FC<RegisterPageProps> = ({
   initialToken,
@@ -164,14 +31,43 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   onSuccess
 }) => {
   const { t } = useLanguage();
+  const { user } = useAuth();
+
+  // Guard: NEVER use an admin email or unrelated cached session
+  const isSuspectEmail = (e?: string) => {
+    if (!e) return false;
+    const lower = e.toLowerCase().trim();
+    if (lower.includes('239x1a0551')) return true;
+    if (user?.email && user.email.toLowerCase() === lower && user.role === 'ADMIN') return true;
+    return false;
+  };
+
+  const hasValidInitialVerification = Boolean(
+    initialVerifiedEmail && 
+    initialToken && 
+    initialToken !== 'supabase-verified' &&
+    initialVerifiedEmail.includes('@') &&
+    !isSuspectEmail(initialVerifiedEmail)
+  );
 
   const [step, setStep] = useState<RegistrationStep>(() => {
-    if (initialVerifiedEmail && initialToken) return 'ENTER_DETAILS';
-    return 'ENTER_EMAIL';
+    if (hasValidInitialVerification) return 'ENTER_DETAILS';
+    return 'REGISTER_FORM';
   });
 
-  const [email, setEmail] = useState<string>(initialVerifiedEmail || '');
-  const [registrationToken, setRegistrationToken] = useState<string>(initialToken || '');
+  const [email, setEmail] = useState<string>(() => {
+    if (hasValidInitialVerification && initialVerifiedEmail && !isSuspectEmail(initialVerifiedEmail)) {
+      return initialVerifiedEmail.trim().toLowerCase();
+    }
+    return '';
+  });
+
+  const [registrationToken, setRegistrationToken] = useState<string>(() => {
+    if (hasValidInitialVerification && initialToken) {
+      return initialToken;
+    }
+    return '';
+  });
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -183,14 +79,16 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(() => {
-    if (initialVerifiedEmail && initialToken) return t('emailVerifiedSuccess', 'Email verified successfully!');
+    if (hasValidInitialVerification) return t('emailVerifiedSuccess', 'Email verified successfully!');
     return null;
   });
   const [isLoading, setIsLoading] = useState(false);
   const [isCheckingStatus, setIsCheckingStatus] = useState(false);
+  const [isPollVerified, setIsPollVerified] = useState(false);
 
   const pollingRef = useRef<NodeJS.Timeout | null>(null);
 
+  // Check URL token for verified email callbacks if not already verified
   useEffect(() => {
     const checkUrlToken = async () => {
       let activeToken = initialToken;
@@ -199,11 +97,11 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         activeToken = params.get('token') || undefined;
       }
 
-      if (activeToken) {
+      if (activeToken && activeToken !== 'supabase-verified') {
         setIsLoading(true);
         try {
           const res = await apiClient.verifyRegistrationToken(activeToken);
-          if (res.success && res.email) {
+          if (res.success && res.email && !isSuspectEmail(res.email)) {
             setEmail(res.email);
             setRegistrationToken(activeToken);
             setNotice(t('emailVerifiedSuccess', 'Email verified successfully!'));
@@ -213,18 +111,19 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             }
           }
         } catch {
-          // Token invalid or already consumed
+          // Token invalid or expired
         } finally {
           setIsLoading(false);
         }
       }
     };
 
-    if (step === 'ENTER_EMAIL' && !initialVerifiedEmail) {
+    if (step === 'REGISTER_FORM' && !initialVerifiedEmail) {
       checkUrlToken();
     }
   }, [initialToken, initialVerifiedEmail]);
 
+  // Polling for email confirmation status while waiting on the check-inbox screen
   useEffect(() => {
     if (step !== 'EMAIL_SENT' || !email) {
       if (pollingRef.current) {
@@ -243,11 +142,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             clearInterval(pollingRef.current);
             pollingRef.current = null;
           }
-          if (status.token) {
-            setRegistrationToken(status.token);
-          }
+          setIsPollVerified(true);
           setNotice(t('emailVerifiedSuccess', 'Email verified successfully!'));
-          setStep('ENTER_DETAILS');
         }
       } catch {
         // Continue polling until verified
@@ -266,54 +162,44 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     };
   }, [step, email, registrationToken]);
 
-  const handleSendVerificationEmail = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    if (name === 'email') {
+      setEmail(value);
+    } else {
+      setFormData(prev => ({ ...prev, [name]: value }));
+    }
+    if (error) setError(null);
+  };
+
+  // Submit registration: Pass entered email & password to Supabase Auth
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
     setError(null);
     setNotice(null);
 
     const cleanEmail = email.trim().toLowerCase();
+    const cleanFullName = formData.fullName.trim();
+    const cleanMobile = formData.mobile.trim().replace(/\D/g, '');
+
+    if (!cleanFullName) {
+      setError(t('enterFullName', 'Please enter your full name.'));
+      return;
+    }
+
     if (!cleanEmail) {
       setError(t('emailRequired', 'Please enter your email address.'));
       return;
     }
 
-    setIsLoading(true);
-    try {
-      const res = await apiClient.sendVerificationEmail(cleanEmail);
-      if (res.token) {
-        setRegistrationToken(res.token);
-      }
-      setStep('EMAIL_SENT');
-    } catch (err: any) {
-      console.error('[Send Verification Error]:', err);
-      const detail = err.details || err.message || '';
-      if (detail.toLowerCase().includes('already registered') || detail.toLowerCase().includes('already exists')) {
-        setError(detail);
-      } else {
-        setError(detail || t('error', 'Error occurred'));
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleDetailsChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    if (error) setError(null);
-  };
-
-  const handleCreateAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (!formData.fullName.trim()) {
-      setError(t('enterFullName', 'Please enter your full name.'));
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      setError(t('invalidEmail', 'Please enter a valid email address.'));
       return;
     }
 
-    if (!formData.mobile.trim()) {
-      setError(t('enterMobileNumber', 'Please enter your mobile number.'));
+    if (cleanMobile.length < 10) {
+      setError(t('enterMobileNumber', 'Please enter a valid 10-digit mobile number.'));
       return;
     }
 
@@ -333,14 +219,113 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     }
 
     setIsLoading(true);
+
+    try {
+      const res = await apiClient.registerCitizen({
+        fullName: cleanFullName,
+        email: cleanEmail,
+        mobile: cleanMobile,
+        address: formData.address.trim(),
+        password: formData.password,
+        confirmPassword: formData.confirmPassword
+      });
+
+      // Crucial: The verification page MUST display the exact email entered/confirmed
+      const confirmedEmail = (res.email || cleanEmail).trim().toLowerCase();
+      setEmail(confirmedEmail);
+      if (res.token) {
+        setRegistrationToken(res.token);
+      }
+      setIsPollVerified(false);
+      setStep('EMAIL_SENT');
+    } catch (err: any) {
+      console.error('[Registration Submission Error]:', err);
+      const detail = err.error || err.details || err.message || '';
+      const rawCode = (err.code || '').toLowerCase();
+
+      if (detail.toLowerCase().includes('already registered') || detail.toLowerCase().includes('already exists')) {
+        setError(detail);
+      } else if (
+        err.status === 429 || 
+        rawCode.includes('over_email_send_rate_limit') || 
+        detail.toLowerCase().includes('rate limit') || 
+        detail.toLowerCase().includes('over_email_send_rate_limit')
+      ) {
+        setError(t('emailRateLimitExceeded', 'Supabase email rate limit exceeded. Please wait a few minutes before trying again.'));
+      } else {
+        setError(detail || t('error', 'Unable to send verification email. Please try again.'));
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle Resend Verification Email
+  const handleResendVerification = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || isLoading) return;
+
+    setIsLoading(true);
+    setError(null);
+    setNotice(null);
+
+    try {
+      await apiClient.resendVerificationEmail(cleanEmail);
+      setNotice(t('verificationCodeSent', `Verification email resent to ${cleanEmail}. Please check your inbox.`));
+    } catch (err: any) {
+      console.error('[Resend Verification Error]:', err);
+      const detail = err.details || err.message || '';
+      const rawCode = (err.code || '').toLowerCase();
+
+      if (
+        err.status === 429 || 
+        rawCode.includes('over_email_send_rate_limit') || 
+        detail.toLowerCase().includes('rate limit')
+      ) {
+        setError(t('emailRateLimitExceeded', 'Supabase email rate limit exceeded. Please wait a few minutes before trying again.'));
+      } else {
+        setError(detail || t('error', 'Unable to resend verification email.'));
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Complete profile for token-verified callbacks (Case A)
+  const handleCompleteProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    if (!formData.fullName.trim()) {
+      setError(t('enterFullName', 'Please enter your full name.'));
+      return;
+    }
+
+    if (!formData.mobile.trim()) {
+      setError(t('enterMobileNumber', 'Please enter your mobile number.'));
+      return;
+    }
+
+    if (!formData.password || formData.password.length < 6) {
+      setError(t('passwordMinLength', 'Password must be at least 6 characters long.'));
+      return;
+    }
+
+    if (formData.password !== formData.confirmPassword) {
+      setError(t('passwordsDoNotMatch', 'New password and confirm password do not match.'));
+      return;
+    }
+
+    setIsLoading(true);
     try {
       await apiClient.registerCitizen({
         email: email.trim().toLowerCase(),
-        token: registrationToken,
+        registrationToken,
         fullName: formData.fullName.trim(),
         mobile: formData.mobile.trim(),
         address: formData.address.trim(),
-        password: formData.password
+        password: formData.password,
+        confirmPassword: formData.confirmPassword
       });
 
       onNavigateToLogin(email.trim().toLowerCase());
@@ -348,15 +333,12 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         onSuccess();
       }
     } catch (err: any) {
-      console.error('[Create Account Error]:', err);
-      const detail = err.details || err.message || '';
-      setError(detail || t('error', 'Unable to create account. Please try again.'));
+      console.error('[Complete Profile Error]:', err);
+      setError(err.details || err.message || t('error', 'Unable to create account. Please try again.'));
     } finally {
       setIsLoading(false);
     }
   };
-
-  const isEmailVerified = step === 'ENTER_DETAILS';
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
@@ -372,19 +354,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         
         {/* Step indicator subtitle */}
         <p className="mt-1 text-center text-sm text-slate-600 dark:text-slate-400">
-          {step === 'ENTER_EMAIL' && t('enterEmailToVerify', 'Enter your email address and click Verify Email.')}
+          {step === 'REGISTER_FORM' && t('enterDetailsToRegister', 'Enter your details to register as a citizen.')}
           {step === 'EMAIL_SENT' && t('checkInbox', 'Check Your Inbox')}
           {step === 'ENTER_DETAILS' && t('completeProfileToRegister', 'Complete your citizen profile to register.')}
         </p>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white dark:bg-slate-800 py-8 px-6 shadow-sm border border-slate-200 dark:border-slate-700 rounded-xl transition-colors relative">
+        <div className="bg-white dark:bg-slate-800 py-8 px-6 shadow-sm border border-slate-200 dark:border-slate-700 rounded-xl transition-colors">
           
-          <div className="absolute top-4 right-4">
-            <LanguageSelector variant="compact" className="scale-90 origin-top-right" />
-          </div>
-
           {/* Error Banner */}
           {error && (
             <div className="mb-6 p-3.5 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded-lg flex items-start gap-2.5 text-rose-800 dark:text-rose-300 text-sm">
@@ -415,27 +393,238 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
             </div>
           )}
 
-          {/* Step 1 or 2 */}
-          {!isEmailVerified ? (
-            <EmailVerification
-              email={email}
-              setEmail={setEmail}
-              onSendVerification={handleSendVerificationEmail}
-              isLoading={isLoading}
-              step={step}
-              isCheckingStatus={isCheckingStatus}
-              onResendVerification={() => handleSendVerificationEmail()}
-              onUseDifferentEmail={() => {
-                setStep('ENTER_EMAIL');
-                setError(null);
-                setNotice(null);
-              }}
-              clearError={() => setError(null)}
-            />
-          ) : (
-            /* Step 3: Details */
-            <form onSubmit={handleCreateAccount} className="space-y-4">
+          {/* STEP 1: CITIZEN REGISTRATION FORM */}
+          {step === 'REGISTER_FORM' && (
+            <form onSubmit={handleRegister} className="space-y-4">
               
+              {/* Full Name */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  {t('fullName', 'Full Name')} <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <User className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="text"
+                    name="fullName"
+                    value={formData.fullName}
+                    onChange={handleInputChange}
+                    placeholder={t('enterFullName', 'Enter your full name')}
+                    required
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Email Address */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  {t('emailAddress', 'Email Address')} <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="email"
+                    name="email"
+                    value={email}
+                    onChange={handleInputChange}
+                    placeholder={t('enterEmail', 'user@example.com')}
+                    required
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Mobile Number */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  {t('mobileNumber', 'Mobile Number')} <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Phone className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="tel"
+                    name="mobile"
+                    value={formData.mobile}
+                    onChange={handleInputChange}
+                    placeholder={t('enterMobileNumber', '10-digit mobile number')}
+                    required
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Residential Address (Optional) */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  {t('residentialAddress', 'Residential Address / Locality')}
+                </label>
+                <div className="relative">
+                  <div className="absolute top-2.5 left-0 pl-3 flex items-start pointer-events-none text-slate-400">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <textarea
+                    name="address"
+                    value={formData.address}
+                    onChange={handleInputChange}
+                    placeholder={t('enterAddress', 'Enter your street address, ward or landmark')}
+                    rows={2}
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Password */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  {t('password', 'Password')} <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleInputChange}
+                    placeholder={t('min6Characters', 'At least 6 characters')}
+                    required
+                    minLength={6}
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Confirm Password */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  {t('confirmPassword', 'Confirm Password')} <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <Lock className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={handleInputChange}
+                    placeholder={t('confirmPassword', 'Confirm Password')}
+                    required
+                    minLength={6}
+                    className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
+                  />
+                </div>
+              </div>
+
+              {/* Submit Button */}
+              <div className="pt-2">
+                <button
+                  type="submit"
+                  disabled={isLoading}
+                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {isLoading ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>{t('creatingAccount', 'Creating Account...')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{t('createAccount', 'Create Citizen Account')}</span>
+                      <ArrowRight className="w-4 h-4" />
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* STEP 2: CHECK INBOX DISPATCHED STATE */}
+          {step === 'EMAIL_SENT' && (
+            <div className="space-y-5 text-center">
+              <div className="relative inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 mb-1">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-20"></span>
+                <Mail className="w-8 h-8 relative z-10" />
+              </div>
+
+              <div className="space-y-2">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                  {t('checkInbox', 'Check Your Inbox')}
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-sm mx-auto">
+                  {t('verificationEmailSentTo', 'Verification email sent to')} <strong className="text-slate-900 dark:text-white break-all">{email}</strong>.
+                </p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
+                  {t('clickToVerifyInstruction', 'Please open your email inbox and click the verification link to activate your account.')}
+                </p>
+              </div>
+
+              {/* Status Indicator */}
+              {isPollVerified ? (
+                <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 rounded-lg text-xs text-emerald-800 dark:text-emerald-300 flex items-center justify-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span className="font-semibold">{t('emailVerifiedSuccess', 'Email verified successfully!')}</span>
+                </div>
+              ) : (
+                <div className="py-2.5 px-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                  <RefreshCw className={`w-3.5 h-3.5 text-blue-600 dark:text-blue-400 ${isCheckingStatus ? 'animate-spin' : 'animate-spin'}`} />
+                  <span>{t('waitingForVerification', 'Waiting for email verification...')}</span>
+                </div>
+              )}
+
+              <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-normal max-w-xs mx-auto">
+                {t('didntReceiveEmail', "Didn't receive the email? Check Spam or click resend below.")}
+              </p>
+
+              {/* Action Buttons */}
+              <div className="pt-2 flex flex-col gap-2">
+                {isPollVerified ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToLogin(email)}
+                    className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>{t('proceedToLogin', 'Proceed to Login')}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleResendVerification}
+                    disabled={isLoading}
+                    className="w-full py-2 px-4 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+                    <span>{isLoading ? t('resending', 'Resending...') : t('resendVerification', 'Resend Verification Email')}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep('REGISTER_FORM');
+                    setError(null);
+                    setNotice(null);
+                  }}
+                  className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-medium py-1 cursor-pointer"
+                >
+                  {t('useDifferentEmail', 'Use a different email address')}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 3: DETAILS FORM (IF TOKEN VERIFIED FROM LINK) */}
+          {step === 'ENTER_DETAILS' && (
+            <form onSubmit={handleCompleteProfile} className="space-y-4">
               {/* Verified Email Field */}
               <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg space-y-1">
                 <div className="flex items-center justify-between text-xs">
@@ -463,7 +652,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     type="text"
                     name="fullName"
                     value={formData.fullName}
-                    onChange={handleDetailsChange}
+                    onChange={handleInputChange}
                     placeholder={t('enterFullName', 'Enter your full name')}
                     required
                     className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
@@ -484,7 +673,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     type="tel"
                     name="mobile"
                     value={formData.mobile}
-                    onChange={handleDetailsChange}
+                    onChange={handleInputChange}
                     placeholder={t('enterMobileNumber', '10-digit mobile number')}
                     required
                     className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
@@ -504,7 +693,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   <textarea
                     name="address"
                     value={formData.address}
-                    onChange={handleDetailsChange}
+                    onChange={handleInputChange}
                     placeholder={t('enterAddress', 'Enter your street address, ward or landmark')}
                     rows={2}
                     className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 text-slate-900 dark:text-white bg-white dark:bg-slate-900"
@@ -525,7 +714,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     type="password"
                     name="password"
                     value={formData.password}
-                    onChange={handleDetailsChange}
+                    onChange={handleInputChange}
                     placeholder={t('min6Characters', 'At least 6 characters')}
                     required
                     minLength={6}
@@ -547,7 +736,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
-                    onChange={handleDetailsChange}
+                    onChange={handleInputChange}
                     placeholder={t('confirmPassword', 'Confirm Password')}
                     required
                     minLength={6}

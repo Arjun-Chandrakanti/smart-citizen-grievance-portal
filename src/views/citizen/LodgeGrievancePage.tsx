@@ -11,11 +11,12 @@ import {
   ArrowRight,
   RefreshCw,
   ExternalLink,
-  Crosshair
+  Crosshair,
+  Building2
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import { useLanguage } from '../../context/LanguageContext.tsx';
-import type { Category, Grievance } from '../../types.ts';
+import type { Category, Department, Grievance } from '../../types.ts';
 import type { CitizenTab } from '../../components/layout/CitizenLayout.tsx';
 
 interface LodgeGrievancePageProps {
@@ -28,6 +29,8 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
   onSelectGrievance
 }) => {
   const { t } = useLanguage();
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [selectedDepartmentId, setSelectedDepartmentId] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [description, setDescription] = useState('');
@@ -53,13 +56,37 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
   const [createdGrievance, setCreatedGrievance] = useState<Grievance | null>(null);
 
   useEffect(() => {
-    apiClient.getPublicCategories().then(cats => {
+    Promise.all([
+      apiClient.getPublicDepartments().catch(() => []),
+      apiClient.getPublicCategories().catch(() => [])
+    ]).then(([depts, cats]) => {
+      setDepartments(depts);
       setCategories(cats);
-      if (cats.length > 0) {
+
+      if (depts.length > 0) {
+        const firstDept = depts[0];
+        setSelectedDepartmentId(firstDept.id);
+        const matchingCats = cats.filter(c => c.departmentId === firstDept.id);
+        if (matchingCats.length > 0) {
+          setSelectedCategoryId(matchingCats[0].id);
+        } else if (cats.length > 0) {
+          setSelectedCategoryId(cats[0].id);
+        }
+      } else if (cats.length > 0) {
         setSelectedCategoryId(cats[0].id);
       }
     }).catch(() => {});
   }, []);
+
+  const handleDepartmentChange = (deptId: string) => {
+    setSelectedDepartmentId(deptId);
+    const available = categories.filter(c => c.departmentId === deptId);
+    if (available.length > 0) {
+      setSelectedCategoryId(available[0].id);
+    } else {
+      setSelectedCategoryId('');
+    }
+  };
 
   // Automatic GPS Coordinate Detection
   const handleDetectLocation = () => {
@@ -67,7 +94,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
     setReverseGeocodingNotice(null);
 
     if (!navigator.geolocation) {
-      setLocationError('Geolocation is not supported by your browser or current device.');
+      setLocationError(t('geolocationNotSupported', 'Geolocation is not supported by your browser or current device.'));
       return;
     }
 
@@ -113,15 +140,15 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
         setIsGettingLocation(false);
         if (err.code === 1) {
           // PERMISSION_DENIED
-          setLocationError('Location permission was denied. Please allow location access in your browser or device settings.');
+          setLocationError(t('locationPermissionDenied', 'Location permission was denied. Please allow location access in your browser or device settings.'));
         } else if (err.code === 2) {
           // POSITION_UNAVAILABLE
-          setLocationError('GPS signal is currently unavailable. Please verify your device location settings.');
+          setLocationError(t('gpsUnavailable', 'GPS signal is currently unavailable. Please verify your device location settings.'));
         } else if (err.code === 3) {
           // TIMEOUT
-          setLocationError('GPS location request timed out. Please click retry to detect again.');
+          setLocationError(t('gpsTimeout', 'GPS location request timed out. Please click retry to detect again.'));
         } else {
-          setLocationError(err.message || 'Unable to detect GPS coordinates.');
+          setLocationError(err.message || t('unableToDetectGps', 'Unable to detect GPS coordinates.'));
         }
       },
       { timeout: 15000, enableHighAccuracy: true, maximumAge: 0 }
@@ -142,12 +169,12 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setFileError('Please select a valid image file (JPEG, PNG, WebP).');
+      setFileError(t('invalidImageFile', 'Please select a valid image file (JPEG, PNG, WebP).'));
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      setFileError('File size exceeds 5MB limit.');
+      setFileError(t('fileSizeExceeded', 'File size exceeds 5MB limit.'));
       return;
     }
 
@@ -172,20 +199,24 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
     e.preventDefault();
     setError(null);
 
+    if (!selectedDepartmentId) {
+      setError(t('selectDepartmentError', 'Please select a municipal department.'));
+      return;
+    }
     if (!selectedCategoryId) {
-      setError('Please select a complaint category.');
+      setError(t('selectCategoryError', 'Please select a complaint category.'));
       return;
     }
     if (description.trim().length < 15) {
-      setError('Please provide a detailed description (minimum 15 characters).');
+      setError(t('descriptionLengthError', 'Please provide a detailed description (minimum 15 characters).'));
       return;
     }
     if (!locationAddress.trim()) {
-      setError('Please enter the street address or location details.');
+      setError(t('locationRequiredError', 'Please enter the street address or location details.'));
       return;
     }
     if (!wardArea.trim()) {
-      setError('Please specify the Ward or Municipal Area.');
+      setError(t('wardRequiredError', 'Please specify the Ward or Municipal Area.'));
       return;
     }
 
@@ -206,6 +237,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
       }
 
       const res = await apiClient.lodgeGrievance({
+        departmentId: selectedDepartmentId,
         categoryId: selectedCategoryId,
         description: description.trim(),
         locationAddress: locationAddress.trim(),
@@ -217,13 +249,17 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
 
       setCreatedGrievance(res.grievance);
     } catch (err: any) {
-      setError(err.message || 'Failed to lodge grievance. Please try again.');
+      setError(err.message || t('lodgeFailed', 'Failed to lodge grievance. Please try again.'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  const selectedCategoryObj = categories.find(c => c.id === selectedCategoryId);
+  const selectedDepartmentObj = departments.find(d => d.id === selectedDepartmentId);
+  const filteredCategories = selectedDepartmentId
+    ? categories.filter(c => c.departmentId === selectedDepartmentId)
+    : categories;
+  const selectedCategoryObj = filteredCategories.find(c => c.id === selectedCategoryId) || categories.find(c => c.id === selectedCategoryId);
 
   // Success Confirmation Screen
   if (createdGrievance) {
@@ -324,28 +360,53 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
       )}
 
       <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs p-6 sm:p-8 space-y-6 transition-colors">
-        {/* Category Selection */}
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            {t('grievanceCategory', 'Grievance Category')} *
-          </label>
-          <select
-            value={selectedCategoryId}
-            onChange={(e) => setSelectedCategoryId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white"
-            required
-          >
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.name} ({cat.departmentName || t('generalCivic', 'General Civic')})
-              </option>
-            ))}
-          </select>
-          {selectedCategoryObj && (
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              {selectedCategoryObj.description}
-            </p>
-          )}
+        {/* Department and Category Selection */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              {t('department', 'Concerned Department')} *
+            </label>
+            <select
+              value={selectedDepartmentId}
+              onChange={(e) => handleDepartmentChange(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white"
+              required
+            >
+              {departments.map((dept) => (
+                <option key={dept.id} value={dept.id}>
+                  {dept.name} ({dept.code})
+                </option>
+              ))}
+            </select>
+            {selectedDepartmentObj && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                {selectedDepartmentObj.description}
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+              {t('grievanceCategory', 'Grievance Category')} *
+            </label>
+            <select
+              value={selectedCategoryId}
+              onChange={(e) => setSelectedCategoryId(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white"
+              required
+            >
+              {filteredCategories.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name} ({cat.slaDays} {t('daysSla', 'Days SLA')})
+                </option>
+              ))}
+            </select>
+            {selectedCategoryObj && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                {selectedCategoryObj.description}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Detailed Description */}

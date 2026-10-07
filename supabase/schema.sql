@@ -88,15 +88,25 @@ CREATE TABLE IF NOT EXISTS public.remarks (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 7. Feedback Table (Submitted by real Citizen after resolution)
+-- 7. Feedback Table (Submitted by real Citizen after resolution, reviewed by Admin)
 CREATE TABLE IF NOT EXISTS public.feedback (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   grievance_id UUID NOT NULL UNIQUE REFERENCES public.grievances(id) ON DELETE CASCADE,
   citizen_id UUID NOT NULL REFERENCES public.profiles(id),
   rating INTEGER NOT NULL CHECK (rating >= 1 AND rating <= 5),
   comment TEXT,
+  review_status TEXT NOT NULL DEFAULT 'PENDING' CHECK (review_status IN ('PENDING', 'VERIFIED', 'REOPENED')),
+  reviewed_by UUID REFERENCES public.profiles(id),
+  reviewed_at TIMESTAMPTZ,
+  review_remarks TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- Migration safety for existing installations
+ALTER TABLE public.feedback ADD COLUMN IF NOT EXISTS review_status TEXT NOT NULL DEFAULT 'PENDING' CHECK (review_status IN ('PENDING', 'VERIFIED', 'REOPENED'));
+ALTER TABLE public.feedback ADD COLUMN IF NOT EXISTS reviewed_by UUID REFERENCES public.profiles(id);
+ALTER TABLE public.feedback ADD COLUMN IF NOT EXISTS reviewed_at TIMESTAMPTZ;
+ALTER TABLE public.feedback ADD COLUMN IF NOT EXISTS review_remarks TEXT;
 
 -- 8. Notifications Table
 CREATE TABLE IF NOT EXISTS public.notifications (
@@ -130,24 +140,63 @@ CREATE INDEX IF NOT EXISTS idx_email_otps_email ON public.email_otps(email);
 CREATE INDEX IF NOT EXISTS idx_email_otps_created ON public.email_otps(created_at);
 
 -- ============================================================
--- Initial System Configuration Only (NO dummy grievances or users!)
+-- Initial System Configuration: Five Primary Departments
+-- Municipality (MUN), Education (EDU), Electricity (ELE), Water Supply (WAT), Public Works (PWD)
 -- ============================================================
 
+-- Safe migration for existing installations with legacy department codes
+UPDATE public.departments SET code = 'PWD', name = 'Public Works', description = 'Road construction, government buildings, bridges, and public infrastructure works.' WHERE code = 'ROADS' AND NOT EXISTS (SELECT 1 FROM public.departments WHERE code = 'PWD');
+UPDATE public.departments SET code = 'WAT', name = 'Water Supply', description = 'Drinking water pipelines, leakage, supply shortages, and water purification.' WHERE code = 'WATER' AND NOT EXISTS (SELECT 1 FROM public.departments WHERE code = 'WAT');
+UPDATE public.departments SET code = 'ELE', name = 'Electricity', description = 'Power outages, street light failures, electrical transformers, and line hazards.' WHERE code = 'ELEC' AND NOT EXISTS (SELECT 1 FROM public.departments WHERE code = 'ELE');
+
+-- Seed canonical five departments (reusing existing records and preventing duplicates)
 INSERT INTO public.departments (name, code, description)
 VALUES 
-  ('Roads & Infrastructure', 'ROADS', 'Road construction, pothole repairs, footpath maintenance, and road safety.'),
-  ('Sanitation & Waste Management', 'SAN', 'Garbage collection, public bins, street sweeping, and dump clearing.'),
-  ('Water Supply & Sewerage', 'WATER', 'Drinking water pipelines, leakage, supply shortages, and sewer pipelines.'),
-  ('Drainage & Stormwater', 'DRAIN', 'Open storm drains, water-logging, blocked culverts, and canal overflow.'),
-  ('Electrical & Street Lighting', 'ELEC', 'Street light failures, flickering lamps, exposed wires, and pole damages.')
-ON CONFLICT (code) DO NOTHING;
+  ('Municipality', 'MUN', 'Garbage collection, public bins, street sweeping, dump clearing, and civic sanitation.'),
+  ('Education', 'EDU', 'Government schools, educational institutions, admissions, and student welfare facilities.'),
+  ('Electricity', 'ELE', 'Power outages, street light failures, electrical transformers, and line hazards.'),
+  ('Water Supply', 'WAT', 'Drinking water pipelines, leakage, supply shortages, and water purification.'),
+  ('Public Works', 'PWD', 'Road construction, government buildings, bridges, and public infrastructure works.')
+ON CONFLICT (code) DO UPDATE SET 
+  name = EXCLUDED.name,
+  description = EXCLUDED.description;
 
--- Map Categories with SLA Turnaround Days
-INSERT INTO public.categories (name, sla_days, description)
+-- Map Categories with SLA Turnaround Days & Department Associations
+INSERT INTO public.categories (name, sla_days, description, department_id)
 VALUES 
-  ('Roads & Potholes', 7, 'Damaged road surfaces, dangerous potholes, uneven road tarring.'),
-  ('Sanitation & Garbage', 3, 'Accumulated waste, overflowing dumpsters, uncollected garbage.'),
-  ('Water Supply', 2, 'Contaminated water, low pressure, broken supply pipelines.'),
-  ('Drainage', 5, 'Clogged stormwater drains, stagnant sewage water, flooded streets.'),
-  ('Street Lights', 4, 'Non-functioning street lamps, dark neighborhood lanes, pole faults.')
-ON CONFLICT (name) DO NOTHING;
+  ('Roads & Potholes', 7, 'Damaged road surfaces, dangerous potholes, uneven road tarring.', (SELECT id FROM public.departments WHERE code = 'PWD' LIMIT 1)),
+  ('Sanitation & Garbage', 3, 'Accumulated waste, overflowing dumpsters, uncollected garbage.', (SELECT id FROM public.departments WHERE code = 'MUN' LIMIT 1)),
+  ('Water Supply', 2, 'Contaminated water, low pressure, broken supply pipelines.', (SELECT id FROM public.departments WHERE code = 'WAT' LIMIT 1)),
+  ('Drainage', 5, 'Clogged stormwater drains, stagnant sewage water, flooded streets.', (SELECT id FROM public.departments WHERE code = 'MUN' LIMIT 1)),
+  ('Street Lights', 4, 'Non-functioning street lamps, dark neighborhood lanes, pole faults.', (SELECT id FROM public.departments WHERE code = 'ELE' LIMIT 1)),
+  ('School Infrastructure & Facilities', 5, 'Damaged classrooms, benches, blackboard, or boundary walls.', (SELECT id FROM public.departments WHERE code = 'EDU' LIMIT 1)),
+  ('Midday Meal & Drinking Water in Schools', 3, 'Quality of food, kitchen hygiene, and drinking water availability in schools.', (SELECT id FROM public.departments WHERE code = 'EDU' LIMIT 1))
+ON CONFLICT (name) DO UPDATE SET 
+  department_id = EXCLUDED.department_id,
+  sla_days = EXCLUDED.sla_days,
+  description = EXCLUDED.description;
+
+-- 10. Department-Specific Grievance Counters Table (for Atomic Sequence Generation)
+CREATE TABLE IF NOT EXISTS public.grievance_counters (
+  department_code TEXT NOT NULL,
+  year INTEGER NOT NULL,
+  last_val INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (department_code, year)
+);
+
+-- Function to generate atomic sequential department tracking IDs
+-- E.g., MUN-2026-00001, EDU-2026-00001, ELE-2026-00001, WAT-2026-00001, PWD-2026-00001
+CREATE OR REPLACE FUNCTION public.next_grievance_id(dept_code TEXT, grv_year INTEGER)
+RETURNS TEXT AS $$
+DECLARE
+  v_seq INTEGER;
+BEGIN
+  INSERT INTO public.grievance_counters (department_code, year, last_val)
+  VALUES (UPPER(dept_code), grv_year, 1)
+  ON CONFLICT (department_code, year)
+  DO UPDATE SET last_val = public.grievance_counters.last_val + 1
+  RETURNING last_val INTO v_seq;
+
+  RETURN UPPER(dept_code) || '-' || grv_year || '-' || LPAD(v_seq::TEXT, 5, '0');
+END;
+$$ LANGUAGE plpgsql;
