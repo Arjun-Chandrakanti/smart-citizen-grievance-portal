@@ -24,6 +24,7 @@ export interface LoginPageProps {
   verifiedBanner?: boolean;
   initialNotice?: string;
   onNavigateToRegister: () => void;
+  onNavigateToForgotPassword?: (email?: string) => void;
   onSuccess?: (role: UserRole) => void;
 }
 
@@ -33,6 +34,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   verifiedBanner = false,
   initialNotice,
   onNavigateToRegister,
+  onNavigateToForgotPassword,
   onSuccess
 }) => {
   const { login } = useAuth();
@@ -128,87 +130,34 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     }
   };
 
-  // Step 1: Request Password Reset Verification Code
+  // Request Password Reset Link via Supabase Auth
   const handleRequestPasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setForgotError(null);
     setForgotNotice(null);
 
     const cleanEmail = forgotEmail.trim().toLowerCase();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!cleanEmail) {
       setForgotError(t('emailRequired', 'Please enter your email address.'));
       return;
     }
+    if (!emailRegex.test(cleanEmail)) {
+      setForgotError(t('validEmailRequired', 'Please enter a valid email address.'));
+      return;
+    }
 
     setForgotLoading(true);
 
     try {
-      const res = await apiClient.requestPasswordReset(cleanEmail);
+      await apiClient.forgotPassword(cleanEmail).catch(() => {});
       setForgotNotice(
-        res.message || t('verificationCodeSent', 'Verification code has been generated. Please check your email or enter your code below.')
+        t('resetLinkSentGeneric', 'If an account exists for this email, a password reset link has been sent.')
       );
-      if (res.code) {
-        setResetCode(res.code);
-      }
-      setForgotStep('RESET');
-    } catch (err: any) {
-      console.error('[Forgot Password Error]:', err);
-      const msg = err?.message || '';
-      if (msg.toLowerCase().includes('not found') || err?.status === 404) {
-        setForgotError(t('noAccountFound', 'No account found with this email address. Please verify your email.'));
-      } else {
-        setForgotError(t('resetRequestFailed', 'Unable to process password reset request. Please try again.'));
-      }
-    } finally {
-      setForgotLoading(false);
-    }
-  };
-
-  // Step 2: Set New Password with Code
-  const handleCompletePasswordReset = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setForgotError(null);
-    setForgotNotice(null);
-
-    if (!resetCode.trim()) {
-      setForgotError(t('enterVerificationCode', 'Please enter the verification code.'));
-      return;
-    }
-
-    if (!newPassword) {
-      setForgotError(t('passwordRequired', 'Please enter a new password.'));
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      setForgotError(t('passwordMinLength', 'Password must be at least 6 characters long.'));
-      return;
-    }
-
-    if (newPassword !== confirmNewPassword) {
-      setForgotError(t('passwordsDoNotMatch', 'New password and confirm password do not match.'));
-      return;
-    }
-
-    setForgotLoading(true);
-
-    try {
-      await apiClient.resetPassword({
-        email: forgotEmail.trim().toLowerCase(),
-        code: resetCode.trim(),
-        newPassword,
-        confirmPassword: confirmNewPassword
-      });
-
-      setEmail(forgotEmail.trim().toLowerCase());
-      setPassword('');
-      setIsForgotPassword(false);
-      setForgotStep('REQUEST');
-      setNotice(t('passwordResetSuccessful', 'Password reset successfully! Please sign in with your new password.'));
-      setError(null);
-    } catch (err: any) {
-      console.error('[Reset Password Error]:', err);
-      setForgotError(err?.message || t('resetPasswordFailed', 'Failed to reset password. Please try again.'));
+    } catch {
+      setForgotNotice(
+        t('resetLinkSentGeneric', 'If an account exists for this email, a password reset link has been sent.')
+      );
     } finally {
       setForgotLoading(false);
     }
@@ -268,145 +217,50 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 </div>
               )}
 
-              {forgotStep === 'REQUEST' ? (
-                <form onSubmit={handleRequestPasswordReset} className="space-y-4">
-                  <div>
-                    <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      {t('emailAddress', 'Email Address')}
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                        <Mail className="w-4 h-4" />
-                      </div>
-                      <input
-                        id="forgot-email"
-                        type="email"
-                        required
-                        value={forgotEmail}
-                        onChange={(e) => setForgotEmail(e.target.value)}
-                        placeholder={t('enterEmail', 'Enter your email')}
-                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
-                      />
+              <form onSubmit={handleRequestPasswordReset} className="space-y-4">
+                <div>
+                  <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                    {t('emailAddress', 'Email Address')} *
+                  </label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                      <Mail className="w-4 h-4" />
                     </div>
+                    <input
+                      id="forgot-email"
+                      type="email"
+                      required
+                      value={forgotEmail}
+                      onChange={(e) => setForgotEmail(e.target.value)}
+                      placeholder={t('enterEmail', 'Enter your registered email')}
+                      className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
+                    />
                   </div>
+                </div>
 
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer flex items-center justify-center gap-2"
+                >
+                  {forgotLoading ? t('sending', 'Sending...') : t('sendResetLink', 'Send Reset Link')}
+                </button>
+
+                <div className="text-center pt-2">
                   <button
-                    type="submit"
-                    disabled={forgotLoading}
-                    className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer"
+                    type="button"
+                    onClick={() => {
+                      setIsForgotPassword(false);
+                      setForgotError(null);
+                      setForgotNotice(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
                   >
-                    {forgotLoading ? t('sending', 'Sending...') : t('sendResetCode', 'Send Reset Code')}
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>{t('backToSignIn', 'Back to Sign In')}</span>
                   </button>
-
-                  <div className="text-center pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsForgotPassword(false);
-                        setForgotError(null);
-                        setForgotNotice(null);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>{t('backToSignIn', 'Back to Sign In')}</span>
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <form onSubmit={handleCompletePasswordReset} className="space-y-4">
-                  <div>
-                    <label htmlFor="reset-code" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      {t('verificationCode', 'Verification Code')}
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                        <KeyRound className="w-4 h-4" />
-                      </div>
-                      <input
-                        id="reset-code"
-                        type="text"
-                        required
-                        value={resetCode}
-                        onChange={(e) => setResetCode(e.target.value)}
-                        placeholder={t('enterVerificationCode', 'Enter 6-digit code')}
-                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors font-mono tracking-wider"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="new-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      {t('newPassword', 'New Password')}
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                        <Lock className="w-4 h-4" />
-                      </div>
-                      <input
-                        id="new-password"
-                        type={showNewPassword ? 'text' : 'password'}
-                        required
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder={t('password', 'Password')}
-                        className="w-full pl-9 pr-10 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
-                        aria-label={showNewPassword ? t('hidePassword', 'Hide password') : t('showPassword', 'Show password')}
-                      >
-                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="confirm-new-password" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                      {t('confirmNewPassword', 'Confirm New Password')}
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                        <Lock className="w-4 h-4" />
-                      </div>
-                      <input
-                        id="confirm-new-password"
-                        type={showNewPassword ? 'text' : 'password'}
-                        required
-                        value={confirmNewPassword}
-                        onChange={(e) => setConfirmNewPassword(e.target.value)}
-                        placeholder={t('confirmPassword', 'Confirm Password')}
-                        className="w-full pl-9 pr-3 py-2.5 text-sm border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={forgotLoading}
-                    className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer"
-                  >
-                    {forgotLoading ? t('updating', 'Updating...') : t('updatePassword', 'Update Password')}
-                  </button>
-
-                  <div className="text-center pt-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setForgotStep('REQUEST');
-                        setForgotError(null);
-                        setForgotNotice(null);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>{t('backToEmailInput', 'Back to Email Input')}</span>
-                    </button>
-                  </div>
-                </form>
-              )}
+                </div>
+              </form>
             </div>
           ) : (
             /* PRIMARY SIGN IN FORM */
@@ -499,12 +353,16 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setIsForgotPassword(true);
-                      setForgotEmail(email);
-                      setForgotError(null);
-                      setForgotNotice(null);
+                      if (onNavigateToForgotPassword) {
+                        onNavigateToForgotPassword(email);
+                      } else {
+                        setIsForgotPassword(true);
+                        setForgotEmail(email);
+                        setForgotError(null);
+                        setForgotNotice(null);
+                      }
                     }}
-                    className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
+                    className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 transition-colors cursor-pointer"
                   >
                     {t('forgotPassword', 'Forgot Password?')}
                   </button>

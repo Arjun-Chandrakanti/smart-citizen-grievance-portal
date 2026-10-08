@@ -12,11 +12,13 @@ import {
   RefreshCw,
   ExternalLink,
   Crosshair,
-  Building2
+  Building2,
+  Sparkles,
+  UserCheck
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import { useLanguage } from '../../context/LanguageContext.tsx';
-import type { Category, Department, Grievance } from '../../types.ts';
+import type { Category, Department, Grievance, AiAssignmentResult } from '../../types.ts';
 import type { CitizenTab } from '../../components/layout/CitizenLayout.tsx';
 
 interface LodgeGrievancePageProps {
@@ -54,6 +56,44 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [createdGrievance, setCreatedGrievance] = useState<Grievance | null>(null);
+
+  // AI-Assisted Complaint Assignment State
+  const [aiPrediction, setAiPrediction] = useState<AiAssignmentResult | null>(null);
+  const [isAiAnalyzing, setIsAiAnalyzing] = useState(false);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
+
+  const handleAiAnalyze = async () => {
+    if (!description.trim() || description.trim().length < 10) {
+      setAiNotice('Please enter at least 10 characters in the description for AI analysis.');
+      return;
+    }
+    setIsAiAnalyzing(true);
+    setAiNotice(null);
+    try {
+      const pred = await apiClient.predictComplaintAssignment({
+        description: description.trim(),
+        locationAddress: locationAddress.trim(),
+        wardArea: wardArea.trim(),
+        departmentId: selectedDepartmentId,
+        categoryId: selectedCategoryId
+      });
+      setAiPrediction(pred);
+    } catch (err: any) {
+      setAiNotice(err.message || 'AI analysis temporarily unavailable.');
+    } finally {
+      setIsAiAnalyzing(false);
+    }
+  };
+
+  const applyAiPrediction = () => {
+    if (!aiPrediction) return;
+    if (aiPrediction.predictedDepartmentId) {
+      setSelectedDepartmentId(aiPrediction.predictedDepartmentId);
+    }
+    if (aiPrediction.predictedCategoryId) {
+      setSelectedCategoryId(aiPrediction.predictedCategoryId);
+    }
+  };
 
   useEffect(() => {
     Promise.all([
@@ -411,9 +451,29 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
 
         {/* Detailed Description */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-            {t('detailedDescription', 'Detailed Description of Grievance')} *
-          </label>
+          <div className="flex items-center justify-between mb-1">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {t('detailedDescription', 'Detailed Description of Grievance')} *
+            </label>
+            <button
+              type="button"
+              onClick={handleAiAnalyze}
+              disabled={isAiAnalyzing || description.trim().length < 5}
+              className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+            >
+              {isAiAnalyzing ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>AI Analyzing...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>✨ AI Auto-Detect Department & Officer</span>
+                </>
+              )}
+            </button>
+          </div>
           <textarea
             rows={4}
             required
@@ -422,7 +482,97 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             placeholder={t('describeIssuePlaceholder', 'Describe the issue clearly (e.g., Deep pothole causing vehicular traffic at the main corner of 4th cross, water pooling continuously since morning)...')}
             className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
-          <span className="text-[11px] text-slate-400 dark:text-slate-500">{t('minimumChars', 'Minimum 15 characters.')}</span>
+          <div className="flex justify-between items-center mt-1">
+            <span className="text-[11px] text-slate-400 dark:text-slate-500">{t('minimumChars', 'Minimum 15 characters.')}</span>
+            {description.trim().length >= 10 && !aiPrediction && !isAiAnalyzing && (
+              <button
+                type="button"
+                onClick={handleAiAnalyze}
+                className="text-[11px] text-indigo-600 dark:text-indigo-400 underline font-medium cursor-pointer"
+              >
+                Click to predict department & category with AI
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* AI-Assisted Complaint Assignment Analysis Card */}
+        <div className="p-4 sm:p-5 rounded-xl bg-gradient-to-br from-indigo-50/90 to-blue-50/70 dark:from-indigo-950/40 dark:to-blue-950/30 border border-indigo-200/80 dark:border-indigo-800/80 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-900 dark:text-indigo-200">
+                AI-Assisted Redressal & Assignment
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleAiAnalyze}
+              disabled={isAiAnalyzing || description.trim().length < 5}
+              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 shadow-xs"
+            >
+              {isAiAnalyzing ? (
+                <>
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>Analyzing with AI...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Analyze Complaint with AI</span>
+                </>
+              )}
+            </button>
+          </div>
+
+          <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+            Our AI engine analyzes your complaint description to identify the responsible municipal department, redressed category, and recommended field officer.
+          </p>
+
+          {aiNotice && (
+            <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs">
+              {aiNotice}
+            </div>
+          )}
+
+          {aiPrediction && (
+            <div className="bg-white/90 dark:bg-slate-900/80 rounded-xl p-3.5 border border-indigo-100 dark:border-indigo-900 text-xs space-y-2.5 animate-in fade-in duration-200">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">Predicted Department</span>
+                  <span className="font-bold text-indigo-900 dark:text-indigo-300 text-xs">{aiPrediction.predictedDepartmentName}</span>
+                </div>
+                <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">Predicted Category</span>
+                  <span className="font-bold text-indigo-900 dark:text-indigo-300 text-xs">{aiPrediction.predictedCategoryName}</span>
+                </div>
+                <div className="bg-slate-50 dark:bg-slate-800/60 p-2.5 rounded-lg border border-slate-200/60 dark:border-slate-700">
+                  <span className="text-[10px] text-slate-400 uppercase font-semibold block">Recommended Officer</span>
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400 text-xs">{aiPrediction.recommendedOfficerName}</span>
+                </div>
+              </div>
+
+              <div className="text-[11px] text-slate-600 dark:text-slate-300 italic bg-indigo-50/40 dark:bg-indigo-950/20 p-2 rounded-lg border border-indigo-100/60 dark:border-indigo-900/60">
+                💡 <span className="font-medium">AI Reasoning:</span> {aiPrediction.reasoning}
+              </div>
+
+              {selectedDepartmentId === aiPrediction.predictedDepartmentId && selectedCategoryId === aiPrediction.predictedCategoryId ? (
+                <div className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-semibold text-xs pt-1">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Form matches AI recommended department and category.</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={applyAiPrediction}
+                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Apply AI Department & Category to Form</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* GPS LOCATION SECTION - Automatic Coordinate Detection */}

@@ -134,6 +134,27 @@ export interface Grievance {
   feedback?: GrievanceFeedback;
   feedbackRating?: number;
   feedbackComment?: string;
+  // AI-Assisted Complaint Assignment
+  predictedDepartmentId?: string;
+  predictedDepartmentName?: string;
+  predictedCategoryId?: string;
+  predictedCategoryName?: string;
+  recommendedOfficerId?: string;
+  recommendedOfficerName?: string;
+  aiReasoning?: string;
+}
+
+export interface AiAssignmentResult {
+  predictedDepartmentId: string;
+  predictedDepartmentName: string;
+  predictedCategoryId: string;
+  predictedCategoryName: string;
+  recommendedOfficerId: string;
+  recommendedOfficerName: string;
+  recommendedOfficerEmail?: string;
+  confidence: number;
+  reasoning: string;
+  source: 'gemini' | 'rules';
 }
 
 export interface PublicGrievanceTrackResult {

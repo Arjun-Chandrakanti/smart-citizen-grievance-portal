@@ -58,3 +58,19 @@ export function getEmailRedirectUrl(): string {
   }
   return 'http://localhost:3000/?action=verify-email';
 }
+
+/**
+ * Returns the exact application URL for Supabase password reset redirect.
+ * Returns ?action=reset-password dynamically.
+ */
+export function getPasswordResetRedirectUrl(): string {
+  const envUrl = (import.meta.env.VITE_APP_URL || '').trim().replace(/\/$/, '');
+  if (envUrl) {
+    return `${envUrl}/?action=reset-password`;
+  }
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return `${window.location.origin}/?action=reset-password`;
+  }
+  return 'http://localhost:3000/?action=reset-password';
+}
+

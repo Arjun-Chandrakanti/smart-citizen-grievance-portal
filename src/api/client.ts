@@ -13,7 +13,8 @@ import type {
   PublicOfficer,
   NotificationItem, 
   PublicGrievanceTrackResult,
-  GrievanceStatus 
+  GrievanceStatus,
+  AiAssignmentResult
 } from '../types.ts';
 
 const TOKEN_KEY = 'scgp_auth_token';
@@ -186,10 +187,18 @@ export const apiClient = {
     return this.request<{
       success: boolean;
       message: string;
-      email: string;
-      code?: string;
-      token?: string;
-      resetUrl?: string;
+      email?: string;
+    }>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email })
+    });
+  },
+
+  async forgotPassword(email: string) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      email?: string;
     }>('/api/auth/forgot-password', {
       method: 'POST',
       body: JSON.stringify({ email })
@@ -305,6 +314,23 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(data)
     });
+  },
+
+  async predictComplaintAssignment(data: {
+    description: string;
+    locationAddress?: string;
+    wardArea?: string;
+    departmentId?: string;
+    categoryId?: string;
+  }): Promise<AiAssignmentResult> {
+    return this.request<AiAssignmentResult>('/api/citizen/ai-classify', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async getGrievanceAiRecommendation(grievanceId: string): Promise<AiAssignmentResult> {
+    return this.request<AiAssignmentResult>(`/api/admin/grievances/${grievanceId}/ai-recommend`);
   },
 
   async submitFeedback(data: { grievanceId: string; rating: number; comment?: string }) {

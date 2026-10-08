@@ -1,12 +1,37 @@
 import { Router } from 'express';
 import { db } from '../db.ts';
 import { authMiddleware, requireRole, type AuthenticatedRequest } from '../auth.ts';
+import { predictComplaintAssignment } from '../services/aiAssignment.ts';
 
 const router = Router();
 
 // All citizen routes require authenticated CITIZEN role
 router.use(authMiddleware);
 router.use(requireRole(['CITIZEN']));
+
+// AI-Assisted Complaint Analysis & Assignment Prediction
+router.post('/ai-classify', async (req: AuthenticatedRequest, res) => {
+  try {
+    const { description, locationAddress, wardArea, departmentId, categoryId } = req.body;
+
+    if (!description || typeof description !== 'string' || description.trim().length < 5) {
+      return res.status(400).json({ error: 'Please provide at least 5 characters of complaint description for AI analysis.' });
+    }
+
+    const prediction = await predictComplaintAssignment({
+      description: description.trim(),
+      locationAddress: locationAddress?.trim(),
+      wardArea: wardArea?.trim(),
+      departmentId,
+      categoryId
+    });
+
+    return res.json(prediction);
+  } catch (err: any) {
+    console.error('Error during AI complaint classification:', err);
+    return res.status(500).json({ error: err.message || 'AI analysis temporarily unavailable.' });
+  }
+});
 
 // Citizen dashboard stats
 router.get('/stats', async (req: AuthenticatedRequest, res) => {
@@ -52,6 +77,20 @@ router.post('/grievances', async (req: AuthenticatedRequest, res) => {
       return res.status(400).json({ error: 'Ward / Area name is required.' });
     }
 
+    // Run AI-Assisted Complaint Assignment Analysis
+    let aiAssignment: any = undefined;
+    try {
+      aiAssignment = await predictComplaintAssignment({
+        description: description.trim(),
+        locationAddress: locationAddress.trim(),
+        wardArea: wardArea.trim(),
+        departmentId: effectiveDeptId,
+        categoryId
+      });
+    } catch (aiErr) {
+      console.warn('[Citizen] AI assignment prediction warning:', aiErr);
+    }
+
     const grievance = await db.createGrievance({
       citizenId: req.user!.id,
       departmentId: effectiveDeptId,
@@ -61,7 +100,8 @@ router.post('/grievances', async (req: AuthenticatedRequest, res) => {
       wardArea: wardArea.trim(),
       latitude: latitude ? parseFloat(latitude) : undefined,
       longitude: longitude ? parseFloat(longitude) : undefined,
-      evidenceUrl: evidenceUrl || undefined
+      evidenceUrl: evidenceUrl || undefined,
+      aiAssignment
     });
 
     return res.status(201).json({

@@ -13,6 +13,8 @@ import { ContactPage } from './views/public/ContactPage.tsx';
 import { LoginPage } from './views/auth/LoginPage.tsx';
 import { RegisterPage } from './views/auth/RegisterPage.tsx';
 import { VerifyEmailPage } from './views/auth/VerifyEmailPage.tsx';
+import { ForgotPasswordPage } from './views/auth/ForgotPasswordPage.tsx';
+import { ResetPasswordPage } from './views/auth/ResetPasswordPage.tsx';
 
 // Citizen Views & Layout
 import { CitizenLayout, type CitizenTab } from './components/layout/CitizenLayout.tsx';
@@ -39,7 +41,7 @@ import { AdminReportsPage } from './views/admin/AdminReportsPage.tsx';
 import { AdminFeedbackReviewPage } from './views/admin/AdminFeedbackReviewPage.tsx';
 import { GlobalChatbot } from './components/common/GlobalChatbot.tsx';
 
-type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email';
+type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password';
 
 const MainContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
@@ -62,27 +64,54 @@ const MainContent: React.FC = () => {
   // Public routing state
   const [publicView, setPublicView] = useState<PublicNav>(() => {
     if (typeof window !== 'undefined') {
-      const hash = window.location.hash.replace('#', '');
-      if (['home', 'about', 'contact', 'login', 'register', 'verify-email'].includes(hash)) {
+      const rawHash = window.location.hash;
+      const hash = rawHash.replace('#', '');
+      const params = new URLSearchParams(window.location.search);
+      const action = params.get('action');
+      const viewParam = params.get('view');
+
+      // 1. Password reset callback from Supabase email link or direct navigation
+      if (
+        action === 'reset-password' ||
+        viewParam === 'reset-password' ||
+        hash === 'reset-password' ||
+        rawHash.includes('type=recovery')
+      ) {
+        return 'reset-password';
+      }
+
+      // 2. Forgot password page navigation
+      if (
+        action === 'forgot-password' ||
+        viewParam === 'forgot-password' ||
+        hash === 'forgot-password'
+      ) {
+        return 'forgot-password';
+      }
+
+      // 3. Named hash routes
+      if (['home', 'about', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'].includes(hash)) {
         return hash as PublicNav;
       }
-      const params = new URLSearchParams(window.location.search);
-      const viewParam = params.get('view');
-      if (viewParam && ['home', 'about', 'contact', 'login', 'register', 'verify-email'].includes(viewParam)) {
+
+      if (viewParam && ['home', 'about', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'].includes(viewParam)) {
         return viewParam as PublicNav;
       }
+
+      // 4. Email verification callback
       if (
-        params.get('action') === 'verify-email' || 
+        action === 'verify-email' || 
         params.get('token') || 
-        (window.location.hash && (
-          window.location.hash.includes('type=signup') || 
-          window.location.hash.includes('access_token') || 
-          window.location.hash.includes('error=') ||
-          window.location.hash.includes('error_code=')
+        (rawHash && (
+          rawHash.includes('type=signup') || 
+          rawHash.includes('access_token') || 
+          rawHash.includes('error=') ||
+          rawHash.includes('error_code=')
         ))
       ) {
         return 'verify-email';
       }
+
       if (params.get('verified') === 'true') {
         return 'login';
       }
@@ -99,8 +128,13 @@ const MainContent: React.FC = () => {
 
   useEffect(() => {
     const handleHash = () => {
-      const hash = window.location.hash.replace('#', '');
-      if (['home', 'about', 'contact', 'login', 'register', 'verify-email'].includes(hash)) {
+      const rawHash = window.location.hash;
+      const hash = rawHash.replace('#', '');
+      if (rawHash.includes('type=recovery')) {
+        setPublicView('reset-password');
+        return;
+      }
+      if (['home', 'about', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'].includes(hash)) {
         setPublicView(hash as PublicNav);
       }
     };
@@ -274,6 +308,29 @@ const MainContent: React.FC = () => {
           />
         )}
 
+        {publicView === 'forgot-password' && (
+          <ForgotPasswordPage
+            onNavigateToLogin={(email, notice) => {
+              if (email) setLoginEmail(email);
+              if (notice) setLoginNotice(notice);
+              navigatePublic('login');
+            }}
+          />
+        )}
+
+        {publicView === 'reset-password' && (
+          <ResetPasswordPage
+            onNavigateToLogin={(email, notice) => {
+              if (email) setLoginEmail(email);
+              if (notice) setLoginNotice(notice);
+              navigatePublic('login');
+            }}
+            onRequestNewLink={() => {
+              navigatePublic('forgot-password');
+            }}
+          />
+        )}
+
         {publicView === 'login' && (
           <LoginPage
             initialRole={loginRole}
@@ -284,6 +341,10 @@ const MainContent: React.FC = () => {
               setVerifiedRegistration(null);
               setVerifyToken(undefined);
               navigatePublic('register');
+            }}
+            onNavigateToForgotPassword={(email) => {
+              if (email) setLoginEmail(email);
+              navigatePublic('forgot-password');
             }}
             onSuccess={() => {
               // Context will automatically update state and trigger role view

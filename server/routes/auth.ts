@@ -820,6 +820,7 @@ router.post('/login', async (req, res) => {
     let supaUserConfirmed = true;
     let supaUserId: string | undefined;
     let supaUserMetadata: any = undefined;
+    let supaLoginSuccess = false;
 
     if (supabaseAuth) {
       const { data: supaLogin, error: supaLoginErr } = await supabaseAuth.auth.signInWithPassword({
@@ -842,6 +843,7 @@ router.post('/login', async (req, res) => {
           });
         }
       } else if (supaLogin?.user) {
+        supaLoginSuccess = true;
         supaUserConfirmed = !!(supaLogin.user.confirmed_at || (supaLogin.user as any).email_confirmed_at);
         supaUserId = supaLogin.user.id;
         supaUserMetadata = supaLogin.user.user_metadata;
@@ -914,7 +916,14 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const isPasswordValid = verifyPassword(password, user.passwordHash);
+    let isPasswordValid = verifyPassword(password, user.passwordHash);
+    // If Supabase Auth successfully authenticated this user (e.g. after Supabase password reset), sync profile hash
+    if (!isPasswordValid && supaLoginSuccess) {
+      const newHash = hashPassword(password);
+      await db.updateProfilePassword(user.id, newHash).catch(() => {});
+      isPasswordValid = true;
+    }
+
     if (!isPasswordValid) {
       return res.status(401).json({ 
         error: 'Incorrect password. Please verify and try again.' 
@@ -1072,7 +1081,7 @@ router.post('/init-admin', async (req, res) => {
 });
 
 /**
- * Password Reset - Request Code / Link
+ * Password Reset - Send Reset Link via Supabase Auth
  * POST /api/auth/forgot-password
  */
 router.post('/forgot-password', async (req, res) => {
@@ -1083,60 +1092,52 @@ router.post('/forgot-password', async (req, res) => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const profile = await db.findProfileByEmail(cleanEmail);
-
-    if (!profile) {
-      return res.status(404).json({
-        error: 'No account found with this email address. Please check your spelling or register as a citizen.'
-      });
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
-
-    // Generate 6-digit verification code and secure token
-    const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
-    const resetToken = crypto.randomBytes(32).toString('hex');
-    const expiresAt = new Date(Date.now() + 15 * 60 * 1000); // 15 mins expiry
-
-    await db.storePasswordResetToken({
-      email: cleanEmail,
-      token: resetToken,
-      code: resetCode,
-      expiresAt
-    });
 
     const appUrl = getAppUrl(req);
-    const resetUrl = `${appUrl}/?action=reset-password&token=${resetToken}&email=${encodeURIComponent(cleanEmail)}`;
+    const redirectTo = `${appUrl}/?action=reset-password`;
 
-    // Dispatch reset password email via Supabase Auth built-in service
+    // Dispatch reset password email strictly using Supabase Auth
     if (supabaseAuth) {
-      supabaseAuth.auth.resetPasswordForEmail(cleanEmail, {
-        redirectTo: resetUrl
-      }).catch((supaErr: any) => {
-        console.warn('[Supabase Auth reset notice]:', supaErr.message);
-      });
+      try {
+        const { error: resetErr } = await supabaseAuth.auth.resetPasswordForEmail(cleanEmail, {
+          redirectTo
+        });
+        if (resetErr) {
+          console.warn('[Supabase Auth resetPasswordForEmail notice]:', resetErr.message);
+        }
+      } catch (e: any) {
+        console.warn('[Supabase Auth reset exception]:', e?.message || e);
+      }
     }
 
+    // Do NOT expose whether an email exists in a way that leaks account information.
+    // Generic success message as mandated:
     return res.status(200).json({
       success: true,
-      message: 'Reset verification code generated successfully.',
-      email: cleanEmail,
-      code: resetCode,
-      token: resetToken,
-      resetUrl
+      message: 'If an account exists for this email, a password reset link has been sent.'
     });
 
   } catch (err: any) {
     console.error('[Forgot Password Error]:', err);
-    return res.status(500).json({ error: 'Failed to process password reset request. Please try again.' });
+    // Generic message to prevent account enumeration
+    return res.status(200).json({
+      success: true,
+      message: 'If an account exists for this email, a password reset link has been sent.'
+    });
   }
 });
 
 /**
- * Password Reset - Set New Password
+ * Password Reset - Synchronize New Password after Supabase Auth Update
  * POST /api/auth/reset-password
  */
 router.post('/reset-password', async (req, res) => {
   try {
-    const { email, code, token, newPassword, confirmPassword } = req.body;
+    const { email, newPassword, confirmPassword, code, token } = req.body;
 
     if (!email || typeof email !== 'string') {
       return res.status(400).json({ error: 'Email address is required.' });
@@ -1155,30 +1156,16 @@ router.post('/reset-password', async (req, res) => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    const tokenOrCode = (code || token || '').toString().trim();
 
-    if (!tokenOrCode) {
-      return res.status(400).json({ error: 'Verification code or reset token is required.' });
-    }
-
-    // Verify token or code validity
-    const validReset = await db.findValidPasswordResetToken(cleanEmail, tokenOrCode);
-    if (!validReset) {
-      return res.status(400).json({
-        error: 'Invalid or expired reset code. Please request a new code.'
-      });
-    }
-
-    // Compute new password hash and update user profile
+    // Compute new password hash and update user profile to preserve compatibility
     const newHash = hashPassword(newPassword);
     const updated = await db.updateProfilePassword(cleanEmail, newHash);
 
-    if (!updated) {
-      return res.status(404).json({ error: 'Account not found.' });
+    // If legacy token or code was used, mark it
+    const tokenOrCode = (code || token || '').toString().trim();
+    if (tokenOrCode) {
+      await db.markPasswordResetTokenUsed(tokenOrCode).catch(() => {});
     }
-
-    // Mark token as used
-    await db.markPasswordResetTokenUsed(tokenOrCode);
 
     // Synchronize with Supabase Auth admin user if available
     if (supabaseAdmin) {

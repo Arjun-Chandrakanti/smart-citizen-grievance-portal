@@ -10,7 +10,8 @@ import {
   Building2, 
   ChevronRight,
   ShieldCheck,
-  AlertTriangle
+  AlertTriangle,
+  Sparkles
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import type { Grievance, GrievanceStatus, Category, Department } from '../../types.ts';
@@ -242,6 +243,12 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
                     {t('officer', 'Officer')}: <strong className={item.assignedOfficerName ? "text-indigo-700 dark:text-indigo-400" : "text-amber-600 dark:text-amber-400 font-normal italic"}>
                       {item.assignedOfficerName || t('pendingAssignment', 'Pending Allocation')}
                     </strong>
+                    {!item.assignedOfficerName && item.recommendedOfficerName && (
+                      <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium text-[10px] border border-indigo-200/60 dark:border-indigo-800">
+                        <Sparkles className="w-2.5 h-2.5 text-indigo-600 dark:text-indigo-400" />
+                        AI: {item.recommendedOfficerName}
+                      </span>
+                    )}
                   </span>
                   <span>{t('slaDueAt', 'SLA Due')}: {new Date(item.slaDueAt).toLocaleDateString()}</span>
                 </div>

@@ -17,7 +17,8 @@ import type {
   PublicStats,
   CitizenStats,
   OfficerStats,
-  AdminStats
+  AdminStats,
+  AiAssignmentResult
 } from '../src/types.ts';
 
 export interface StoredProfile extends UserProfile {
@@ -278,6 +279,39 @@ class CentralizedDatabase {
   private memVerificationTokens: EmailVerificationToken[] = [];
   private memPasswordResetTokens: PasswordResetTokenRecord[] = [];
   private memRegistrationVerifications = new Map<string, RegistrationVerificationRecord>();
+  public memAiAssignments = new Map<string, AiAssignmentResult>();
+
+  public setAiAssignment(grievanceId: string, result: AiAssignmentResult): void {
+    this.memAiAssignments.set(grievanceId, result);
+    const mem = this.memGrievances.get(grievanceId);
+    if (mem) {
+      mem.predictedDepartmentId = result.predictedDepartmentId;
+      mem.predictedDepartmentName = result.predictedDepartmentName;
+      mem.predictedCategoryId = result.predictedCategoryId;
+      mem.predictedCategoryName = result.predictedCategoryName;
+      mem.recommendedOfficerId = result.recommendedOfficerId;
+      mem.recommendedOfficerName = result.recommendedOfficerName;
+      mem.aiReasoning = result.reasoning;
+    }
+  }
+
+  public getAiAssignment(grievanceId: string): AiAssignmentResult | undefined {
+    return this.memAiAssignments.get(grievanceId);
+  }
+
+  public enrichGrievanceWithAi(g: Grievance): Grievance {
+    const ai = this.memAiAssignments.get(g.id);
+    if (ai) {
+      g.predictedDepartmentId = ai.predictedDepartmentId;
+      g.predictedDepartmentName = ai.predictedDepartmentName;
+      g.predictedCategoryId = ai.predictedCategoryId;
+      g.predictedCategoryName = ai.predictedCategoryName;
+      g.recommendedOfficerId = ai.recommendedOfficerId;
+      g.recommendedOfficerName = ai.recommendedOfficerName;
+      g.aiReasoning = ai.reasoning;
+    }
+    return g;
+  }
 
   // Concurrency-Safe Sequential Counter Mutex Lock and State
   private seqLock = new AsyncLock();
@@ -898,7 +932,7 @@ class CentralizedDatabase {
               (g.citizenName && g.citizenName.toLowerCase().includes(s))
             );
           }
-          return list;
+          return list.map(g => this.enrichGrievanceWithAi(g));
         }
       } catch {}
     }
@@ -925,7 +959,9 @@ class CentralizedDatabase {
       );
     }
 
-    return result.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    return result
+      .map(g => this.enrichGrievanceWithAi(g))
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
   public async findGrievanceById(id: string): Promise<Grievance | null> {
@@ -950,6 +986,7 @@ class CentralizedDatabase {
     }
 
     if (grievance) {
+      this.enrichGrievanceWithAi(grievance);
       grievance.statusHistory = await this.getStatusHistory(grievance.id);
       grievance.remarks = await this.getRemarks(grievance.id);
       grievance.feedback = await this.getGrievanceFeedback(grievance.id);
@@ -986,6 +1023,7 @@ class CentralizedDatabase {
     }
 
     if (grievance) {
+      this.enrichGrievanceWithAi(grievance);
       grievance.statusHistory = await this.getStatusHistory(grievance.id);
       grievance.remarks = await this.getRemarks(grievance.id);
       grievance.feedback = await this.getGrievanceFeedback(grievance.id);
@@ -1010,13 +1048,14 @@ class CentralizedDatabase {
               list.push(memG);
             }
           }
-          return list;
+          return list.map(g => this.enrichGrievanceWithAi(g));
         }
       } catch {}
     }
 
     return Array.from(this.memGrievances.values())
       .filter(g => g.citizenId === citizenId)
+      .map(g => this.enrichGrievanceWithAi(g))
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
@@ -1044,13 +1083,14 @@ class CentralizedDatabase {
               list.push(memG);
             }
           }
-          return list;
+          return list.map(g => this.enrichGrievanceWithAi(g));
         }
       } catch {}
     }
 
     return Array.from(this.memGrievances.values())
       .filter(g => (departmentId && g.departmentId === departmentId) || g.assignedOfficerId === officerId)
+      .map(g => this.enrichGrievanceWithAi(g))
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
@@ -1064,6 +1104,7 @@ class CentralizedDatabase {
     latitude?: number;
     longitude?: number;
     evidenceUrl?: string;
+    aiAssignment?: AiAssignmentResult;
   }): Promise<Grievance> {
     const category = await this.findCategoryById(params.categoryId);
     if (!category) throw new Error('Selected category not found.');
@@ -1112,8 +1153,19 @@ class CentralizedDatabase {
       slaDueAt,
       slaStatus: computeSlaStatus(slaDueAt, 'SUBMITTED'),
       createdAt: nowIso,
-      updatedAt: nowIso
+      updatedAt: nowIso,
+      predictedDepartmentId: params.aiAssignment?.predictedDepartmentId,
+      predictedDepartmentName: params.aiAssignment?.predictedDepartmentName,
+      predictedCategoryId: params.aiAssignment?.predictedCategoryId,
+      predictedCategoryName: params.aiAssignment?.predictedCategoryName,
+      recommendedOfficerId: params.aiAssignment?.recommendedOfficerId,
+      recommendedOfficerName: params.aiAssignment?.recommendedOfficerName,
+      aiReasoning: params.aiAssignment?.reasoning
     };
+
+    if (params.aiAssignment) {
+      this.memAiAssignments.set(id, params.aiAssignment);
+    }
 
     this.memGrievances.set(id, created);
 
@@ -1124,6 +1176,15 @@ class CentralizedDatabase {
       changedById: citizen.id,
       remarks: `Grievance lodged by citizen in ${departmentName} (${category.name}).`
     });
+
+    if (params.aiAssignment?.recommendedOfficerName) {
+      await this.createStatusHistory({
+        grievanceId: id,
+        status: 'SUBMITTED',
+        changedById: citizen.id,
+        remarks: `AI Recommended Officer: ${params.aiAssignment.recommendedOfficerName} (${params.aiAssignment.predictedDepartmentName || departmentName}). ${params.aiAssignment.reasoning || ''}`
+      });
+    }
 
     // Notify citizen
     await this.createNotification({

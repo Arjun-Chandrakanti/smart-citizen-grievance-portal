@@ -2,6 +2,7 @@ import { Router } from 'express';
 import crypto from 'crypto';
 import { db } from '../db.ts';
 import { authMiddleware, requireRole, hashPassword, type AuthenticatedRequest } from '../auth.ts';
+import { predictComplaintAssignment } from '../services/aiAssignment.ts';
 
 const router = Router();
 
@@ -49,6 +50,35 @@ router.get('/grievances/:id', async (req, res) => {
   } catch (err) {
     console.error('Error fetching grievance details:', err);
     return res.status(500).json({ error: 'Failed to load grievance details.' });
+  }
+});
+
+// Get or calculate AI Assignment Recommendation for a Grievance
+router.get('/grievances/:id/ai-recommend', async (req: AuthenticatedRequest, res) => {
+  try {
+    const grievance = await db.findGrievanceById(req.params.id);
+    if (!grievance) {
+      return res.status(404).json({ error: 'Grievance not found.' });
+    }
+
+    const cached = db.getAiAssignment(grievance.id);
+    if (cached) {
+      return res.json(cached);
+    }
+
+    const prediction = await predictComplaintAssignment({
+      description: grievance.description,
+      locationAddress: grievance.locationAddress,
+      wardArea: grievance.wardArea,
+      departmentId: grievance.departmentId,
+      categoryId: grievance.categoryId
+    });
+
+    db.setAiAssignment(grievance.id, prediction);
+    return res.json(prediction);
+  } catch (err: any) {
+    console.error('Error getting AI recommendation for grievance:', err);
+    return res.status(500).json({ error: err.message || 'Failed to generate AI recommendation.' });
   }
 });
 
