@@ -1098,7 +1098,7 @@ router.post('/forgot-password', async (req, res) => {
     }
 
     const appUrl = getAppUrl(req);
-    const redirectTo = `${appUrl}/?action=reset-password`;
+    const redirectTo = `${appUrl}/reset-password`;
 
     // Dispatch reset password email strictly using Supabase Auth
     if (supabaseAuth) {
@@ -1132,7 +1132,7 @@ router.post('/forgot-password', async (req, res) => {
 });
 
 /**
- * Password Reset - Synchronize New Password after Supabase Auth Update
+ * Password Reset - Synchronize New Password after verified Supabase Auth recovery update
  * POST /api/auth/reset-password
  */
 router.post('/reset-password', async (req, res) => {
@@ -1147,7 +1147,7 @@ router.post('/reset-password', async (req, res) => {
       return res.status(400).json({ error: 'New password is required.' });
     }
 
-    if (newPassword.length < 6) {
+    if (newPassword.trim().length === 0 || newPassword.length < 6) {
       return res.status(400).json({ error: 'Password must be at least 6 characters long.' });
     }
 
@@ -1156,28 +1156,44 @@ router.post('/reset-password', async (req, res) => {
     }
 
     const cleanEmail = email.trim().toLowerCase();
+    const authHeader = req.headers.authorization;
+    const bearerToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+    const tokenOrCode = (code || token || '').toString().trim();
+
+    let isAuthorized = false;
+
+    // 1. Verify active Supabase Auth recovery/user session token for this email
+    if (bearerToken && supabaseAuth) {
+      try {
+        const { data: supaUserData, error: supaUserErr } = await supabaseAuth.auth.getUser(bearerToken);
+        if (!supaUserErr && supaUserData?.user?.email?.toLowerCase().trim() === cleanEmail) {
+          isAuthorized = true;
+        }
+      } catch {
+        // Fall through to reset token check
+      }
+    }
+
+    // 2. Or verify valid unexpired single-use password reset token/code if provided
+    if (!isAuthorized && tokenOrCode) {
+      const validTokenRecord = await db.findValidPasswordResetToken(cleanEmail, tokenOrCode);
+      if (validTokenRecord) {
+        isAuthorized = true;
+      }
+    }
+
+    if (!isAuthorized) {
+      return res.status(401).json({
+        error: 'Invalid or expired password recovery session. Please request a new reset link.'
+      });
+    }
 
     // Compute new password hash and update user profile to preserve compatibility
     const newHash = hashPassword(newPassword);
-    const updated = await db.updateProfilePassword(cleanEmail, newHash);
+    await db.updateProfilePassword(cleanEmail, newHash);
 
-    // If legacy token or code was used, mark it
-    const tokenOrCode = (code || token || '').toString().trim();
     if (tokenOrCode) {
       await db.markPasswordResetTokenUsed(tokenOrCode).catch(() => {});
-    }
-
-    // Synchronize with Supabase Auth admin user if available
-    if (supabaseAdmin) {
-      try {
-        const { data: supaUsers } = await supabaseAdmin.auth.admin.listUsers();
-        const matched = supaUsers?.users?.find(u => u.email?.toLowerCase() === cleanEmail);
-        if (matched) {
-          await supabaseAdmin.auth.admin.updateUserById(matched.id, { password: newPassword });
-        }
-      } catch (supaErr: any) {
-        console.warn('[Supabase Admin password update notice]:', supaErr.message);
-      }
     }
 
     return res.status(200).json({

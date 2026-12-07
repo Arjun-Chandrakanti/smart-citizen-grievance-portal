@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useLanguage } from '../../context/LanguageContext.tsx';
-import { apiClient } from '../../api/client.ts';
+import { supabase, getPasswordResetRedirectUrl } from '../../lib/supabase.ts';
 import type { UserRole } from '../../types.ts';
 
 export interface LoginPageProps {
@@ -150,7 +150,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     setForgotLoading(true);
 
     try {
-      await apiClient.forgotPassword(cleanEmail).catch(() => {});
+      await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: getPasswordResetRedirectUrl()
+      });
       setForgotNotice(
         t('resetLinkSentGeneric', 'If an account exists for this email, a password reset link has been sent.')
       );

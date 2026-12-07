@@ -1,7 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.tsx';
 import { LanguageProvider, useLanguage } from './context/LanguageContext.tsx';
 import { ThemeProvider } from './context/ThemeContext.tsx';
+import {
+  getRecoveryEventActive,
+  subscribeRecoveryEvent,
+  clearRecoveryEventState,
+  initialAuthUrlState
+} from './lib/supabase.ts';
 import type { UserRole } from './types.ts';
 
 // Public Views & Layouts
@@ -44,9 +51,27 @@ import { GlobalChatbot } from './components/common/GlobalChatbot.tsx';
 
 type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password';
 
+const PUBLIC_NAV_PATHS: Record<PublicNav, string> = {
+  home: '/',
+  about: '/about',
+  contact: '/contact',
+  login: '/login',
+  register: '/register',
+  'verify-email': '/verify-email',
+  'forgot-password': '/forgot-password',
+  'reset-password': '/reset-password'
+};
+
 const MainContent: React.FC = () => {
   const { user, isAuthenticated, isLoading } = useAuth();
   const { t } = useLanguage();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const initialRouteHandledRef = useRef(false);
+
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(() =>
+    getRecoveryEventActive() || initialAuthUrlState.hasRecoveryHint
+  );
 
   // Parse verification token or action from URL parameters if present
   const [verifyToken, setVerifyToken] = useState<string | undefined>(() => {
@@ -62,86 +87,99 @@ const MainContent: React.FC = () => {
     return undefined;
   });
 
-  // Public routing state
-  const [publicView, setPublicView] = useState<PublicNav>(() => {
-    if (typeof window !== 'undefined') {
-      const rawHash = window.location.hash;
-      const hash = rawHash.replace('#', '');
-      const params = new URLSearchParams(window.location.search);
-      const action = params.get('action');
-      const viewParam = params.get('view');
-
-      // 1. Password reset callback from Supabase email link or direct navigation
-      if (
-        action === 'reset-password' ||
-        viewParam === 'reset-password' ||
-        hash === 'reset-password' ||
-        rawHash.includes('type=recovery')
-      ) {
-        return 'reset-password';
-      }
-
-      // 2. Forgot password page navigation
-      if (
-        action === 'forgot-password' ||
-        viewParam === 'forgot-password' ||
-        hash === 'forgot-password'
-      ) {
-        return 'forgot-password';
-      }
-
-      // 3. Named hash routes
-      if (['home', 'about', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'].includes(hash)) {
-        return hash as PublicNav;
-      }
-
-      if (viewParam && ['home', 'about', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'].includes(viewParam)) {
-        return viewParam as PublicNav;
-      }
-
-      // 4. Email verification callback
-      if (
-        action === 'verify-email' || 
-        params.get('token') || 
-        (rawHash && (
-          rawHash.includes('type=signup') || 
-          rawHash.includes('access_token') || 
-          rawHash.includes('error=') ||
-          rawHash.includes('error_code=')
-        ))
-      ) {
-        return 'verify-email';
-      }
-
-      if (params.get('verified') === 'true') {
-        return 'login';
-      }
-    }
-    return 'home';
-  });
-
   const navigatePublic = (view: PublicNav) => {
-    setPublicView(view);
-    if (typeof window !== 'undefined') {
-      window.location.hash = view;
+    if (view !== 'reset-password') {
+      setIsPasswordRecovery(false);
     }
+    navigate(PUBLIC_NAV_PATHS[view] || '/');
   };
 
+  // Subscribe to global Supabase PASSWORD_RECOVERY events
   useEffect(() => {
-    const handleHash = () => {
-      const rawHash = window.location.hash;
-      const hash = rawHash.replace('#', '');
-      if (rawHash.includes('type=recovery')) {
-        setPublicView('reset-password');
-        return;
+    const unsubscribe = subscribeRecoveryEvent((active) => {
+      setIsPasswordRecovery(active);
+      if (active && location.pathname !== '/reset-password') {
+        navigate(`/reset-password${location.search}${location.hash}`, { replace: true });
       }
-      if (['home', 'about', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'].includes(hash)) {
-        setPublicView(hash as PublicNav);
+    });
+    return unsubscribe;
+  }, [location.pathname, location.search, location.hash, navigate]);
+
+  // Handle legacy query/hash routes (e.g. /?action=reset-password, #reset-password, #access_token=...&type=recovery)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const action = params.get('action');
+    const viewParam = params.get('view');
+    const typeParam = params.get('type');
+    const rawHash = location.hash || '';
+    const hashName = rawHash.replace('#', '');
+
+    // 1. Recovery links & PASSWORD_RECOVERY callbacks always route to /reset-password
+    const isRecoveryUrl =
+      action === 'reset-password' ||
+      viewParam === 'reset-password' ||
+      hashName === 'reset-password' ||
+      rawHash.includes('type=recovery') ||
+      typeParam === 'recovery' ||
+      (!initialRouteHandledRef.current && initialAuthUrlState.hasRecoveryHint);
+
+    initialRouteHandledRef.current = true;
+
+    if (isRecoveryUrl) {
+      setIsPasswordRecovery(true);
+      if (location.pathname !== '/reset-password') {
+        navigate(`/reset-password${location.search}${location.hash}`, { replace: true });
       }
-    };
-    window.addEventListener('hashchange', handleHash);
-    return () => window.removeEventListener('hashchange', handleHash);
-  }, []);
+      return;
+    }
+
+    // 2. Forgot password legacy query/hash
+    if (action === 'forgot-password' || viewParam === 'forgot-password' || hashName === 'forgot-password') {
+      if (location.pathname !== '/forgot-password') {
+        navigate('/forgot-password', { replace: true });
+      }
+      return;
+    }
+
+    // 3. Email verification callback
+    if (
+      location.pathname !== '/reset-password' &&
+      (action === 'verify-email' ||
+        params.get('token') ||
+        (rawHash &&
+          (rawHash.includes('type=signup') ||
+            rawHash.includes('access_token') ||
+            rawHash.includes('error=') ||
+            rawHash.includes('error_code='))))
+    ) {
+      if (location.pathname !== '/verify-email') {
+        navigate(`/verify-email${location.search}${location.hash}`, { replace: true });
+      }
+      return;
+    }
+
+    // 4. Named hash or view routes
+    const namedViews: PublicNav[] = ['home', 'about', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'];
+    if (namedViews.includes(hashName as PublicNav)) {
+      const target = PUBLIC_NAV_PATHS[hashName as PublicNav];
+      if (location.pathname !== target) {
+        navigate(target, { replace: true });
+      }
+      return;
+    }
+
+    if (viewParam && namedViews.includes(viewParam as PublicNav)) {
+      const target = PUBLIC_NAV_PATHS[viewParam as PublicNav];
+      if (location.pathname !== target) {
+        navigate(target, { replace: true });
+      }
+      return;
+    }
+
+    if (params.get('verified') === 'true' && location.pathname !== '/login') {
+      navigate('/login', { replace: true });
+    }
+  }, [location.pathname, location.search, location.hash, navigate]);
 
   const [loginRole, setLoginRole] = useState<UserRole>('CITIZEN');
   const [loginEmail, setLoginEmail] = useState<string>('');
@@ -175,8 +213,11 @@ const MainContent: React.FC = () => {
     );
   }
 
+  // Keep /reset-password and active password recovery sessions accessible without dashboard/login redirects
+  const isResetRouteActive = location.pathname === '/reset-password' || isPasswordRecovery;
+
   // 1. CITIZEN ROLE
-  if (isAuthenticated && user?.role === 'CITIZEN') {
+  if (!isResetRouteActive && isAuthenticated && user?.role === 'CITIZEN') {
     return (
       <CitizenLayout currentTab={citizenTab} onNavigate={setCitizenTab}>
         {citizenTab === 'dashboard' && (
@@ -210,7 +251,7 @@ const MainContent: React.FC = () => {
   }
 
   // 2. OFFICER ROLE
-  if (isAuthenticated && user?.role === 'OFFICER') {
+  if (!isResetRouteActive && isAuthenticated && user?.role === 'OFFICER') {
     return (
       <OfficerLayout currentTab={officerTab} onNavigate={setOfficerTab}>
         {officerTab === 'dashboard' && (
@@ -227,7 +268,7 @@ const MainContent: React.FC = () => {
   }
 
   // 3. ADMIN ROLE
-  if (isAuthenticated && user?.role === 'ADMIN') {
+  if (!isResetRouteActive && isAuthenticated && user?.role === 'ADMIN') {
     return (
       <AdminLayout currentTab={adminTab} onNavigate={setAdminTab}>
         {adminTab === 'dashboard' && (
@@ -262,13 +303,30 @@ const MainContent: React.FC = () => {
     );
   }
 
-  // 4. PUBLIC PORTAL (When not logged in)
+  const headerTab: 'home' | 'about' | 'contact' =
+    location.pathname === '/about'
+      ? 'about'
+      : location.pathname === '/contact'
+      ? 'contact'
+      : 'home';
+
+  const handleResetToLogin = (email?: string, notice?: string) => {
+    clearRecoveryEventState();
+    setIsPasswordRecovery(false);
+    setLoginVerifiedBanner(false);
+    if (email) setLoginEmail(email);
+    setLoginNotice(notice);
+    navigate('/login');
+  };
+
+  // 4. PUBLIC PORTAL (React Router routes)
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-600 selection:text-white transition-colors duration-150">
       <PublicHeader
-        currentTab={publicView === 'about' || publicView === 'contact' ? publicView : 'home'}
+        currentTab={headerTab}
         onNavigate={(tab) => navigatePublic(tab)}
         onOpenLogin={() => {
+          setLoginNotice(undefined);
           navigatePublic('login');
         }}
         onOpenRegister={() => {
@@ -278,105 +336,122 @@ const MainContent: React.FC = () => {
       />
 
       <main className="flex-1">
-        {publicView === 'home' && (
-          <HomePage
-            onOpenLogin={() => {
-              navigatePublic('login');
-            }}
-            onOpenRegister={() => {
-              setVerifiedRegistration(null);
-              setVerifyToken(undefined);
-              navigatePublic('register');
-            }}
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <HomePage
+                onOpenLogin={() => {
+                  setLoginNotice(undefined);
+                  navigatePublic('login');
+                }}
+                onOpenRegister={() => {
+                  setVerifiedRegistration(null);
+                  setVerifyToken(undefined);
+                  navigatePublic('register');
+                }}
+              />
+            }
           />
-        )}
-
-        {publicView === 'about' && <AboutPage />}
-
-        {publicView === 'contact' && <ContactPage />}
-
-        {publicView === 'verify-email' && (
-          <VerifyEmailPage
-            token={verifyToken}
-            onNavigateToRegister={(email, token) => {
-              setVerifiedRegistration({ email, token });
-              navigatePublic('register');
-            }}
-            onNavigateToLogin={(email, verified) => {
-              if (email) setLoginEmail(email);
-              if (verified) setLoginVerifiedBanner(true);
-              navigatePublic('login');
-            }}
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage />} />
+          <Route
+            path="/verify-email"
+            element={
+              <VerifyEmailPage
+                token={verifyToken}
+                onNavigateToRegister={(email, token) => {
+                  setVerifiedRegistration({ email, token });
+                  navigatePublic('register');
+                }}
+                onNavigateToLogin={(email, verified) => {
+                  if (email) setLoginEmail(email);
+                  if (verified) setLoginVerifiedBanner(true);
+                  navigatePublic('login');
+                }}
+              />
+            }
           />
-        )}
-
-        {publicView === 'forgot-password' && (
-          <ForgotPasswordPage
-            onNavigateToLogin={(email, notice) => {
-              if (email) setLoginEmail(email);
-              if (notice) setLoginNotice(notice);
-              navigatePublic('login');
-            }}
+          <Route
+            path="/forgot-password"
+            element={
+              <ForgotPasswordPage
+                onNavigateToLogin={(email, notice) => {
+                  if (email) setLoginEmail(email);
+                  setLoginNotice(notice);
+                  navigatePublic('login');
+                }}
+              />
+            }
           />
-        )}
-
-        {publicView === 'reset-password' && (
-          <ResetPasswordPage
-            onNavigateToLogin={(email, notice) => {
-              if (email) setLoginEmail(email);
-              if (notice) setLoginNotice(notice);
-              navigatePublic('login');
-            }}
-            onRequestNewLink={() => {
-              navigatePublic('forgot-password');
-            }}
+          <Route
+            path="/reset-password"
+            element={
+              <ResetPasswordPage
+                onNavigateToLogin={handleResetToLogin}
+                onRequestNewLink={() => {
+                  clearRecoveryEventState();
+                  setIsPasswordRecovery(false);
+                  navigatePublic('forgot-password');
+                }}
+              />
+            }
           />
-        )}
-
-        {publicView === 'login' && (
-          <LoginPage
-            initialRole={loginRole}
-            prefilledEmail={loginEmail}
-            verifiedBanner={loginVerifiedBanner}
-            initialNotice={loginNotice}
-            onNavigateToRegister={() => {
-              setVerifiedRegistration(null);
-              setVerifyToken(undefined);
-              navigatePublic('register');
-            }}
-            onNavigateToForgotPassword={(email) => {
-              if (email) setLoginEmail(email);
-              navigatePublic('forgot-password');
-            }}
-            onSuccess={() => {
-              // Context will automatically update state and trigger role view
-            }}
+          <Route
+            path="/login"
+            element={
+              <LoginPage
+                initialRole={loginRole}
+                prefilledEmail={loginEmail}
+                verifiedBanner={loginVerifiedBanner}
+                initialNotice={loginNotice}
+                onNavigateToRegister={() => {
+                  setVerifiedRegistration(null);
+                  setVerifyToken(undefined);
+                  setLoginNotice(undefined);
+                  navigatePublic('register');
+                }}
+                onNavigateToForgotPassword={(email) => {
+                  if (email) setLoginEmail(email);
+                  setLoginNotice(undefined);
+                  navigatePublic('forgot-password');
+                }}
+                onSuccess={() => {
+                  // Context will automatically update state and trigger role view
+                }}
+              />
+            }
           />
-        )}
-
-        {publicView === 'register' && (
-          <RegisterPage
-            initialToken={verifiedRegistration?.token}
-            initialVerifiedEmail={verifiedRegistration?.email}
-            onNavigateToLogin={(email) => {
-              if (email) {
-                setLoginEmail(email);
-                setLoginRole('CITIZEN');
-                setLoginVerifiedBanner(true);
-              }
-              navigatePublic('login');
-            }}
-            onSuccess={() => {
-              navigatePublic('login');
-            }}
+          <Route
+            path="/register"
+            element={
+              <RegisterPage
+                initialToken={verifiedRegistration?.token}
+                initialVerifiedEmail={verifiedRegistration?.email}
+                onNavigateToLogin={(email) => {
+                  if (email) {
+                    setLoginEmail(email);
+                    setLoginRole('CITIZEN');
+                    setLoginVerifiedBanner(true);
+                  }
+                  setLoginNotice(undefined);
+                  navigatePublic('login');
+                }}
+                onSuccess={() => {
+                  navigatePublic('login');
+                }}
+              />
+            }
           />
-        )}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
 
       <PublicFooter
         onNavigate={(tab) => navigatePublic(tab)}
         onOpenTrack={() => navigatePublic('home')}
         onOpenLogin={() => {
+          setLoginNotice(undefined);
           navigatePublic('login');
         }}
         onOpenRegister={() => {
@@ -420,14 +495,17 @@ const GmpQuotaBanner: React.FC = () => {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <AuthProvider>
-          <GmpQuotaBanner />
-          <MainContent />
-          <GlobalChatbot />
-        </AuthProvider>
-      </LanguageProvider>
-    </ThemeProvider>
+    <BrowserRouter>
+      <ThemeProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <GmpQuotaBanner />
+            <MainContent />
+            <GlobalChatbot />
+          </AuthProvider>
+        </LanguageProvider>
+      </ThemeProvider>
+    </BrowserRouter>
   );
 }
+

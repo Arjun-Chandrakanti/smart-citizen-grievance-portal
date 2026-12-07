@@ -38,5 +38,15 @@
     "status": "RESOLVED",
     "createdAt": "2026-10-23T15:37:21.045Z",
     "updatedAt": "2026-10-23T15:37:21.046Z"
+  },
+  {
+    "id": "007e368b-d3cd-4e14-ad5d-5d581c889253",
+    "name": "Citizen Vikram Seth",
+    "email": "vikram.seth@example.com",
+    "subject": "Request for new solar street lights in community park",
+    "message": "The community park in Ward 12 is poorly lit at night. Please consider installing solar street lights.",
+    "status": "RESOLVED",
+    "createdAt": "2026-12-07T15:30:17.490Z",
+    "updatedAt": "2026-12-07T15:30:17.836Z"
   }
 ]

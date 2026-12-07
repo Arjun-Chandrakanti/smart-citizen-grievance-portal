@@ -7,7 +7,6 @@ import {
   AlertCircle,
   Send
 } from 'lucide-react';
-import { apiClient } from '../../api/client.ts';
 import { supabase, getPasswordResetRedirectUrl } from '../../lib/supabase.ts';
 import { useLanguage } from '../../context/LanguageContext.tsx';
 
@@ -47,23 +46,30 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
     try {
       const redirectUrl = getPasswordResetRedirectUrl();
 
-      // Trigger Supabase client password reset directly
-      try {
-        await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo: redirectUrl
-        });
-      } catch (clientErr) {
-        console.warn('[Supabase Client reset notice]:', clientErr);
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+        redirectTo: redirectUrl
+      });
+
+      if (resetError) {
+        const msg = (resetError.message || '').toLowerCase();
+        const code = ((resetError as any).code || '').toLowerCase();
+        if (
+          resetError.status === 429 ||
+          code.includes('over_email_send_rate_limit') ||
+          msg.includes('rate limit')
+        ) {
+          setError(
+            t(
+              'emailRateLimitExceeded',
+              'Too many password reset requests. Please wait a minute before trying again.'
+            )
+          );
+          return;
+        }
+        console.warn('[Supabase resetPasswordForEmail notice]:', resetError.message);
       }
 
-      // Also call backend endpoint to guarantee delivery via server credentials
-      try {
-        await apiClient.forgotPassword(cleanEmail);
-      } catch (backendErr) {
-        console.warn('[Backend forgot-password notice]:', backendErr);
-      }
-
-      // Secure generic success message: does not expose whether the email exists
+      // Privacy-safe generic success message
       setSuccessMessage(
         t(
           'resetLinkSentGeneric',
@@ -72,7 +78,6 @@ export const ForgotPasswordPage: React.FC<ForgotPasswordPageProps> = ({
       );
     } catch (err: any) {
       console.error('[Forgot Password Error]:', err);
-      // Fallback to generic message for privacy and security
       setSuccessMessage(
         t(
           'resetLinkSentGeneric',

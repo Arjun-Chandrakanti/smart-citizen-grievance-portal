@@ -43,34 +43,105 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   }
 });
 
+// Capture URL recovery/verification hints synchronously before Supabase client clears URL hash/params
+export const initialAuthUrlState = (() => {
+  if (typeof window === 'undefined') {
+    return {
+      pathname: '/',
+      hasRecoveryHint: false,
+      hasRecoveryError: false,
+      hasSignupHint: false
+    };
+  }
+  const pathname = window.location.pathname;
+  const searchParams = new URLSearchParams(window.location.search);
+  const hash = window.location.hash || '';
+  const action = searchParams.get('action');
+  const view = searchParams.get('view');
+  const type = searchParams.get('type');
+
+  const isResetRoute =
+    pathname === '/reset-password' ||
+    action === 'reset-password' ||
+    view === 'reset-password' ||
+    hash === '#reset-password';
+  const hasRecoveryType = hash.includes('type=recovery') || type === 'recovery';
+  const hasAuthError =
+    hash.includes('error=') ||
+    hash.includes('error_code=') ||
+    searchParams.has('error') ||
+    searchParams.has('error_code');
+
+  return {
+    pathname,
+    hasRecoveryHint: isResetRoute || hasRecoveryType,
+    hasRecoveryError: (isResetRoute || hasRecoveryType) && hasAuthError,
+    hasSignupHint:
+      pathname === '/verify-email' ||
+      action === 'verify-email' ||
+      view === 'verify-email' ||
+      hash === '#verify-email' ||
+      hash.includes('type=signup') ||
+      type === 'signup'
+  };
+})();
+
+let recoveryEventActive = false;
+const recoveryListeners = new Set<(active: boolean) => void>();
+
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    recoveryEventActive = true;
+    recoveryListeners.forEach((listener) => listener(true));
+  } else if (event === 'SIGNED_OUT') {
+    recoveryEventActive = false;
+    recoveryListeners.forEach((listener) => listener(false));
+  }
+});
+
+export function getRecoveryEventActive(): boolean {
+  return recoveryEventActive;
+}
+
+export function clearRecoveryEventState(): void {
+  recoveryEventActive = false;
+  recoveryListeners.forEach((listener) => listener(false));
+}
+
+export function subscribeRecoveryEvent(listener: (active: boolean) => void): () => void {
+  recoveryListeners.add(listener);
+  return () => {
+    recoveryListeners.delete(listener);
+  };
+}
+
 /**
  * Returns the exact application URL for Supabase email redirect.
  * Uses VITE_APP_URL if defined, otherwise window.location.origin
- * Ensures local dev uses localhost:3000 and production uses deployed URL
  */
 export function getEmailRedirectUrl(): string {
   const envUrl = (import.meta.env.VITE_APP_URL || '').trim().replace(/\/$/, '');
   if (envUrl) {
-    return `${envUrl}/?action=verify-email`;
+    return `${envUrl}/verify-email`;
   }
   if (typeof window !== 'undefined' && window.location?.origin) {
-    return `${window.location.origin}/?action=verify-email`;
+    return `${window.location.origin}/verify-email`;
   }
-  return 'http://localhost:3000/?action=verify-email';
+  return 'http://localhost:5173/verify-email';
 }
 
 /**
  * Returns the exact application URL for Supabase password reset redirect.
- * Returns ?action=reset-password dynamically.
+ * Uses VITE_APP_URL if defined, otherwise window.location.origin (e.g. http://localhost:5173/reset-password or http://localhost:3000/reset-password).
  */
 export function getPasswordResetRedirectUrl(): string {
   const envUrl = (import.meta.env.VITE_APP_URL || '').trim().replace(/\/$/, '');
   if (envUrl) {
-    return `${envUrl}/?action=reset-password`;
+    return `${envUrl}/reset-password`;
   }
   if (typeof window !== 'undefined' && window.location?.origin) {
-    return `${window.location.origin}/?action=reset-password`;
+    return `${window.location.origin}/reset-password`;
   }
-  return 'http://localhost:3000/?action=reset-password';
+  return 'http://localhost:5173/reset-password';
 }
 

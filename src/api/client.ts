@@ -210,18 +210,26 @@ export const apiClient = {
     });
   },
 
-  async resetPassword(data: {
-    email: string;
-    code?: string;
-    token?: string;
-    newPassword: string;
-    confirmPassword?: string;
-  }) {
+  async resetPassword(
+    data: {
+      email: string;
+      code?: string;
+      token?: string;
+      newPassword: string;
+      confirmPassword?: string;
+    },
+    supabaseAccessToken?: string
+  ) {
+    const headers: Record<string, string> = {};
+    if (supabaseAccessToken) {
+      headers['Authorization'] = `Bearer ${supabaseAccessToken}`;
+    }
     return this.request<{
       success: boolean;
       message: string;
     }>('/api/auth/reset-password', {
       method: 'POST',
+      headers,
       body: JSON.stringify(data)
     });
   },
