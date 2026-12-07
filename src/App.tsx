@@ -39,6 +39,7 @@ import { AdminDepartmentsPage } from './views/admin/AdminDepartmentsPage.tsx';
 import { AdminCategoriesPage } from './views/admin/AdminCategoriesPage.tsx';
 import { AdminReportsPage } from './views/admin/AdminReportsPage.tsx';
 import { AdminFeedbackReviewPage } from './views/admin/AdminFeedbackReviewPage.tsx';
+import { AdminContactMessagesPage } from './views/admin/AdminContactMessagesPage.tsx';
 import { GlobalChatbot } from './components/common/GlobalChatbot.tsx';
 
 type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password';
@@ -255,6 +256,7 @@ const MainContent: React.FC = () => {
             }}
           />
         )}
+        {adminTab === 'contact-messages' && <AdminContactMessagesPage />}
         {adminTab === 'sla' && <AdminCategoriesPage />}
       </AdminLayout>
     );
@@ -387,11 +389,41 @@ const MainContent: React.FC = () => {
   );
 };
 
+const GmpQuotaBanner: React.FC = () => {
+  const [isQuotaExceeded, setIsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const handleQuota = () => setIsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', handleQuota);
+    return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
+  }, []);
+
+  if (!isQuotaExceeded) return null;
+
+  return (
+    <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-xs">
+      <span>
+        Google Maps Platform quota reached. If you are the app owner, visit{' '}
+        <a
+          href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline font-semibold text-amber-950 hover:text-amber-800"
+        >
+          maps developer site
+        </a>{' '}
+        for instructions to update your account.
+      </span>
+    </div>
+  );
+};
+
 export default function App() {
   return (
     <ThemeProvider>
       <LanguageProvider>
         <AuthProvider>
+          <GmpQuotaBanner />
           <MainContent />
           <GlobalChatbot />
         </AuthProvider>

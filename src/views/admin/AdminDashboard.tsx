@@ -10,7 +10,8 @@ import {
   Users, 
   Layers, 
   ChevronRight,
-  ShieldAlert
+  ShieldAlert,
+  Mail
 } from 'lucide-react';
 import { apiClient } from '../../api/client.ts';
 import type { AdminStats, Grievance } from '../../types.ts';
@@ -181,7 +182,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       </div>
 
       {/* Quick Administrative Shortcuts */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <button
           type="button"
           onClick={() => onNavigate('officers')}
@@ -210,6 +211,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
           <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{t('departments', 'Departments')}</h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('civicDeptsDesc', 'Roads, Water, Sanitation, Lighting')}</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('contact-messages')}
+          className="p-4 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500 shadow-xs text-left transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between mb-2">
+            <span className="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center group-hover:bg-rose-600 group-hover:text-white transition-colors">
+              <Mail className="w-4 h-4" />
+            </span>
+            <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
+              {stats.unreadContactMessages ?? 0} {t('unread', 'Unread')}
+            </span>
+          </div>
+          <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{t('contactMessages', 'Contact Messages')}</h4>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{t('reviewInquiriesDesc', 'Public inquiries & portal feedback')}</p>
         </button>
 
         <button

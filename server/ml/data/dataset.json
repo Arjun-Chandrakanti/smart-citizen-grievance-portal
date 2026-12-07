@@ -1,0 +1,2034 @@
+[
+  {
+    "id": "pwd-001",
+    "description": "Massive pothole in front of community hall on 4th Main Road causing severe vehicle damage and two-wheeler skidding.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-002",
+    "description": "Tar road has completely eroded after recent heavy rains near market junction. Deep craters make driving very hazardous.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-003",
+    "description": "Bohot bada gaddha sadak pe ho gaya hai, two wheeler gir rahe hain daily at bus stop.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-004",
+    "description": "Asphalt top layer broken away leaving loose gravel and uneven bumpy road on Ring Road flyover approach.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-005",
+    "description": "Deep ditch dug for cable laying was left unfilled and unpaved without warning barricades on 8th Cross road.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-006",
+    "description": "Multiple potholes along station road stretching across 300 meters creating traffic gridlock during peak morning hours.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-007",
+    "description": "Broken pavement and damaged roadside kerb stones collapsed into the carriage way near railway underpass.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-008",
+    "description": "Uneven road resurfacing done poorly, asphalt peeling off and exposing sharp stones causing flat tires.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-009",
+    "description": "Severe road sinkhole forming near bridge expansion joint, urgent civil engineering inspection required.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-010",
+    "description": "Road surface washed away leaving steep ridge between lanes on bypass road. Very dangerous for night driving.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-011",
+    "description": "Pot hole near school gate is filled with rainwater and mud, pedestrians and auto rickshaws cannot pass safely.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-012",
+    "description": "Pedestrian footpath tiles broken and collapsed, elderly citizens cannot walk on pedestrian walkway.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-013",
+    "description": "Sadak par bade khadde ban gaye hain, tarring ka kaam turant shuru karayein ward 14 mein.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-014",
+    "description": "Cracked road divider cement blocks knocked into middle lane of main avenue causing collision hazard.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-015",
+    "description": "Culvert concrete slab cracked over cross drainage, road could collapse under heavy bus axle load.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-016",
+    "description": "Damaged speed breaker without reflective paint causing severe jolts to vehicles and spine injuries.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-017",
+    "description": "Potholes patch work done last week came off in the first rain, poor quality bitumen mixture used by contractor.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-018",
+    "description": "Main arterial road connecting industrial estate has sunken depressions and ruts along wheel tracks.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-019",
+    "description": "Dangerous pothole cluster near petrol pump turning, ambulances getting delayed due to rough road surface.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-020",
+    "description": "Roadside soil erosion undercutting the asphalt edge on riverbank road section.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-021",
+    "description": "Concrete road joint sealant decayed causing large fissures and slabs tilting upwards on Sector 9 main street.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-022",
+    "description": "Gravel scattered all over road intersection making bikes slip when applying brakes.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-023",
+    "description": "Pothole filled with water creating a hidden hazard for two wheelers and cyclists at night.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-024",
+    "description": "Bridge expansion railing dislodged and roadway concrete damaged near pillar 4.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-025",
+    "description": "Caved in road trench near hospital junction left unpaved for three weeks after pipe work finished.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-026",
+    "description": "Severely degraded road surface on national highway connector road needs emergency resurfacing.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-027",
+    "description": "Unpaved road portion generating huge dust clouds into shops and homes along Gandhi Marg.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-028",
+    "description": "Deep tire rutting and asphalt corrugation near bus stop causing heavy shuddering for buses.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-029",
+    "description": "Road shoulder broken and crumbling into adjacent ditch on suburban link route.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "pwd-030",
+    "description": "Cracked bitumen pavement creating dangerous 10 cm dip on busy railway crossing road.",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d"
+  },
+  {
+    "id": "ele-001",
+    "description": "Street light pole not functioning for past two weeks on 3rd Cross layout, whole street is pitch dark.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-002",
+    "description": "High voltage overhead electric wire sparking near transformer post during wind, serious fire hazard.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-003",
+    "description": "Streetlight bulb blown out and lamp cover hanging dangerously from pole outside apartment complex.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-004",
+    "description": "Bijli ka khamba tut gaya hai aur taar latak rahi hai raste pe, electric shock ka khatra hai.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-005",
+    "description": "Frequent power cuts and extreme voltage fluctuations damaging household appliances in residential block.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-006",
+    "description": "Street lights remain switched on throughout daytime due to faulty municipal timer switch, wasting electricity.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-007",
+    "description": "Transformer blast in industrial zone caused complete blackout in three surrounding wards.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-008",
+    "description": "Exposed underground power cables protruding through pavement near public playground posing electric shock hazard.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-009",
+    "description": "Sodium vapor street lamp flickering continuously and buzzing loudly outside hospital entrance.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-010",
+    "description": "Raste ki light kharab hai, andhere ki wajah se chain snatching aur theft incidents badh gaye hain.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-011",
+    "description": "Electric junction box on utility pole is wide open with live wires exposed to rain and children.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-012",
+    "description": "Complete lane street lamps dead for 5 consecutive nights from house number 45 to 80.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-013",
+    "description": "Low hanging power line touching delivery truck roofs on market road, needs urgent retensioning.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-014",
+    "description": "Lamp post bent severely after vehicle collision, danger of falling down onto pedestrians.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-015",
+    "description": "LED street illumination fixture damaged and dead since thunderstorm on Tuesday night.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-016",
+    "description": "Three phase power outage in Sector 4 commercial district disrupting shops and cold storages.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-017",
+    "description": "Transformer oil leakage spotted dripping onto sidewalk near green park gate.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-018",
+    "description": "Streetlight pole wiring short circuit producing smoke and loud popping sounds.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-019",
+    "description": "Dark stretch of ring road has no street lighting installed causing frequent accidents.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-020",
+    "description": "Electric fuse box door broken and dangling on street light post opposite post office.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-021",
+    "description": "Bijli line mein sparking ho rahi hai ped ki daali chhu jane se, blackout ho sakta hai.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-022",
+    "description": "Street lamps in public garden area not switching on leaving evening walkers in total darkness.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-023",
+    "description": "Defective street light sensor causes lamps to shut off immediately after sunset.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-024",
+    "description": "Loose electrical wire hanging at head height across pedestrian alleyway.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-025",
+    "description": "Street light bulb fused near temple entrance, needs immediate replacement before festival gathering.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-026",
+    "description": "Low voltage issue across 5th cross making tube lights flicker and motor pumps fail to start.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-027",
+    "description": "Underground electricity conduit damaged during road digging, causing localized power failure.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-028",
+    "description": "Rusting electric pole base corroded and leaning over pavement on station road.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-029",
+    "description": "Electricity feeder trip occurred multiple times today leaving locality without light.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "ele-030",
+    "description": "Solar street light battery stolen and panel damaged outside municipal library.",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e"
+  },
+  {
+    "id": "mun-san-001",
+    "description": "Overflowing garbage dumpster on street corner spreading foul stench and attracting stray dogs.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-002",
+    "description": "Municipal waste collection truck has not visited our locality for the past five days, pile of trash accumulating.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-003",
+    "description": "Kachra nahi uthaya gaya hai 4 din se, badbu fail rahi hai aur macchar bohot badh gaye hain.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-004",
+    "description": "Dead animal carcass lying uncollected on side of main road causing unbearable stench and hygiene hazard.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-005",
+    "description": "Illegal garbage dumping in vacant residential plot creating mosquito breeding ground and health risk.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-006",
+    "description": "Commercial waste dumped by vegetable vendors on market road not cleared by municipal sweepers.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-007",
+    "description": "Broken municipal dustbin with missing lid spilled waste onto walkway in residential colony.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-008",
+    "description": "Sanitation workers burning dry leaves and plastic waste on open road releasing toxic fumes.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-009",
+    "description": "Public toilet in bus stand is extremely dirty, uncleaned for weeks without running water or sanitizer.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-010",
+    "description": "Litter scattered all across civic park after weekend fair, sweepers have not cleared plastic bottles and food packets.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-011",
+    "description": "Door to door waste collector not arriving regularly in ward 11 leading to open trash dumping.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-012",
+    "description": "Fish market waste dumped on roadside ditch generating severe fly infestation and rotten smell.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-013",
+    "description": "Dustbin container overturned by cows and dogs, rubbish strewn across entire street road width.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-014",
+    "description": "Gali mein kachre ka dher lag gaya hai, nagar nigam ki safai gaadi nahi aayi.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-015",
+    "description": "Medical bio-waste discarded in ordinary public trash dumpster near clinic without biohazard containment.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-016",
+    "description": "Roadside sweeping not happening in commercial complex, dust and dry leaves accumulating everywhere.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-017",
+    "description": "Construction debris and concrete rubble dumped on public footpath blocking pedestrian access.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-018",
+    "description": "Rotten vegetable and fruit waste piled up outside grocery market creating unhygienic conditions.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-019",
+    "description": "Green waste and tree branches cut during road trimming left piled on sidewalk for two weeks.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-020",
+    "description": "Compactor vehicle leaked foul smelling leachate liquid on street during trash lifting.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-drn-001",
+    "description": "Storm water drain clogged with plastic waste causing dirty water to overflow onto residential street.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-002",
+    "description": "Open manhole cover missing on main walking road, extremely dangerous for children and vehicles.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-003",
+    "description": "Nalli jam ho gayi hai aur ganda pani raste pe beh raha hai, ghar ke aage pani bhar gaya hai.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-004",
+    "description": "Sewage line backflowing into basements and ground floor residences during rain in Ward 6.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-005",
+    "description": "Roadside gutter broken and overflowing with stagnant black water producing unbearable stench.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-006",
+    "description": "Severe waterlogging at underpass after rain because drain pump is not operating.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-007",
+    "description": "Broken concrete slab over roadside drainage canal collapsed under pedestrian feet.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-008",
+    "description": "Sewer pipeline leakage bubbling up through road asphalt spreading sewage odor across locality.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-009",
+    "description": "Culvert drain choked with silt and weeds, water pooling continuously on main crossroad.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-010",
+    "description": "Gutter cleaning work left midway by municipal contractor, piles of wet black silt left on road.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-011",
+    "description": "Manhole cover loose and clattering loudly each time vehicles pass over it.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-012",
+    "description": "Stagnant drainage pool attracting dengue mosquitoes outside health dispensary.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-013",
+    "description": "Drainage canal wall collapsed into storm drain blocking water discharge into main river.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-014",
+    "description": "Gutter ka dhalan ulta bana diya hai, sara ganda nali ka pani gali mein jama ho jata hai.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-015",
+    "description": "Sewer manhole overflowing with foam and human waste into market street during evening rush.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-016",
+    "description": "Clogged roadside drainage grid unable to take rainwater causing waterlogging in Sector 8.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-017",
+    "description": "Underground sewer line blocked by tree roots, sewage backing up into residential sinks.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-018",
+    "description": "Broken storm water drain cover left unfixed, cyclist fell into drain yesterday.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-019",
+    "description": "Rainwater drain outlet blocked with debris and cement waste, street flooded ankle deep.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-020",
+    "description": "Heavy silt in storm drainage channel needs desilting before monsoon downpour begins.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "wat-001",
+    "description": "No drinking water supply in our ward for past 4 days, pipeline seems completely dry.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-002",
+    "description": "Major underground water supply pipe burst, clean drinking water gushing onto main avenue.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-003",
+    "description": "Contaminated muddy water coming from taps with foul chemical odor, residents falling sick.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-004",
+    "description": "Nal se ganda mitti wala pani aa raha hai aur badbu aa rahi hai peene layak nahi hai.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-005",
+    "description": "Extremely low tap water pressure, water not even reaching ground floor overhead storage tanks.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-006",
+    "description": "Public community water standpost valve broken, clean drinking water flowing continuously onto street.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-007",
+    "description": "Main water pipeline valve rusted shut in sector 5, water supply erratic for 200 households.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-008",
+    "description": "Drinking water pipeline crossing near sewer line got punctured, sewage water mixing into tap supply.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-009",
+    "description": "Borewell motor burnt out at municipal water pump station leaving layout dependent on private tankers.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-010",
+    "description": "Paani ki supply pichhle teen din se band hai, tanker bhejne ki vyavastha karein ward 7 mein.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-011",
+    "description": "Water meter leaking heavily at main connection junction in front of house 104.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-012",
+    "description": "Irregular water timings, water released at 3 am without prior schedule notice to residents.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-013",
+    "description": "High chlorine taste and yellowish discoloration in municipal tap water supplied this morning.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-014",
+    "description": "Underground drinking water distribution pipeline cracked during road widening digging.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-015",
+    "description": "Overhead municipal water storage tank valve leaking heavily into surrounding street.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-016",
+    "description": "Water pipeline leakage causing road settlement and huge puddle near bus terminus.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-017",
+    "description": "No drinking water available at public standpost on railway station platform approach road.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-018",
+    "description": "Tap water contains black suspended particles and sand grains, filtration plant needs inspection.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-019",
+    "description": "Sudden drop in water line pressure across entire block 4 since yesterday morning.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-020",
+    "description": "Public water distribution pipe burst, thousands of liters of clean drinking water wasting away.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-021",
+    "description": "Pipeline leakage near hospital road creating slush and wasting potable drinking water.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-022",
+    "description": "Contaminated drinking water supply causing stomach infections among children in colony.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-023",
+    "description": "Pani ka pipeline phat gaya hai sadak par, paani ka bahav bohot tez hai.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-024",
+    "description": "Drinking water connection valve jammed, unable to turn off overflow at community center.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-025",
+    "description": "Severe shortage of municipal tap water in suburban extension area for entire week.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-026",
+    "description": "Drinking water pipeline joints rusted and spraying water into nearby drainage ditch.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-027",
+    "description": "Turbid and rusty brown water coming out of municipal pipe lines across Ward 3.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-028",
+    "description": "Tap water supply duration reduced from 2 hours to barely 15 minutes without explanation.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-029",
+    "description": "Underground pipeline burst washing away soil underneath street asphalt.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "wat-030",
+    "description": "Drinking water supply cut off without notice due to pump station maintenance delay.",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84"
+  },
+  {
+    "id": "edu-infra-001",
+    "description": "Government primary school classroom roof leaking heavily during rain, plaster chunks falling on student desks.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-002",
+    "description": "Broken wooden benches and damaged desks in municipal high school, students forced to sit on damp floor.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-003",
+    "description": "School boundary wall cracked and collapsed, stray dogs entering school playground and scaring children.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-004",
+    "description": "Sarkari school ki chhat tapak rahi hai aur bench tute hue hain, bachhe zameen par baithte hain.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-005",
+    "description": "Girls washroom and toilet in government secondary school broken with doors detached and no water.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-006",
+    "description": "Classroom ceiling fan loose and rattling violently, danger of falling down onto studying children.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-007",
+    "description": "Blackboard cracked and unusable in grade 6 classroom, teacher unable to conduct daily lessons.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-008",
+    "description": "School building windows glass panes shattered, cold winds blowing directly into classrooms during winter.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-009",
+    "description": "Playground equipment in municipal primary school broken with rusted sharp iron edges causing injuries.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-010",
+    "description": "School electrical wiring damaged and switchboards broken, classrooms have no lights or ventilation.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-011",
+    "description": "Zilla parishad school building concrete staircase crumbling, difficult for small kids to climb.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-012",
+    "description": "Science laboratory in municipal composite school has no safety equipment, broken tables, and leaking taps.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-013",
+    "description": "School main entrance gate hinge broken and leaning dangerously over student entry path.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-014",
+    "description": "Classroom doors not locking, school records and library books getting vandalized after hours.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-015",
+    "description": "Government school building terrace has stagnant rainwater pooling due to choked drainage pipes.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-016",
+    "description": "Termite infestation damaging wooden classroom doorframes and teacher desks in village school.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-017",
+    "description": "School toilet block has no running water and doors are missing, students facing acute hardship.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-018",
+    "description": "Cracked walls in primary school staff room, urgent structural maintenance requested by teachers.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-019",
+    "description": "School compound has overgrown thorny bushes and weeds harboring snakes near classrooms.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-020",
+    "description": "Insufficient desks and benches in high school, fifty students crammed into a single classroom.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-meal-001",
+    "description": "Midday meal served in municipal school had insects and worms found in cooked rice, unhygienic food.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-002",
+    "description": "No clean drinking water available in government primary school, children forced to drink muddy tap water.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-003",
+    "description": "School kitchen shed is filthy and leaking, midday meal food cooked in contaminated open area.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-004",
+    "description": "Mid-day meal quality is very poor and stale, several children reported vomiting and stomach ache.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-005",
+    "description": "RO drinking water filtration unit in government high school broken and out of service for 2 months.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-006",
+    "description": "Midday meal rations not delivered to school for two weeks, no lunch being provided to poor students.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-007",
+    "description": "School mid day meal mein keede nikle hain aur peene ka paani bilkul ganda hai.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-008",
+    "description": "Cook in mid-day meal kitchen not following hygiene protocols, cooking without hair cap or clean utensils.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-009",
+    "description": "Water tank supplying drinking water to school children has dead pigeons inside and not disinfected.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-010",
+    "description": "Expired cooking oil and spoiled lentils used for preparing school mid-day meal lunch.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-011",
+    "description": "No drinking water facility on school campus, kids forced to fetch water from nearby road standpost.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-012",
+    "description": "Food poisoning outbreak in government school after midday meal, urgent food safety inspection required.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-013",
+    "description": "School drinking water tap discharging rusty colored water with metallic odor.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-014",
+    "description": "Cooked food served cold and watery dal without required nutrition standards in government school.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-015",
+    "description": "School water cooler non functional since summer start, students facing severe dehydration in heat.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-016",
+    "description": "Mid-day meal kitchen grain storage infested with weevils and rodents due to damp walls.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-017",
+    "description": "No clean plates or washing facility for midday meal, children eating from dirty newspaper sheets.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-018",
+    "description": "Drinking water pipeline in primary school broken and disconnected, children bringing water from home.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-019",
+    "description": "Midday meal helper mixing unsafe borewell water directly into soup and sambar without boiling.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-020",
+    "description": "School mid-day meal scheme discontinued arbitrarily for 10 days by local headmaster.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "mun-san-021",
+    "description": "Public park dustbins broken and trash overflowing onto children play swings area.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-022",
+    "description": "Poultry shop dumping feathers and organic animal offal into open lane behind residential market.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-023",
+    "description": "Raste ke kinare plastic kachra aur thermocol ka dher jalaya ja raha hai, toxic smoke aa raha hai.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-024",
+    "description": "Sanitation vehicle missed weekly scheduled collection in Sector 12 block C.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-025",
+    "description": "Open defecation and filthy abandoned public urinals near railway foot overbridge.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-026",
+    "description": "Garbage dump container lifted but ground around the container left littered with rotting muck.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-027",
+    "description": "Plastic bottles, wrappers, and discarded bags choking pedestrian walkway outside metro station.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-028",
+    "description": "Safai karamchari gali mein jhadu nahi laga rahe pichhle do hafte se.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-029",
+    "description": "Cattle dung and dairy waste discharged openly onto municipal residential street.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-san-030",
+    "description": "Commercial hotel dumping food waste barrels into open public plot behind temple.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1"
+  },
+  {
+    "id": "mun-drn-021",
+    "description": "Roadside open gutter filled with silt and thermocol waste, foul smelling sewage water overflowing.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-022",
+    "description": "Sewage pipeline clogged on 6th cross causing human waste to backup into household bathrooms.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-023",
+    "description": "Rain water pooling for 48 hours in low lying colony road because drain pipe gradient is incorrect.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-024",
+    "description": "Concrete manhole lid broken into two pieces, open sewer hole exposed in front of bank entrance.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-025",
+    "description": "Nali ka ganda pani overflow hoke gali mein bhar gaya hai, chalna mushkil ho gaya hai.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-026",
+    "description": "Storm water drainage culvert mouth completely choked with weeds and plastic gunny bags.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-027",
+    "description": "Stagnant gutter water creating severe mosquito breeding nuisance near primary health centre.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-028",
+    "description": "Heavy rain caused waterlogging of 2 feet near railway underpass due to choked drainage siphon.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-029",
+    "description": "Sewer line cleaning vehicle required to clear severe grease blockage from restaurant drain connection.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "mun-drn-030",
+    "description": "Stormwater drain wall collapsed into channel, water flowing across road into neighbor houses.",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee"
+  },
+  {
+    "id": "edu-infra-021",
+    "description": "Sarkari school ki deewar mein badi daraar aa gayi hai, structural safety inspection ki zarurat hai.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-022",
+    "description": "Primary school computer lab roof tiles damaged, rainwater dripping onto desktop monitors.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-023",
+    "description": "High school boys toilet flush and pipes completely broken, no sanitation facilities available.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-024",
+    "description": "Classroom blackboard peeled off and wooden frame splintered, teachers unable to write notes.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-025",
+    "description": "School assembly ground covered in sharp construction rubble left by contractor 3 months ago.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-026",
+    "description": "Government school boundary wall collapsed after thunderstorm, stray cattle wandering inside.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-027",
+    "description": "Classroom ceiling plaster fell on teacher desk during morning class, major renovation needed.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-028",
+    "description": "School gate broken and unhinged, unauthorized outsiders entering campus premises.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-029",
+    "description": "Classrooms lacking basic electrical lighting and fans, temperature inside rooms exceeds 40 degrees.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-infra-030",
+    "description": "Broken window shutters and glass panes in primary school class, dust and rain coming inside.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b"
+  },
+  {
+    "id": "edu-meal-021",
+    "description": "Midday meal cooking area infested with cockroaches and rats, food cooked in extremely unhygienic shed.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-022",
+    "description": "Drinking water purification filter in primary school choked and releasing muddy water into taps.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-023",
+    "description": "Mid-day meal rice grain sacks found infected with fungus and moisture in school storeroom.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-024",
+    "description": "School students suffering from stomach diarrhea after consuming yesterday afternoon midday meal lunch.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-025",
+    "description": "No clean drinking water facility in municipal school, water tank has not been cleaned for 6 months.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-026",
+    "description": "School midday meal menu not followed, kids given only dry rice without pulses or vegetables for 5 days.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-027",
+    "description": "Mid-day meal cook using tap water without boiling or filtration to make school food.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-028",
+    "description": "Peene ke paani ka cooler kharab hai sarkari school mein, bache pyase baithe hain garmi mein.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-029",
+    "description": "Midday meal khane mein mitti aur kankad aa rahe hain, dal bilkul patli paani jaisi hai.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "edu-meal-030",
+    "description": "Government middle school drinking water taps disconnected during kitchen renovation, no alternative provided.",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed"
+  },
+  {
+    "id": "train-1000",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "Water issue in our area."
+  },
+  {
+    "id": "train-1001",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "There is a water problem in our locality."
+  },
+  {
+    "id": "train-1002",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "We are facing water supply problems."
+  },
+  {
+    "id": "train-1003",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "Water is not available in our area."
+  },
+  {
+    "id": "train-1004",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "There has been no water supply for three days."
+  },
+  {
+    "id": "train-1005",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "Water pipeline is leaking on the street."
+  },
+  {
+    "id": "train-1006",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "Dirty and muddy water coming from our taps."
+  },
+  {
+    "id": "train-1007",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "Very low tap water pressure in our houses."
+  },
+  {
+    "id": "train-1008",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "Severe shortage of drinking water in our neighborhood."
+  },
+  {
+    "id": "train-1009",
+    "department": "Water Supply",
+    "departmentId": "05c77502-3f3d-4cdd-9c80-4617add7021c",
+    "category": "Water Supply",
+    "categoryId": "7ccddb40-017d-425d-a0f0-54b75e423c84",
+    "description": "Drinking water pipeline burst causing huge water wastage."
+  },
+  {
+    "id": "train-1010",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1",
+    "description": "Garbage is not collected regularly."
+  },
+  {
+    "id": "train-1011",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1",
+    "description": "Garbage is not being collected in our area."
+  },
+  {
+    "id": "train-1012",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1",
+    "description": "Solid waste and trash piling up on roadside."
+  },
+  {
+    "id": "train-1013",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1",
+    "description": "Municipal dustbins are overflowing and emitting foul smell."
+  },
+  {
+    "id": "train-1014",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1",
+    "description": "Trash collection vehicle has not visited our street for a week."
+  },
+  {
+    "id": "train-1015",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Sanitation & Garbage",
+    "categoryId": "786b09fc-2376-4881-b4bf-963f37c6d0e1",
+    "description": "Waste dump attracting stray dogs and spreading infection."
+  },
+  {
+    "id": "train-1016",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee",
+    "description": "Drainage is overflowing in our street."
+  },
+  {
+    "id": "train-1017",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee",
+    "description": "Open gutter is choked and sewage water entering houses."
+  },
+  {
+    "id": "train-1018",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee",
+    "description": "Drainage chamber clogged with plastic and silt."
+  },
+  {
+    "id": "train-1019",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee",
+    "description": "Broken drain cover causing foul smell and danger of accidents."
+  },
+  {
+    "id": "train-1020",
+    "department": "Municipality",
+    "departmentId": "e29a0e87-41c6-4bab-ad6f-8c5ee629ac77",
+    "category": "Drainage",
+    "categoryId": "3cdba29f-c284-49ad-bdbe-abe3babe7eee",
+    "description": "Sewage line blockage causing dirty water stagnation on road."
+  },
+  {
+    "id": "train-1021",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e",
+    "description": "The street light is not working."
+  },
+  {
+    "id": "train-1022",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e",
+    "description": "The street light near our school is not working."
+  },
+  {
+    "id": "train-1023",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e",
+    "description": "Street light pole is damaged and lamp flickering continually."
+  },
+  {
+    "id": "train-1024",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e",
+    "description": "Total darkness on our road because streetlights are off."
+  },
+  {
+    "id": "train-1025",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e",
+    "description": "Broken streetlight fixture hanging dangerously from pole."
+  },
+  {
+    "id": "train-1026",
+    "department": "Electricity",
+    "departmentId": "6b314b18-851c-4cd0-8254-78d61c60a0ab",
+    "category": "Street Lights",
+    "categoryId": "16d97a56-1b14-41fd-83f7-e831d523de0e",
+    "description": "Electric wire sparking from street light transformer."
+  },
+  {
+    "id": "train-1027",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d",
+    "description": "The road is badly damaged."
+  },
+  {
+    "id": "train-1028",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d",
+    "description": "A pothole on the main road needs repair."
+  },
+  {
+    "id": "train-1029",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d",
+    "description": "Multiple deep potholes on the street causing vehicular accidents."
+  },
+  {
+    "id": "train-1030",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d",
+    "description": "Road tar and asphalt completely worn out."
+  },
+  {
+    "id": "train-1031",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d",
+    "description": "Footpath pavement broken near bus stop creating hazard."
+  },
+  {
+    "id": "train-1032",
+    "department": "Public Works",
+    "departmentId": "cebc60c3-29ac-4efb-997f-ce4c58b810ec",
+    "category": "Roads & Potholes",
+    "categoryId": "e80c247b-fd31-4a78-85a4-d4c8c5d8594d",
+    "description": "Dangerous road cave-in and trench left open after construction."
+  },
+  {
+    "id": "train-1033",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b",
+    "description": "The school toilet is damaged."
+  },
+  {
+    "id": "train-1034",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b",
+    "description": "The school toilet is damaged and unusable for students."
+  },
+  {
+    "id": "train-1035",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b",
+    "description": "Classroom ceiling leaking during rains in government school."
+  },
+  {
+    "id": "train-1036",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b",
+    "description": "School desks and benches broken in classrooms."
+  },
+  {
+    "id": "train-1037",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b",
+    "description": "Government school boundary wall cracked and leaning dangerously."
+  },
+  {
+    "id": "train-1038",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "School Infrastructure & Facilities",
+    "categoryId": "2a111abe-efba-4506-ae82-7abc39664b1b",
+    "description": "No electricity and ceiling fans broken in school classrooms."
+  },
+  {
+    "id": "train-1039",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed",
+    "description": "School drinking water filter is broken."
+  },
+  {
+    "id": "train-1040",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed",
+    "description": "Midday meal food is spoiled and unhygienic for school children."
+  },
+  {
+    "id": "train-1041",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed",
+    "description": "No clean drinking water available for students in primary school."
+  },
+  {
+    "id": "train-1042",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed",
+    "description": "Midday meal food quality is very bad causing stomach pain."
+  },
+  {
+    "id": "train-1043",
+    "department": "Education",
+    "departmentId": "b0a4213a-7034-41c1-8939-0df867d586c6",
+    "category": "Midday Meal & Drinking Water in Schools",
+    "categoryId": "b48d75ac-58fe-4361-932c-716fe7f0f2ed",
+    "description": "Drinking water tank in school is contaminated with algae."
+  }
+]

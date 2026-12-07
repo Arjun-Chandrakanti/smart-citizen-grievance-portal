@@ -18,7 +18,9 @@ import type {
   CitizenStats,
   OfficerStats,
   AdminStats,
-  AiAssignmentResult
+  AiAssignmentResult,
+  ContactMessage,
+  ContactMessageStatus
 } from '../src/types.ts';
 
 export interface StoredProfile extends UserProfile {
@@ -244,6 +246,19 @@ function mapNotificationRow(row: any): NotificationItem {
   };
 }
 
+function mapContactMessageRow(row: any): ContactMessage {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    subject: row.subject,
+    message: row.message,
+    status: (row.status as ContactMessageStatus) || 'UNREAD',
+    createdAt: row.created_at || new Date().toISOString(),
+    updatedAt: row.updated_at || new Date().toISOString()
+  };
+}
+
 function computePasswordHash(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
@@ -276,6 +291,7 @@ class CentralizedDatabase {
   private memRemarks = new Map<string, RemarkItem[]>();
   private memFeedback = new Map<string, GrievanceFeedback>();
   private memNotifications: NotificationItem[] = [];
+  private memContactMessages = new Map<string, ContactMessage>();
   private memVerificationTokens: EmailVerificationToken[] = [];
   private memPasswordResetTokens: PasswordResetTokenRecord[] = [];
   private memRegistrationVerifications = new Map<string, RegistrationVerificationRecord>();
@@ -358,6 +374,43 @@ class CentralizedDatabase {
 
     // Always seed in-memory store so default accounts and fallback data are instantly available
     this.seedInMemoryStore();
+    this.loadContactMessagesBackup();
+  }
+
+  public handleSupabaseError(err: any): void {
+    if (!err) return;
+    const msg = (err?.message || '') + ' ' + (err?.details || '');
+    if (msg.includes('fetch failed') || msg.includes('ENOTFOUND') || msg.includes('getaddrinfo') || msg.includes('ECONNREFUSED')) {
+      if (this.isSupabaseConnected) {
+        console.warn('⚠️ Supabase network unavailable; operating with resilient in-memory database store.');
+        this.isSupabaseConnected = false;
+      }
+    }
+  }
+
+  private loadContactMessagesBackup(): void {
+    try {
+      const filePath = path.join(process.cwd(), 'contact_messages.json');
+      if (fs.existsSync(filePath)) {
+        const raw = fs.readFileSync(filePath, 'utf-8');
+        const list = JSON.parse(raw);
+        if (Array.isArray(list)) {
+          for (const item of list) {
+            if (item && item.id) {
+              this.memContactMessages.set(item.id, item);
+            }
+          }
+        }
+      }
+    } catch {}
+  }
+
+  private saveContactMessagesBackup(): void {
+    try {
+      const filePath = path.join(process.cwd(), 'contact_messages.json');
+      const list = Array.from(this.memContactMessages.values());
+      fs.writeFileSync(filePath, JSON.stringify(list, null, 2), 'utf-8');
+    } catch {}
   }
 
   // Atomic & Concurrency-Safe Sequential Grievance ID Generator
@@ -537,11 +590,14 @@ class CentralizedDatabase {
           .ilike('email', cleanEmail)
           .maybeSingle();
 
-        if (!error && data) {
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data) {
           return mapProfileRow(data);
         }
-      } catch {}
-      return null;
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
     }
 
     for (const p of this.memProfiles.values()) {
@@ -561,11 +617,14 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error && data) {
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data) {
           return mapProfileRow(data);
         }
-      } catch {}
-      return null;
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
     }
 
     return this.memProfiles.get(id) || null;
@@ -581,11 +640,14 @@ class CentralizedDatabase {
 
         const { data, error } = await query.order('created_at', { ascending: false });
 
-        if (!error && data) {
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data && data.length > 0) {
           return data.map(mapProfileRow);
         }
-      } catch {}
-      return [];
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
     }
 
     return Array.from(this.memProfiles.values())
@@ -593,7 +655,7 @@ class CentralizedDatabase {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
-  public async createProfile(profile: StoredProfile): Promise<StoredProfile> {
+  public async createProfile(profile: Omit<StoredProfile, 'id'> & { id?: string }): Promise<StoredProfile> {
     const id = profile.id || crypto.randomUUID();
     const created: StoredProfile = {
       ...profile,
@@ -714,10 +776,14 @@ class CentralizedDatabase {
           .select('*')
           .order('name', { ascending: true });
 
-        if (!error && data && data.length > 0) {
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data && data.length > 0) {
           return data.map(mapDepartmentRow);
         }
-      } catch {}
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
     }
 
     return Array.from(this.memDepartments.values()).sort((a, b) => a.name.localeCompare(b.name));
@@ -732,10 +798,14 @@ class CentralizedDatabase {
           .eq('id', id)
           .maybeSingle();
 
-        if (!error && data) {
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data) {
           return mapDepartmentRow(data);
         }
-      } catch {}
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
     }
 
     return this.memDepartments.get(id) || null;
@@ -766,13 +836,15 @@ class CentralizedDatabase {
           .select('*')
           .single();
 
-        if (!error && data) {
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data) {
           const mapped = mapDepartmentRow(data);
           this.memDepartments.set(mapped.id, mapped);
           return mapped;
         }
       } catch (err: any) {
-        console.warn('[DB] Supabase department insert notice:', err.message);
+        this.handleSupabaseError(err);
       }
     }
 
@@ -791,10 +863,14 @@ class CentralizedDatabase {
           .select('*, department:departments(name)')
           .order('name', { ascending: true });
 
-        if (!error && data && data.length > 0) {
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data && data.length > 0) {
           return data.map(mapCategoryRow);
         }
-      } catch {}
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
     }
 
     return Array.from(this.memCategories.values()).sort((a, b) => a.name.localeCompare(b.name));
@@ -915,9 +991,14 @@ class CentralizedDatabase {
         }
 
         const { data, error } = await query;
-        if (!error && data) {
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data) {
           let list = data.map(mapGrievanceRow);
           for (const memG of this.memGrievances.values()) {
+            if (filters?.departmentId && memG.departmentId !== filters.departmentId) continue;
+            if (filters?.status && filters.status !== 'ALL' && memG.status !== filters.status) continue;
+            if (filters?.categoryId && memG.categoryId !== filters.categoryId) continue;
             if (!list.some(g => g.id === memG.id || g.trackingId === memG.trackingId)) {
               list.push(memG);
             }
@@ -934,7 +1015,9 @@ class CentralizedDatabase {
           }
           return list.map(g => this.enrichGrievanceWithAi(g));
         }
-      } catch {}
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
     }
 
     let result = Array.from(this.memGrievances.values());
@@ -2186,6 +2269,7 @@ class CentralizedDatabase {
     const officers = await this.getProfilesByRole('OFFICER');
     const citizens = await this.getProfilesByRole('CITIZEN');
     const departments = await this.getDepartments();
+    const unreadContactMessages = await this.getUnreadContactMessageCount();
 
     return {
       totalGrievances,
@@ -2197,7 +2281,8 @@ class CentralizedDatabase {
       overdue,
       totalCitizens: citizens.length,
       totalOfficers: officers.length,
-      totalDepartments: departments.length
+      totalDepartments: departments.length,
+      unreadContactMessages
     };
   }
 
@@ -2633,6 +2718,175 @@ class CentralizedDatabase {
     record.used = true;
     this.memRegistrationVerifications.set(cleanToken, record);
     return true;
+  }
+
+  // ==========================================
+  // CONTACT MESSAGES (SEPARATE FROM GRIEVANCES)
+  // ==========================================
+
+  public async createContactMessage(params: {
+    name: string;
+    email: string;
+    subject: string;
+    message: string;
+  }): Promise<ContactMessage> {
+    const id = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+
+    const record: ContactMessage = {
+      id,
+      name: params.name.trim(),
+      email: params.email.trim().toLowerCase(),
+      subject: params.subject.trim(),
+      message: params.message.trim(),
+      status: 'UNREAD',
+      createdAt: nowIso,
+      updatedAt: nowIso
+    };
+
+    this.memContactMessages.set(id, record);
+    this.saveContactMessagesBackup();
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('contact_messages')
+          .insert({
+            id,
+            name: record.name,
+            email: record.email,
+            subject: record.subject,
+            message: record.message,
+            status: record.status,
+            created_at: nowIso,
+            updated_at: nowIso
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          const mapped = mapContactMessageRow(data);
+          this.memContactMessages.set(id, mapped);
+          this.saveContactMessagesBackup();
+          return mapped;
+        }
+      } catch (err) {
+        console.warn('[Supabase contact_messages insert notice]:', err);
+      }
+    }
+
+    return record;
+  }
+
+  public async getContactMessages(status?: ContactMessageStatus): Promise<ContactMessage[]> {
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        let query = this.supabase
+          .from('contact_messages')
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (status) {
+          query = query.eq('status', status);
+        }
+
+        const { data, error } = await query;
+        if (!error && data) {
+          const list = data.map(mapContactMessageRow);
+          list.forEach(m => this.memContactMessages.set(m.id, m));
+          this.saveContactMessagesBackup();
+          return list;
+        }
+      } catch (err) {
+        console.warn('[Supabase getContactMessages notice]:', err);
+      }
+    }
+
+    let all = Array.from(this.memContactMessages.values())
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    if (status) {
+      all = all.filter(m => m.status === status);
+    }
+
+    return all;
+  }
+
+  public async getContactMessageById(id: string): Promise<ContactMessage | null> {
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('contact_messages')
+          .select('*')
+          .eq('id', id)
+          .single();
+
+        if (!error && data) {
+          const mapped = mapContactMessageRow(data);
+          this.memContactMessages.set(id, mapped);
+          return mapped;
+        }
+      } catch {}
+    }
+
+    return this.memContactMessages.get(id) || null;
+  }
+
+  public async updateContactMessageStatus(id: string, status: 'READ' | 'RESOLVED'): Promise<ContactMessage | null> {
+    const existing = await this.getContactMessageById(id);
+    if (!existing) return null;
+
+    const nowIso = new Date().toISOString();
+    const updated: ContactMessage = {
+      ...existing,
+      status,
+      updatedAt: nowIso
+    };
+
+    this.memContactMessages.set(id, updated);
+    this.saveContactMessagesBackup();
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('contact_messages')
+          .update({
+            status,
+            updated_at: nowIso
+          })
+          .eq('id', id)
+          .select()
+          .single();
+
+        if (!error && data) {
+          const mapped = mapContactMessageRow(data);
+          this.memContactMessages.set(id, mapped);
+          this.saveContactMessagesBackup();
+          return mapped;
+        }
+      } catch (err) {
+        console.warn('[Supabase updateContactMessageStatus notice]:', err);
+      }
+    }
+
+    return updated;
+  }
+
+  public async getUnreadContactMessageCount(): Promise<number> {
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { count, error } = await this.supabase
+          .from('contact_messages')
+          .select('*', { count: 'exact', head: true })
+          .eq('status', 'UNREAD');
+
+        if (!error && typeof count === 'number') {
+          return count;
+        }
+      } catch {}
+    }
+
+    return Array.from(this.memContactMessages.values()).filter(m => m.status === 'UNREAD').length;
   }
 }
 

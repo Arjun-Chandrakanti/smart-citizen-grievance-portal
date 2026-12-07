@@ -107,6 +107,7 @@ export interface Grievance {
   trackingId: string;
   citizenId: string;
   citizenName?: string;
+  citizenEmail?: string;
   citizenMobile?: string;
   categoryId: string;
   categoryName: string;
@@ -154,7 +155,34 @@ export interface AiAssignmentResult {
   recommendedOfficerEmail?: string;
   confidence: number;
   reasoning: string;
-  source: 'gemini' | 'rules';
+  source: 'knn' | 'gemini' | 'rules';
+  isLowConfidence?: boolean;
+  algorithm?: string;
+  topNeighbors?: {
+    department: string;
+    category: string;
+    similarity: number;
+  }[];
+}
+
+export interface DuplicateGrievanceInfo {
+  trackingId: string;
+  currentStatus: GrievanceStatus;
+  submissionDate: string;
+  departmentName: string;
+  categoryName: string;
+  wardArea: string;
+}
+
+export interface DuplicateCheckResult {
+  hasDuplicate: boolean;
+  duplicate?: DuplicateGrievanceInfo;
+  details?: {
+    distanceMeters?: number;
+    textSimilarity: number;
+    matchedByCoords: boolean;
+    proximityThresholdMeters: number;
+  };
 }
 
 export interface PublicGrievanceTrackResult {
@@ -206,6 +234,7 @@ export interface AdminStats {
   totalCitizens: number;
   totalOfficers: number;
   totalDepartments: number;
+  unreadContactMessages?: number;
 }
 
 export interface NotificationItem {
@@ -217,4 +246,18 @@ export interface NotificationItem {
   message: string;
   isRead: boolean;
   createdAt: string;
+}
+
+// Contact Messages (Independent from Grievances)
+export type ContactMessageStatus = 'UNREAD' | 'READ' | 'RESOLVED';
+
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: ContactMessageStatus;
+  createdAt: string;
+  updatedAt: string;
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   LayoutDashboard, 
   FileStack, 
@@ -12,13 +12,15 @@ import {
   ShieldAlert,
   CheckSquare,
   Menu,
-  X
+  X,
+  Mail
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { NotificationsModal } from '../common/NotificationsModal.tsx';
 import { LanguageSelector } from '../common/LanguageSelector.tsx';
 import { useLanguage } from '../../context/LanguageContext.tsx';
 import { ThemeToggle } from '../../context/ThemeContext.tsx';
+import { apiClient } from '../../api/client.ts';
 
 export type AdminTab = 
   | 'dashboard' 
@@ -28,7 +30,8 @@ export type AdminTab =
   | 'grievances' 
   | 'reports'
   | 'feedback-review'
-  | 'sla';
+  | 'sla'
+  | 'contact-messages';
 
 interface AdminLayoutProps {
   currentTab: AdminTab;
@@ -47,6 +50,13 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
   const { t } = useLanguage();
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [unreadContactCount, setUnreadContactCount] = useState(0);
+
+  useEffect(() => {
+    apiClient.getContactMessages('UNREAD')
+      .then(msgs => setUnreadContactCount(Array.isArray(msgs) ? msgs.length : 0))
+      .catch(() => setUnreadContactCount(0));
+  }, [currentTab]);
 
   const navItems: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
     { id: 'dashboard', label: t('dashboard', 'Dashboard'), icon: <LayoutDashboard className="w-4 h-4" /> },
@@ -56,6 +66,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
     { id: 'grievances', label: t('grievances', 'Grievances'), icon: <FileStack className="w-4 h-4" /> },
     { id: 'reports', label: t('reports', 'Reports'), icon: <BarChart3 className="w-4 h-4" /> },
     { id: 'feedback-review', label: t('feedbackReview', 'Feedback Review'), icon: <CheckSquare className="w-4 h-4" /> },
+    { id: 'contact-messages', label: t('contactMessages', 'Contact Messages'), icon: <Mail className="w-4 h-4" /> },
     { id: 'sla', label: t('slaConfig', 'SLA Config'), icon: <Clock className="w-4 h-4" /> },
   ];
 
@@ -145,8 +156,15 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({
                     : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
-                {item.icon}
-                {item.label}
+                <div className="flex items-center gap-2.5">
+                  {item.icon}
+                  <span>{item.label}</span>
+                </div>
+                {item.id === 'contact-messages' && unreadContactCount > 0 && (
+                  <span className="text-[11px] bg-rose-500 text-white font-bold px-2 py-0.5 rounded-full ml-auto">
+                    {unreadContactCount}
+                  </span>
+                )}
               </button>
             ))}
 

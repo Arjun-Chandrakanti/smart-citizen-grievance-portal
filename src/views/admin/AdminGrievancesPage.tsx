@@ -38,6 +38,9 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [departmentFilter, setDepartmentFilter] = useState('ALL');
 
+  const [departmentCounts, setDepartmentCounts] = useState<Record<string, number>>({});
+  const [totalGrievancesCount, setTotalGrievancesCount] = useState<number>(0);
+
   const [isLoading, setIsLoading] = useState(true);
   const [detailGrievance, setDetailGrievance] = useState<Grievance | null>(null);
   const [assignGrievance, setAssignGrievance] = useState<Grievance | null>(null);
@@ -46,7 +49,8 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
   const fetchData = async () => {
     try {
       setIsLoading(true);
-      const [list, cats, depts] = await Promise.all([
+      const [allList, list, cats, depts] = await Promise.all([
+        apiClient.getAdminGrievances(),
         apiClient.getAdminGrievances({
           status: statusFilter !== 'ALL' ? statusFilter : undefined,
           categoryId: categoryFilter !== 'ALL' ? categoryFilter : undefined,
@@ -56,6 +60,19 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
         apiClient.getAdminCategories().catch(() => []),
         apiClient.getAdminDepartments().catch(() => [])
       ]);
+
+      setTotalGrievancesCount(allList.length);
+      const counts: Record<string, number> = {};
+      allList.forEach(g => {
+        if (g.departmentId) {
+          counts[g.departmentId] = (counts[g.departmentId] || 0) + 1;
+        }
+        if (g.departmentName) {
+          counts[g.departmentName.toLowerCase()] = (counts[g.departmentName.toLowerCase()] || 0) + 1;
+        }
+      });
+      setDepartmentCounts(counts);
+
       setGrievances(list);
       setCategories(cats);
       setDepartments(depts);
@@ -90,6 +107,29 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
     }
   };
 
+  // Canonical Department Order for consistent government organization
+  const DEPARTMENT_ORDER = [
+    'Municipality',
+    'Education',
+    'Electricity',
+    'Water Supply',
+    'Public Works'
+  ];
+
+  const sortedDepartments = [...departments].sort((a, b) => {
+    const idxA = DEPARTMENT_ORDER.indexOf(a.name);
+    const idxB = DEPARTMENT_ORDER.indexOf(b.name);
+    if (idxA !== -1 && idxB !== -1) return idxA - idxB;
+    if (idxA !== -1) return -1;
+    if (idxB !== -1) return 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  const selectedDepartmentObj = departments.find(d => d.id === departmentFilter);
+  const availableCategories = departmentFilter !== 'ALL'
+    ? categories.filter(c => c.departmentId === departmentFilter)
+    : categories;
+
   return (
     <div className="space-y-6">
       {actionError && (
@@ -120,6 +160,64 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
+      </div>
+
+      {/* Row of Department Filter Buttons */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setDepartmentFilter('ALL');
+            setCategoryFilter('ALL');
+          }}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer ${
+            departmentFilter === 'ALL'
+              ? 'bg-indigo-600 text-white shadow-indigo-600/20'
+              : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700'
+          }`}
+        >
+          <span>{t('allGrievances', 'All Grievances')}</span>
+          <span
+            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+              departmentFilter === 'ALL'
+                ? 'bg-indigo-700 text-white'
+                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            {totalGrievancesCount}
+          </span>
+        </button>
+
+        {sortedDepartments.map((dept) => {
+          const count = departmentCounts[dept.id] || departmentCounts[dept.name.toLowerCase()] || 0;
+          const isActive = departmentFilter === dept.id;
+          return (
+            <button
+              key={dept.id}
+              type="button"
+              onClick={() => {
+                setDepartmentFilter(dept.id);
+                setCategoryFilter('ALL');
+              }}
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer ${
+                isActive
+                  ? 'bg-indigo-600 text-white shadow-indigo-600/20'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700'
+              }`}
+            >
+              <span>{dept.name}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  isActive
+                    ? 'bg-indigo-700 text-white'
+                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Filter and Search Controls */}
@@ -165,11 +263,14 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
             <label className="block text-slate-400 dark:text-slate-400 mb-1">{t('departmentFilter', 'Department Filter')}</label>
             <select
               value={departmentFilter}
-              onChange={(e) => setDepartmentFilter(e.target.value)}
+              onChange={(e) => {
+                setDepartmentFilter(e.target.value);
+                setCategoryFilter('ALL');
+              }}
               className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
             >
               <option value="ALL">{t('allDepartments', 'All Departments')}</option>
-              {departments.map((d) => (
+              {sortedDepartments.map((d) => (
                 <option key={d.id} value={d.id}>{d.name}</option>
               ))}
             </select>
@@ -183,7 +284,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
               className="w-full px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
             >
               <option value="ALL">{t('allCategories', 'All Categories')}</option>
-              {categories.map((c) => (
+              {availableCategories.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
@@ -194,8 +295,16 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
       {/* Grievance Table / List */}
       {grievances.length === 0 ? (
         <EmptyState
-          title={t('noGrievancesFound', 'No grievances found.')}
-          description={t('noGrievancesMatchCriteria', 'There are currently no grievances matching your query in the central database.')}
+          title={
+            selectedDepartmentObj
+              ? `${t('noGrievancesIn', 'No grievances found in')} ${selectedDepartmentObj.name}`
+              : t('noGrievancesFound', 'No grievances found.')
+          }
+          description={
+            selectedDepartmentObj
+              ? `${t('noGrievancesInDeptDesc', 'There are currently no recorded grievances for the')} ${selectedDepartmentObj.name} ${t('department', 'department')}.`
+              : t('noGrievancesMatchCriteria', 'There are currently no grievances matching your query in the central database.')
+          }
           icon={<FileStack className="w-6 h-6 text-slate-400 dark:text-slate-500" />}
           actionButton={
             (searchTerm || statusFilter !== 'ALL' || categoryFilter !== 'ALL' || departmentFilter !== 'ALL') ? (
@@ -204,7 +313,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
                 onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setCategoryFilter('ALL'); setDepartmentFilter('ALL'); }}
                 className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 cursor-pointer"
               >
-                {t('clearAllFilters', 'Clear all filters')}
+                {departmentFilter !== 'ALL' ? t('viewAllGrievances', 'View All Grievances') : t('clearAllFilters', 'Clear all filters')}
               </button>
             ) : undefined
           }
@@ -243,12 +352,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
                     {t('officer', 'Officer')}: <strong className={item.assignedOfficerName ? "text-indigo-700 dark:text-indigo-400" : "text-amber-600 dark:text-amber-400 font-normal italic"}>
                       {item.assignedOfficerName || t('pendingAssignment', 'Pending Allocation')}
                     </strong>
-                    {!item.assignedOfficerName && item.recommendedOfficerName && (
-                      <span className="ml-2 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-medium text-[10px] border border-indigo-200/60 dark:border-indigo-800">
-                        <Sparkles className="w-2.5 h-2.5 text-indigo-600 dark:text-indigo-400" />
-                        AI: {item.recommendedOfficerName}
-                      </span>
-                    )}
+                    {/* Normal Officer Display */}
                   </span>
                   <span>{t('slaDueAt', 'SLA Due')}: {new Date(item.slaDueAt).toLocaleDateString()}</span>
                 </div>

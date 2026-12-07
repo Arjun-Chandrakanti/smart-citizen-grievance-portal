@@ -14,7 +14,9 @@ import type {
   NotificationItem, 
   PublicGrievanceTrackResult,
   GrievanceStatus,
-  AiAssignmentResult
+  AiAssignmentResult,
+  ContactMessage,
+  ContactMessageStatus
 } from '../types.ts';
 
 const TOKEN_KEY = 'scgp_auth_token';
@@ -80,6 +82,9 @@ export const apiClient = {
       err.isUnverified = data.isUnverified;
       err.code = data.code;
       err.error = data.error;
+      err.isDuplicate = data.isDuplicate;
+      err.duplicate = data.duplicate;
+      err.isInvalid = data.isInvalid;
       throw err;
     }
 
@@ -302,17 +307,68 @@ export const apiClient = {
 
   async lodgeGrievance(data: {
     departmentId?: string;
-    categoryId: string;
+    categoryId?: string;
     description: string;
     locationAddress: string;
     wardArea: string;
     latitude?: number;
     longitude?: number;
     evidenceUrl?: string;
+    locationAccuracy?: number;
+    bypassDuplicateCheck?: boolean;
   }): Promise<{ message: string; grievance: Grievance }> {
     return this.request<{ message: string; grievance: Grievance }>('/api/citizen/grievances', {
       method: 'POST',
       body: JSON.stringify(data)
+    });
+  },
+
+  async checkDuplicateGrievance(data: {
+    description: string;
+    departmentId?: string;
+    categoryId?: string;
+    locationAddress?: string;
+    wardArea?: string;
+    latitude?: number;
+    longitude?: number;
+    locationAccuracy?: number;
+  }): Promise<{
+    hasDuplicate: boolean;
+    duplicate?: {
+      trackingId: string;
+      currentStatus: GrievanceStatus;
+      submissionDate: string;
+      departmentName: string;
+      categoryName: string;
+      wardArea: string;
+    };
+    details?: {
+      distanceMeters?: number;
+      textSimilarity: number;
+      matchedByCoords: boolean;
+      proximityThresholdMeters: number;
+    };
+  }> {
+    return this.request('/api/citizen/check-duplicate', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async classifyGrievance(description: string): Promise<{
+    success: boolean;
+    departmentId?: string;
+    departmentName?: string;
+    categoryId?: string;
+    categoryName?: string;
+    error?: string;
+    isUncertain?: boolean;
+    isCategoryAmbiguous?: boolean;
+    message?: string;
+  }> {
+    return this.request('/api/citizen/classify', {
+      method: 'POST',
+      body: JSON.stringify({ description })
     });
   },
 
@@ -547,6 +603,30 @@ export const apiClient = {
     return this.request<{ reply: string; role?: string; language?: string }>('/api/chat', {
       method: 'POST',
       body: JSON.stringify({ message, language, conversationHistory })
+    });
+  },
+
+  // Contact Messages (Independent from Grievances)
+  async submitContactMessage(data: { name: string; email: string; subject: string; message: string }) {
+    return this.request<{
+      success: boolean;
+      message: string;
+      id: string;
+    }>('/api/contact', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  },
+
+  async getContactMessages(status?: ContactMessageStatus): Promise<ContactMessage[]> {
+    const query = status ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request<ContactMessage[]>(`/api/contact${query}`);
+  },
+
+  async updateContactMessageStatus(id: string, status: 'READ' | 'RESOLVED'): Promise<{ success: boolean; message: ContactMessage }> {
+    return this.request<{ success: boolean; message: ContactMessage }>(`/api/contact/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
     });
   }
 };

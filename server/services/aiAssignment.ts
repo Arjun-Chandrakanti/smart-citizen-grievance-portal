@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { db } from '../db.ts';
+import { knnService } from '../ml/knnService.ts';
 import type { AiAssignmentResult, Department, Category, UserProfile } from '../../src/types.ts';
 
 const ai = new GoogleGenAI({
@@ -16,6 +17,10 @@ interface OfficerWithWorkload extends UserProfile {
   resolvedCount: number;
 }
 
+/**
+ * Predicts Department and Category for a Grievance using K-Nearest Neighbors (KNN) ML.
+ * Includes workload-balanced field officer recommendation based on actual database records.
+ */
 export async function predictComplaintAssignment(params: {
   description: string;
   locationAddress?: string;
@@ -36,7 +41,88 @@ export async function predictComplaintAssignment(params: {
     throw new Error('No departments configured in the database.');
   }
 
-  // 2. Attempt AI Analysis with Gemini (with 4s timeout protection)
+  // 2. PRIMARY CLASSIFIER: K-Nearest Neighbors (KNN) Machine Learning
+  try {
+    const knnResult = knnService.classify(description);
+
+    if (knnResult) {
+      // Find matching department in Supabase records (respecting explicit selection if provided)
+      let matchedDept: Department | undefined;
+      if (params.departmentId) {
+        matchedDept = departments.find(d => d.id === params.departmentId);
+      }
+      if (!matchedDept) {
+        matchedDept = departments.find(d => 
+          d.id === knnResult.predictedDepartmentId ||
+          d.name.toLowerCase() === knnResult.predictedDepartment.toLowerCase()
+        );
+      }
+
+      if (!matchedDept && departments.length > 0) {
+        matchedDept = departments[0];
+      }
+
+      if (matchedDept) {
+        // Find matching category belonging strictly to the department
+        const deptCategories = categories.filter(c => c.departmentId === matchedDept!.id);
+        let matchedCat: Category | undefined;
+        if (params.categoryId) {
+          matchedCat = deptCategories.find(c => c.id === params.categoryId);
+        }
+        if (!matchedCat) {
+          matchedCat = deptCategories.find(c => 
+            c.id === knnResult.predictedCategoryId ||
+            c.name.toLowerCase() === knnResult.predictedCategory.toLowerCase()
+          );
+        }
+
+        if (!matchedCat && deptCategories.length > 0) {
+          matchedCat = deptCategories[0];
+        }
+
+        // Retrieve eligible active officers for the predicted department
+        const deptOfficers = officers.filter(o => o.departmentId === matchedDept!.id);
+        let recommendedOfficer: OfficerWithWorkload | undefined;
+
+        if (deptOfficers.length > 0) {
+          // Sort ascending by active caseload for municipal workload balancing
+          const sorted = [...deptOfficers].sort((a, b) => (a.assignedActiveCount || 0) - (b.assignedActiveCount || 0));
+          recommendedOfficer = sorted[0];
+        } else if (officers.length > 0) {
+          recommendedOfficer = officers[0];
+        }
+
+        const officerName = recommendedOfficer ? recommendedOfficer.fullName : 'Field Officer';
+        const officerWorkload = recommendedOfficer ? (recommendedOfficer.assignedActiveCount || 0) : 0;
+
+        return {
+          predictedDepartmentId: matchedDept.id,
+          predictedDepartmentName: matchedDept.name,
+          predictedCategoryId: matchedCat?.id || '',
+          predictedCategoryName: matchedCat?.name || 'General',
+          recommendedOfficerId: recommendedOfficer?.id || '',
+          recommendedOfficerName: officerName,
+          recommendedOfficerEmail: recommendedOfficer?.email,
+          confidence: knnResult.confidence,
+          isLowConfidence: knnResult.isLowConfidence,
+          algorithm: 'Automated Redressal Classifier',
+          topNeighbors: knnResult.topNeighbors.map(n => ({
+            department: n.department,
+            category: n.category,
+            similarity: n.similarity
+          })),
+          reasoning: knnResult.isLowConfidence
+            ? `Low confidence match (${(knnResult.confidence * 100).toFixed(1)}%). Please verify department and category assignment manually.`
+            : `Classified into ${matchedDept.name} (${matchedCat?.name || 'General'}). Recommended ${officerName} to optimize active officer caseload (${officerWorkload} active cases).`,
+          source: 'knn'
+        };
+      }
+    }
+  } catch (knnErr: any) {
+    console.warn('[AI Assignment] KNN classifier warning, falling back:', knnErr?.message || knnErr);
+  }
+
+  // 3. SECONDARY FALLBACK: Gemini Generative AI (if KNN unavailable)
   try {
     const geminiPromise = callGeminiClassification({
       description,
@@ -56,10 +142,10 @@ export async function predictComplaintAssignment(params: {
       return geminiResult;
     }
   } catch (err: any) {
-    console.warn('[AI Assignment] Gemini API temporary notice:', err?.message || err);
+    console.warn('[AI Assignment] Gemini fallback notice:', err?.message || err);
   }
 
-  // 3. High-Precision Semantic & Workload Balancing Fallback (guarantees 100% uptime)
+  // 4. TERTIARY FALLBACK: Semantic Rule Heuristics
   return fallbackSemanticAssignment({
     description,
     locationAddress,
@@ -165,7 +251,6 @@ Return ONLY a JSON object in this exact structure:
     o.fullName.toLowerCase() === parsed.recommendedOfficerName?.trim().toLowerCase()
   );
 
-  // If Gemini suggested an invalid officer name, select the officer in that department with the lowest workload
   if (!matchedOfficer && deptOfficers.length > 0) {
     matchedOfficer = [...deptOfficers].sort((a, b) => (a.assignedActiveCount || 0) - (b.assignedActiveCount || 0))[0];
   }
@@ -180,8 +265,10 @@ Return ONLY a JSON object in this exact structure:
     recommendedOfficerId: matchedOfficer.id,
     recommendedOfficerName: matchedOfficer.fullName,
     recommendedOfficerEmail: matchedOfficer.email,
-    confidence: 0.95,
-    reasoning: parsed.reasoning || `AI identified ${matchedDept.name} (${matchedCat.name}). Assigned to ${matchedOfficer.fullName} to balance active workload.`,
+    confidence: 0.88,
+    isLowConfidence: false,
+    algorithm: 'Gemini Generative AI (LLM Fallback)',
+    reasoning: parsed.reasoning || `Gemini identified ${matchedDept.name} (${matchedCat.name}). Assigned to ${matchedOfficer.fullName} to balance active workload.`,
     source: 'gemini'
   };
 }
@@ -199,7 +286,6 @@ function fallbackSemanticAssignment(params: {
   const { description, departments, categories, officers } = params;
   const text = (description || '').toLowerCase();
 
-  // Keyword weights for the 5 municipal departments
   const scores: Record<string, number> = {
     Municipality: 0,
     Education: 0,
@@ -208,12 +294,12 @@ function fallbackSemanticAssignment(params: {
     'Public Works': 0
   };
 
-  // Electricity: street light, pole faults, line hazards, blackout
+  // Electricity
   if (/\b(street\s*light|street\s*lights|street\s*lamp|street\s*lamps|lamp\s*post|light\s*pole|non-functioning\s*light|dark\s*lane|tube\s*light|bulb|transformer|power\s*cut|power\s*outage|blackout|electric\s*shock|electric\s*wire|high\s*voltage|sparking|electricity)\b/.test(text)) {
     scores['Electricity'] += 25;
   }
 
-  // Water Supply: drinking water, supply shortage, pipeline leak, contaminated water
+  // Water Supply
   if (/\b(water\s*supply|drinking\s*water|water\s*leak|water\s*leakage|broken\s*pipe|broken\s*pipeline|supply\s*shortage|no\s*water|low\s*water\s*pressure|contaminated\s*water|dirty\s*water|borewell|water\s*tanker)\b/.test(text)) {
     if (/\b(school\s*drinking\s*water|mid\s*day\s*meal)\b/.test(text)) {
       scores['Education'] += 25;
@@ -224,20 +310,19 @@ function fallbackSemanticAssignment(params: {
     scores['Water Supply'] += 15;
   }
 
-  // Public Works: roads, potholes, pavement, bridge, government infrastructure
+  // Public Works
   if (/\b(road|roads|pothole|potholes|tar|asphalt|badly\s*damaged\s*road|crater|damaged\s*road|road\s*surface|uneven\s*road|broken\s*road|bridge|flyover|divider|footpath|pavement|highway|culvert)\b/.test(text)) {
     scores['Public Works'] += 25;
   }
 
-  // Education: school toilet, classroom, bench, mid-day meal, blackboard, student facilities
+  // Education
   if (/\b(school\s*toilet|school\s*washroom|school\s*infrastructure|school\s*building|classroom|damaged\s*classroom|school\s*bench|blackboard|midday\s*meal|mid-day\s*meal|school\s*food|student\s*welfare|government\s*school)\b/.test(text)) {
     scores['Education'] += 25;
   } else if (/\b(school|college|student|teacher|principal|headmaster|admissions)\b/.test(text)) {
-    // Only add minor score if other high-priority issues (like street light or road) aren't present
     scores['Education'] += 8;
   }
 
-  // Municipality: garbage, sanitation, waste, trash, cleaning, drainage, sewer, gutter
+  // Municipality
   if (/\b(garbage|trash|waste|dump|dustbin|public\s*bin|litter|street\s*sweeping|sweeper|sanitation|stinking|filthy|cleaning|uncollected\s*garbage|accumulated\s*waste|overflowing\s*dumpster)\b/.test(text)) {
     scores['Municipality'] += 25;
   }
@@ -245,7 +330,6 @@ function fallbackSemanticAssignment(params: {
     scores['Municipality'] += 25;
   }
 
-  // Find department with highest score
   let bestDeptName = 'Municipality';
   let highestScore = -1;
   for (const [deptName, score] of Object.entries(scores)) {
@@ -263,7 +347,6 @@ function fallbackSemanticAssignment(params: {
   const matchedDept = departments.find(d => d.name.toLowerCase() === bestDeptName.toLowerCase()) || departments[0];
   const deptCategories = categories.filter(c => c.departmentId === matchedDept.id);
 
-  // Category determination within matched department
   let matchedCat: Category | undefined;
   if (matchedDept.name === 'Municipality') {
     if (/\b(drain|drainage|gutter|sewage|sewer|waterlogged|overflow)\b/.test(text)) {
@@ -292,12 +375,10 @@ function fallbackSemanticAssignment(params: {
     matchedCat = categories[0];
   }
 
-  // Officer recommendation with workload balancing
   const deptOfficers = officers.filter(o => o.departmentId === matchedDept.id);
   let recommendedOfficer: OfficerWithWorkload | undefined;
 
   if (deptOfficers.length > 0) {
-    // Sort by active workload ascending so officer with least load gets priority
     const sorted = [...deptOfficers].sort((a, b) => (a.assignedActiveCount || 0) - (b.assignedActiveCount || 0));
     recommendedOfficer = sorted[0];
   } else if (officers.length > 0) {
@@ -315,8 +396,10 @@ function fallbackSemanticAssignment(params: {
     recommendedOfficerId: recommendedOfficer?.id || '',
     recommendedOfficerName: officerName,
     recommendedOfficerEmail: recommendedOfficer?.email,
-    confidence: highestScore > 0 ? 0.92 : 0.75,
-    reasoning: `Analysis identified ${matchedDept.name} Redressal (${matchedCat?.name || 'General'}). Recommended ${officerName} to optimize field officer workload (${officerWorkload} active cases).`,
+    confidence: highestScore > 0 ? 0.75 : 0.40,
+    isLowConfidence: highestScore <= 0,
+    algorithm: 'Heuristic Rule-Based Semantic Matching',
+    reasoning: `Rule-based analysis identified ${matchedDept.name} (${matchedCat?.name || 'General'}). Recommended ${officerName} to optimize active officer workload (${officerWorkload} active cases).`,
     source: 'rules'
   };
 }

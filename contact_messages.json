@@ -1,0 +1,42 @@
+[
+  {
+    "id": "1fd807da-c075-49c0-bdfe-4ed384b68d26",
+    "name": "Ramesh Sharma",
+    "email": "ramesh.sharma@example.com",
+    "subject": "Inquiry about Ward 14 garbage collection schedule",
+    "message": "Hello Administration, could you please provide details regarding the morning garbage pickup timings for Ward 14? Thank you.",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-14T09:36:27.412Z",
+    "updatedAt": "2026-10-14T09:36:28.406Z"
+  },
+  {
+    "id": "b2add798-f164-4001-aefd-c790e8375923",
+    "name": "Priya Patel",
+    "email": "priya.patel@city.in",
+    "subject": "Request for street light timing adjustment in North Extension",
+    "message": "The street lights in North Extension turn off too early at 5:00 AM before children walk to school buses. Requesting adjustment to 6:15 AM.",
+    "status": "UNREAD",
+    "createdAt": "2026-10-14T09:36:39.544Z",
+    "updatedAt": "2026-10-14T09:36:39.544Z"
+  },
+  {
+    "id": "94c78d00-fb96-49ae-9064-7693b62eb56b",
+    "name": "Citizen Vikram Seth",
+    "email": "vikram.seth@example.com",
+    "subject": "Request for new solar street lights in community park",
+    "message": "The community park in Ward 12 is poorly lit at night. Please consider installing solar street lights.",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-23T15:36:10.823Z",
+    "updatedAt": "2026-10-23T15:36:10.824Z"
+  },
+  {
+    "id": "f7513e80-09db-49d1-83ef-0f3fdaf5efb2",
+    "name": "Citizen Vikram Seth",
+    "email": "vikram.seth@example.com",
+    "subject": "Request for new solar street lights in community park",
+    "message": "The community park in Ward 12 is poorly lit at night. Please consider installing solar street lights.",
+    "status": "RESOLVED",
+    "createdAt": "2026-10-23T15:37:21.045Z",
+    "updatedAt": "2026-10-23T15:37:21.046Z"
+  }
+]
