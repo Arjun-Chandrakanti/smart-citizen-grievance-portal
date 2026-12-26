@@ -193,13 +193,66 @@ const MainContent: React.FC = () => {
     return false;
   });
 
-  // Role-specific Tab states
-  const [citizenTab, setCitizenTab] = useState<CitizenTab>('dashboard');
+  // Role-specific Tab states (persisted per role in sessionStorage for refresh continuity)
+  const CITIZEN_TABS: CitizenTab[] = ['dashboard', 'lodge', 'my-grievances', 'track', 'feedback'];
+  const OFFICER_TABS: OfficerTab[] = ['dashboard', 'assigned', 'profile'];
+  const ADMIN_TABS: AdminTab[] = [
+    'dashboard',
+    'officers',
+    'departments',
+    'categories',
+    'grievances',
+    'reports',
+    'feedback-review',
+    'sla',
+    'contact-messages'
+  ];
+
+  const [citizenTab, setCitizenTabState] = useState<CitizenTab>(() => {
+    try {
+      const saved = sessionStorage.getItem('scgp_citizen_tab') as CitizenTab | null;
+      return saved && CITIZEN_TABS.includes(saved) ? saved : 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
+  const setCitizenTab = (tab: CitizenTab) => {
+    setCitizenTabState(tab);
+    try {
+      sessionStorage.setItem('scgp_citizen_tab', tab);
+    } catch {}
+  };
   const [selectedCitizenGrievanceId, setSelectedCitizenGrievanceId] = useState<string | undefined>(undefined);
 
-  const [officerTab, setOfficerTab] = useState<OfficerTab>('dashboard');
+  const [officerTab, setOfficerTabState] = useState<OfficerTab>(() => {
+    try {
+      const saved = sessionStorage.getItem('scgp_officer_tab') as OfficerTab | null;
+      return saved && OFFICER_TABS.includes(saved) ? saved : 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
+  const setOfficerTab = (tab: OfficerTab) => {
+    setOfficerTabState(tab);
+    try {
+      sessionStorage.setItem('scgp_officer_tab', tab);
+    } catch {}
+  };
 
-  const [adminTab, setAdminTab] = useState<AdminTab>('dashboard');
+  const [adminTab, setAdminTabState] = useState<AdminTab>(() => {
+    try {
+      const saved = sessionStorage.getItem('scgp_admin_tab') as AdminTab | null;
+      return saved && ADMIN_TABS.includes(saved) ? saved : 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
+  const setAdminTab = (tab: AdminTab) => {
+    setAdminTabState(tab);
+    try {
+      sessionStorage.setItem('scgp_admin_tab', tab);
+    } catch {}
+  };
   const [selectedAdminGrievanceId, setSelectedAdminGrievanceId] = useState<string | undefined>(undefined);
 
   if (isLoading) {
