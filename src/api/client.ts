@@ -16,7 +16,8 @@ import type {
   GrievanceStatus,
   AiAssignmentResult,
   ContactMessage,
-  ContactMessageStatus
+  ContactMessageStatus,
+  AccountStatus
 } from '../types.ts';
 
 const TOKEN_KEY = 'scgp_auth_token';
@@ -80,6 +81,8 @@ export const apiClient = {
       err.status = response.status;
       err.details = data.details;
       err.isUnverified = data.isUnverified;
+      err.accountStatus = data.accountStatus;
+      err.email = data.email;
       err.code = data.code;
       err.error = data.error;
       err.isDuplicate = data.isDuplicate;
@@ -158,19 +161,29 @@ export const apiClient = {
       message: string;
       email: string;
       token?: string;
+      accountStatus?: AccountStatus;
+      isEmailVerified?: boolean;
+      isActive?: boolean;
     }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(data)
     });
   },
 
-  async verifyEmail(token: string) {
+  async verifyEmail(token: string, supabaseAccessToken?: string) {
+    const headers: Record<string, string> = {};
+    if (supabaseAccessToken) {
+      headers['Authorization'] = `Bearer ${supabaseAccessToken}`;
+    }
     return this.request<{
       success: boolean;
       message: string;
       email: string;
+      accountStatus?: AccountStatus;
+      isEmailVerified?: boolean;
     }>('/api/auth/verify-email', {
       method: 'POST',
+      headers,
       body: JSON.stringify({ token })
     });
   },
@@ -500,6 +513,29 @@ export const apiClient = {
     return this.request<{ message: string; officer: UserProfile }>('/api/admin/officers', {
       method: 'POST',
       body: JSON.stringify(data)
+    });
+  },
+
+  async getAdminUsers(params?: { role?: string; status?: string }): Promise<UserProfile[]> {
+    const searchParams = new URLSearchParams();
+    if (params?.role && params.role !== 'ALL') searchParams.set('role', params.role);
+    if (params?.status && params.status !== 'ALL') searchParams.set('status', params.status);
+    const qs = searchParams.toString() ? `?${searchParams.toString()}` : '';
+    const res = await this.request<any>(`/api/admin/users${qs}`).catch(() => []);
+    if (Array.isArray(res)) return res;
+    if (res && Array.isArray(res.users)) return res.users;
+    if (res && Array.isArray(res.data)) return res.data;
+    return [];
+  },
+
+  async updateUserAccountStatus(
+    id: string,
+    status: 'ACTIVE' | 'SUSPENDED' | 'REJECTED',
+    reason?: string
+  ): Promise<{ message: string; user: UserProfile }> {
+    return this.request<{ message: string; user: UserProfile }>(`/api/admin/users/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, reason })
     });
   },
 

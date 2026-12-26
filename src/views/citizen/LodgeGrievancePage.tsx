@@ -339,38 +339,38 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
   if (createdGrievance) {
     return (
       <div className="max-w-2xl mx-auto py-8">
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-emerald-200 dark:border-emerald-800 shadow-sm p-6 sm:p-8 text-center transition-colors">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 border border-emerald-200 dark:border-emerald-800">
-            <CheckCircle2 className="w-8 h-8" />
+        <div className="bg-white dark:bg-slate-800 rounded-lg border border-civic-200 dark:border-emerald-800 p-6 sm:p-8 text-center transition-colors">
+          <div className="w-14 h-14 rounded-lg bg-civic-50 dark:bg-emerald-950/60 text-civic-700 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4 border border-civic-200 dark:border-emerald-800">
+            <CheckCircle2 className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h2 className="text-2xl font-bold text-navy-950 dark:text-white tracking-tight">
             {t('grievanceSubmittedSuccess', 'Your grievance has been submitted successfully.')}
           </h2>
           <p className="text-slate-600 dark:text-slate-300 text-sm mt-1">
             {t('grievanceRegisteredDesc', 'Your grievance has been submitted to the municipal portal and dispatched to the concerned department.')}
           </p>
 
-          <div className="my-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 inline-block text-left w-full max-w-md">
-            <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-slate-700">
+          <div className="my-6 p-4 rounded-md bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 inline-block text-left w-full max-w-md">
+            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-700">
               <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('trackingId', 'Tracking ID')}:</span>
-              <span className="text-sm font-mono font-bold text-blue-700 dark:text-blue-400">{createdGrievance.trackingId}</span>
+              <span className="text-sm font-mono font-bold text-navy-900 dark:text-sky-300 tabular-nums">{createdGrievance.trackingId}</span>
             </div>
-            <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-slate-700">
+            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-700">
               <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('department', 'Department')}:</span>
-              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">{createdGrievance.departmentName}</span>
+              <span className="text-xs font-semibold text-slate-900 dark:text-slate-200">{createdGrievance.departmentName}</span>
             </div>
-            <div className="flex justify-between items-center py-1 border-b border-slate-200 dark:border-slate-700">
+            <div className="flex justify-between items-center py-1.5 border-b border-slate-200 dark:border-slate-700">
               <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('category', 'Category')}:</span>
-              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">{createdGrievance.categoryName}</span>
+              <span className="text-xs font-semibold text-slate-900 dark:text-slate-200">{createdGrievance.categoryName}</span>
             </div>
-            <div className="flex justify-between items-center py-1">
+            <div className="flex justify-between items-center py-1.5">
               <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('location', 'Location')}:</span>
-              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate max-w-[200px]">{createdGrievance.wardArea}</span>
+              <span className="text-xs font-semibold text-slate-900 dark:text-slate-200 truncate max-w-[200px]">{createdGrievance.wardArea}</span>
             </div>
             {createdGrievance.latitude && createdGrievance.longitude && (
-              <div className="flex justify-between items-center pt-1 border-t border-slate-200 dark:border-slate-700">
+              <div className="flex justify-between items-center pt-1.5 border-t border-slate-200 dark:border-slate-700">
                 <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">{t('gpsCoordinates', 'GPS Coordinates')}:</span>
-                <span className="text-xs font-mono text-slate-700 dark:text-slate-300">
+                <span className="text-xs font-mono text-slate-700 dark:text-slate-300 tabular-nums">
                   {createdGrievance.latitude.toFixed(4)}, {createdGrievance.longitude.toFixed(4)}
                 </span>
               </div>
@@ -381,7 +381,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             <button
               type="button"
               onClick={() => onSelectGrievance(createdGrievance.id)}
-              className="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="w-full sm:w-auto px-5 py-2.5 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white rounded-md text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer"
             >
               {t('viewGrievanceDetails', 'View Grievance Details')}
               <ArrowRight className="w-4 h-4" />
@@ -421,29 +421,29 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Header */}
       <div>
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 text-xs font-semibold mb-2">
+        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-navy-50 dark:bg-navy-900/70 border border-navy-200 dark:border-navy-700 text-navy-900 dark:text-sky-200 text-xs font-medium mb-2">
           <PlusCircle className="w-3.5 h-3.5" />
           {t('civicComplaintRegistration', 'Civic Complaint Registration')}
         </div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+        <h1 className="text-2xl font-bold text-navy-950 dark:text-white tracking-tight">
           {t('lodgeGrievance', 'Lodge a New Grievance')}
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
           {t('lodgeSubtitle', 'Submit municipal issues with automatic GPS location and photographic proof for swift officer dispatch.')}
         </p>
       </div>
 
       {error && (
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-3">
+        <div className="p-4 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-3">
           <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
           <span>{error}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs p-6 sm:p-8 space-y-6 transition-colors">
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-6 sm:p-8 space-y-6 transition-colors">
         {/* A. Grievance Description * (FIRST) */}
         <div>
-          <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+          <label className="block text-xs font-semibold text-slate-800 dark:text-slate-200 mb-1.5">
             Grievance Description *
           </label>
           <textarea
@@ -452,20 +452,20 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Describe the issue, landmark, and details of the problem..."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 dark:border-slate-600 text-sm focus:outline-none focus:ring-2 focus:ring-navy-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <div className="flex justify-between items-center mt-1">
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
               {t('minimumChars', 'Minimum 15 characters.')}
             </span>
-            <span className="text-[11px] text-slate-400 dark:text-slate-500">
+            <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
               {description.trim().length} / 15 chars
             </span>
           </div>
 
           {showDeptCategory && description.trim() !== classifiedDescription.trim() && !hasUserManuallyConfirmedDeptCat && (
-            <div className="mt-2 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+            <div className="mt-2 p-2.5 rounded-md bg-saffron-50 dark:bg-amber-950/60 border border-saffron-200 dark:border-amber-800 text-saffron-700 dark:text-amber-300 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-saffron-600 shrink-0" />
               <span>Description modified since detection. Please click "Detect Department & Category" again or confirm your selection below.</span>
             </div>
           )}
@@ -478,7 +478,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
               type="button"
               onClick={handleDetectDepartmentCategory}
               disabled={description.trim().length < 15 || isDetecting}
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all cursor-pointer shadow-xs"
+              className="px-4 py-2.5 bg-navy-800 hover:bg-navy-900 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors cursor-pointer"
             >
               {isDetecting ? (
                 <>
@@ -678,26 +678,26 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
 
         {/* Duplicate Grievance Warning Card */}
         {duplicateWarning && (
-          <div className="p-5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/80 shadow-xs space-y-4 animate-in fade-in">
+          <div className="p-5 rounded-lg bg-saffron-50 dark:bg-amber-950/40 border border-saffron-200 dark:border-amber-700/80 space-y-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5 border border-amber-200 dark:border-amber-800">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-md bg-saffron-100 dark:bg-amber-900/60 text-saffron-700 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5 border border-saffron-200 dark:border-amber-800">
+                <AlertTriangle className="w-4 h-4" />
               </div>
               <div className="flex-1 space-y-3">
                 <div>
-                  <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                  <h3 className="text-sm font-bold text-amber-950 dark:text-amber-200">
                     A similar complaint has already been submitted from your area.
                   </h3>
-                  <p className="text-xs text-amber-800/90 dark:text-amber-300/90 mt-1 leading-relaxed">
+                  <p className="text-xs text-amber-900/90 dark:text-amber-300/90 mt-1 leading-relaxed">
                     An unresolved civic complaint of the same category has already been reported from this vicinity and is actively under process. You may track its progress or submit an additional report if this is a distinct issue.
                   </p>
                 </div>
 
                 {/* Existing Grievance Summary - Strict Privacy: No citizen name, phone, email, or private street address */}
-                <div className="p-3.5 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-amber-200 dark:border-amber-800/80 text-xs space-y-2">
+                <div className="p-3.5 rounded-md bg-white dark:bg-slate-900 border border-saffron-200 dark:border-amber-800/80 text-xs space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                     <span className="text-slate-500 dark:text-slate-400 font-medium">Existing Grievance ID:</span>
-                    <span className="font-mono font-bold text-sm text-blue-700 dark:text-blue-400">
+                    <span className="font-mono font-bold text-sm text-navy-900 dark:text-sky-300 tabular-nums">
                       {duplicateWarning.trackingId}
                     </span>
                   </div>
@@ -707,7 +707,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-2">
                     <span className="text-slate-500 dark:text-slate-400 font-medium">Submission Date:</span>
-                    <span className="text-slate-700 dark:text-slate-300 font-medium">
+                    <span className="text-slate-700 dark:text-slate-300 font-medium tabular-nums">
                       {new Date(duplicateWarning.submissionDate).toLocaleString()}
                     </span>
                   </div>
@@ -724,7 +724,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                   <button
                     type="button"
                     onClick={() => handleTrackExisting(duplicateWarning.trackingId)}
-                    className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-md text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
                   >
                     <Search className="w-4 h-4" />
                     Track Existing Complaint
@@ -733,7 +733,7 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
                     type="button"
                     onClick={(e) => handleSubmit(e, true)}
                     disabled={isLoading}
-                    className="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-semibold shadow-xs flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                    className="px-4 py-2 bg-saffron-600 hover:bg-saffron-700 text-white rounded-md text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
                   >
                     {isLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
                     Submit Anyway
@@ -749,14 +749,14 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('dashboard')}
-            className="px-5 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
+            className="px-4 py-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
           >
             {t('cancel', 'Cancel')}
           </button>
           <button
             type="submit"
             disabled={isLoading || isCheckingDuplicate}
-            className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs sm:text-sm rounded-xl transition-all shadow-xs flex items-center gap-2 cursor-pointer"
+            className="px-6 py-2.5 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white font-semibold text-xs sm:text-sm rounded-md transition-colors flex items-center gap-2 cursor-pointer"
           >
             {isLoading ? (
               <>
@@ -780,12 +780,12 @@ export const LodgeGrievancePage: React.FC<LodgeGrievancePageProps> = ({
 
       {/* Public Grievance Tracking Modal (Opens upon clicking "Track Existing Complaint") */}
       {showTrackingModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col">
-            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-lg max-w-2xl w-full border border-slate-200 dark:border-slate-700 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/60 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                <ShieldCheck className="w-5 h-5 text-navy-800 dark:text-sky-300" />
+                <h3 className="font-bold text-navy-950 dark:text-white text-base">
                   Public Grievance Tracker
                 </h3>
               </div>

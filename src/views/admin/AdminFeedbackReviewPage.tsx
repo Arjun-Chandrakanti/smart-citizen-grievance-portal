@@ -167,7 +167,7 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
             <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               {t('feedbackReview', 'Feedback Review')}
             </h1>
-            <span className="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">
+            <span className="px-2 py-0.5 text-xs font-semibold rounded bg-navy-50 dark:bg-slate-700 text-navy-800 dark:text-sky-200 border border-navy-200 dark:border-slate-600 tabular-nums">
               {reviews.length}
             </span>
           </div>
@@ -179,7 +179,7 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
           type="button"
           onClick={fetchReviews}
           title={t('refresh', 'Refresh')}
-          className="p-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl text-slate-600 dark:text-slate-300 transition-colors shadow-xs cursor-pointer flex items-center gap-2 self-start sm:self-auto text-xs font-medium"
+          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-md text-slate-600 dark:text-slate-300 transition-colors cursor-pointer flex items-center gap-2 self-start sm:self-auto text-xs font-medium"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           <span>{t('refresh', 'Refresh')}</span>
@@ -212,20 +212,20 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
       )}
 
       {/* Filter Tabs & Search Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white dark:bg-slate-800 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs">
+      <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-white dark:bg-slate-800 p-3 rounded-lg border border-slate-200 dark:border-slate-700">
         {/* Status Filters */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0 scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveFilter('ALL')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
               activeFilter === 'ALL'
-                ? 'bg-indigo-600 text-white shadow-xs'
+                ? 'bg-navy-900 text-white dark:bg-navy-700'
                 : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
             <span>{t('allReviews', 'All Reviews')}</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/15 dark:bg-white/20">
+            <span className="px-1.5 py-0.2 rounded text-[10px] bg-black/15 dark:bg-white/20 tabular-nums">
               {counts.all}
             </span>
           </button>
@@ -233,14 +233,14 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
           <button
             type="button"
             onClick={() => setActiveFilter('PENDING')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
               activeFilter === 'PENDING'
-                ? 'bg-amber-600 text-white shadow-xs'
-                : 'text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40'
+                ? 'bg-saffron-600 text-white'
+                : 'text-saffron-700 dark:text-amber-400 hover:bg-saffron-50 dark:hover:bg-amber-950/40'
             }`}
           >
             <span>{t('pendingReviewFilter', 'Pending Review')}</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/15 dark:bg-white/20">
+            <span className="px-1.5 py-0.2 rounded text-[10px] bg-black/15 dark:bg-white/20 tabular-nums">
               {counts.pending}
             </span>
           </button>
@@ -248,14 +248,14 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
           <button
             type="button"
             onClick={() => setActiveFilter('VERIFIED')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
               activeFilter === 'VERIFIED'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
+                ? 'bg-civic-700 text-white'
+                : 'text-civic-700 dark:text-emerald-400 hover:bg-civic-50 dark:hover:bg-emerald-950/40'
             }`}
           >
             <span>{t('verifiedFilter', 'Verified')}</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/15 dark:bg-white/20">
+            <span className="px-1.5 py-0.2 rounded text-[10px] bg-black/15 dark:bg-white/20 tabular-nums">
               {counts.verified}
             </span>
           </button>
@@ -263,14 +263,14 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
           <button
             type="button"
             onClick={() => setActiveFilter('REOPENED')}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer shrink-0 flex items-center gap-1.5 ${
               activeFilter === 'REOPENED'
-                ? 'bg-rose-600 text-white shadow-xs'
+                ? 'bg-rose-700 text-white'
                 : 'text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40'
             }`}
           >
             <span>{t('reopenedFilter', 'Reopened')}</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-black/15 dark:bg-white/20">
+            <span className="px-1.5 py-0.2 rounded text-[10px] bg-black/15 dark:bg-white/20 tabular-nums">
               {counts.reopened}
             </span>
           </button>
@@ -284,7 +284,7 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('searchPlaceholder', 'Search tracking ID, citizen, officer...')}
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700"
           />
         </div>
       </div>
@@ -292,7 +292,7 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
       {/* Main Reviews List */}
       {isLoading ? (
         <div className="py-20 flex flex-col items-center justify-center gap-3">
-          <div className="w-9 h-9 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+          <div className="w-8 h-8 border-2 border-navy-800 border-t-transparent rounded-full animate-spin" />
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
             {t('loading', 'Loading data...')}
           </p>
@@ -313,12 +313,12 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
             return (
               <div
                 key={item.id}
-                className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-5 shadow-xs hover:border-slate-300 dark:hover:border-slate-600 transition-all space-y-4"
+                className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 p-5 hover:border-slate-300 dark:hover:border-slate-600 transition-colors space-y-4"
               >
                 {/* Header row: Tracking ID, category, review status, grievance status */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-700">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <span className="font-mono font-bold text-sm text-indigo-700 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                    <span className="font-mono font-bold text-sm text-navy-900 dark:text-sky-200 bg-navy-50 dark:bg-slate-700 px-2.5 py-1 rounded border border-navy-200 dark:border-slate-600 tabular-nums">
                       {item.trackingId}
                     </span>
                     <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
@@ -438,7 +438,7 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
                       <span className="font-bold text-slate-700 dark:text-slate-300">
                         {isVerified ? t('verifiedFilter', 'Verified') : t('reopenedFilter', 'Reopened')} {t('reviewedByAdmin', 'Reviewed By')}:
                       </span>
-                      <span className="font-semibold text-indigo-700 dark:text-indigo-400">
+                      <span className="font-semibold text-navy-800 dark:text-sky-300">
                         {item.reviewedByName || 'Administrator'}
                       </span>
                       {item.reviewedAt && (
@@ -500,11 +500,11 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
 
       {/* Inspect & Full Details Modal */}
       {selectedReview && actionType === null && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-5 my-8">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-800 rounded-lg max-w-2xl w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700 space-y-5 my-8">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center gap-2.5">
-                <span className="font-mono font-bold text-sm bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400 px-2.5 py-1 rounded-lg border border-indigo-200 dark:border-indigo-800">
+                <span className="font-mono font-bold text-sm bg-navy-50 dark:bg-slate-700 text-navy-900 dark:text-sky-200 px-2.5 py-1 rounded border border-navy-200 dark:border-slate-600 tabular-nums">
                   {selectedReview.trackingId}
                 </span>
                 <h3 className="font-bold text-base text-slate-900 dark:text-white">
@@ -514,7 +514,7 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
               <button
                 type="button"
                 onClick={() => setSelectedReview(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors"
+                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -522,7 +522,7 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
 
             {isLoadingDetails ? (
               <div className="py-12 flex flex-col items-center justify-center gap-3">
-                <div className="w-8 h-8 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+                <div className="w-8 h-8 border-2 border-navy-800 border-t-transparent rounded-full animate-spin" />
                 <p className="text-xs text-slate-500">{t('loading', 'Loading full complaint details...')}</p>
               </div>
             ) : (
@@ -598,7 +598,7 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
                         href={grievanceDetails?.resolutionEvidenceUrl || selectedReview.resolutionEvidenceUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
+                        className="inline-flex items-center gap-1.5 text-xs text-navy-800 dark:text-sky-300 hover:underline font-semibold"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                         <span>{t('viewResolutionPhoto', 'View Resolution Evidence Attachment')}</span>
@@ -657,8 +657,8 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
 
       {/* Verify Action Dialog */}
       {selectedReview && actionType === 'VERIFY' && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -715,8 +715,8 @@ export const AdminFeedbackReviewPage: React.FC<AdminFeedbackReviewPageProps> = (
 
       {/* Reopen Action Dialog */}
       {selectedReview && actionType === 'REOPEN' && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-lg max-w-md w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
               <div className="flex items-center gap-2">
                 <RotateCcw className="w-5 h-5 text-rose-600" />

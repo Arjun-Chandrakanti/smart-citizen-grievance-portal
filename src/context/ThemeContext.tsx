@@ -56,8 +56,16 @@ export function useTheme(): ThemeContextType {
   return context;
 }
 
-export const ThemeToggle: React.FC<{ className?: string }> = ({ className = '' }) => {
+export const ThemeToggle: React.FC<{ className?: string; variant?: 'default' | 'topbar' }> = ({
+  className = '',
+  variant = 'default'
+}) => {
   const { theme, toggleTheme } = useTheme();
+
+  const styles =
+    variant === 'topbar'
+      ? 'p-1.5 rounded transition-colors border border-white/15 bg-white/8 text-slate-100 hover:bg-white/15 hover:text-white focus:outline-none focus:ring-2 focus:ring-sky-400 cursor-pointer'
+      : 'p-2 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer';
 
   return (
     <button
@@ -65,12 +73,12 @@ export const ThemeToggle: React.FC<{ className?: string }> = ({ className = '' }
       onClick={toggleTheme}
       aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-      className={`p-2 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${className}`}
+      className={`${styles} ${className}`}
     >
       {theme === 'dark' ? (
-        <Sun className="w-4 h-4 text-amber-400 transition-transform duration-200 hover:rotate-45" />
+        <Sun className={`w-3.5 h-3.5 ${variant === 'topbar' ? 'text-amber-300' : 'text-amber-400 w-4 h-4'}`} />
       ) : (
-        <Moon className="w-4 h-4 text-slate-700 transition-transform duration-200 hover:-rotate-12" />
+        <Moon className={`w-3.5 h-3.5 ${variant === 'topbar' ? 'text-sky-200' : 'text-slate-700 w-4 h-4'}`} />
       )}
     </button>
   );

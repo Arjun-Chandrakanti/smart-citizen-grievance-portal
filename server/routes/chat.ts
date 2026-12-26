@@ -5,14 +5,22 @@ import { db } from '../db.ts';
 
 const router = Router();
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    }
+let cachedAiClient: GoogleGenAI | null = null;
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  if (!cachedAiClient) {
+    cachedAiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'smart-citizen-grievance-portal',
+        }
+      }
+    });
   }
-});
+  return cachedAiClient;
+}
 
 const LANGUAGE_NAMES: Record<string, string> = {
   en: 'English',
@@ -163,7 +171,13 @@ ${roleSpecificContext}
       parts: [{ text: message.trim() }]
     });
 
-    // 6. Call Gemini API server-side
+    // 6. Call Gemini API server-side when GEMINI_API_KEY is configured
+    const ai = getGeminiClient();
+    if (!ai) {
+      const fallbackReply = generateFallbackResponse(message, role, targetLanguage);
+      return res.json({ reply: fallbackReply, role, language });
+    }
+
     try {
       const response = await ai.models.generateContent({
         model: 'gemini-3.8-flash',

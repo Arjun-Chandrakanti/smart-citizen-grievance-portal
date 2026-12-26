@@ -1,37 +1,16 @@
 import 'dotenv/config';
+import { getSupabaseServerConfig } from './server/config.ts';
 
-// Sanitize Supabase environment variables if inverted or malformed
-const defaultSupabaseUrl = 'https://hfbvwouynrejssfqcsrw.supabase.co';
-const defaultSupabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8';
-const isHttp = (val?: string) => Boolean(val && (val.startsWith('http://') || val.startsWith('https://')));
-
-// Fix SUPABASE_URL
-if (!isHttp(process.env.SUPABASE_URL)) {
-  if (isHttp(process.env.VITE_SUPABASE_URL)) {
-    process.env.SUPABASE_URL = process.env.VITE_SUPABASE_URL;
-  } else if (isHttp(process.env.VITE_SUPABASE_ANON_KEY)) {
-    process.env.SUPABASE_URL = process.env.VITE_SUPABASE_ANON_KEY;
-  } else {
-    process.env.SUPABASE_URL = defaultSupabaseUrl;
-  }
+const supabaseConfig = getSupabaseServerConfig();
+if (!supabaseConfig.isUsingEnvConfig) {
+  console.warn(
+    '⚠️ [Config] SUPABASE_URL / SUPABASE_ANON_KEY are not set in environment variables. Using compatibility fallback (configure them in Secrets/Environment before production deployment).'
+  );
 }
-
-// Fix VITE_SUPABASE_URL
-if (!isHttp(process.env.VITE_SUPABASE_URL)) {
-  if (isHttp(process.env.VITE_SUPABASE_ANON_KEY)) {
-    process.env.VITE_SUPABASE_URL = process.env.VITE_SUPABASE_ANON_KEY;
-  } else {
-    process.env.VITE_SUPABASE_URL = process.env.SUPABASE_URL || defaultSupabaseUrl;
-  }
-}
-
-// Fix VITE_SUPABASE_ANON_KEY
-if (isHttp(process.env.VITE_SUPABASE_ANON_KEY) || !process.env.VITE_SUPABASE_ANON_KEY) {
-  if (process.env.SUPABASE_ANON_KEY && !isHttp(process.env.SUPABASE_ANON_KEY)) {
-    process.env.VITE_SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY;
-  } else {
-    process.env.VITE_SUPABASE_ANON_KEY = defaultSupabaseAnonKey;
-  }
+if (!supabaseConfig.hasServiceRoleKey) {
+  console.warn(
+    '⚠️ [Config] SUPABASE_SERVICE_ROLE_KEY is not set. Admin Supabase Auth operations and privileged storage uploads require SUPABASE_SERVICE_ROLE_KEY on the server.'
+  );
 }
 
 import express from 'express';
@@ -80,7 +59,9 @@ async function startServer() {
       const admins = await db.getProfilesByRole('ADMIN');
       res.json({
         isSupabaseConnected: db.isSupabaseConnected,
-        supabaseUrl: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || null,
+        supabaseUrl: supabaseConfig.url || null,
+        isUsingEnvConfig: supabaseConfig.isUsingEnvConfig,
+        hasServiceRoleKey: supabaseConfig.hasServiceRoleKey,
         totalGrievances: grievances.length,
         hasAdmin: admins.length > 0,
         timestamp: new Date().toISOString()

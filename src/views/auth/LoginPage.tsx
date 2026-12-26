@@ -15,8 +15,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { useLanguage } from '../../context/LanguageContext.tsx';
+import { apiClient } from '../../api/client.ts';
 import { supabase, getPasswordResetRedirectUrl } from '../../lib/supabase.ts';
-import type { UserRole } from '../../types.ts';
+import type { UserRole, AccountStatus } from '../../types.ts';
 
 export interface LoginPageProps {
   initialRole?: UserRole;
@@ -55,6 +56,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     initialNotice || (verifiedBanner ? t('registrationSuccessful', 'Registration successful! Please log in to access your dashboard.') : null)
   );
   const [isLoading, setIsLoading] = useState(false);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [blockedAccountStatus, setBlockedAccountStatus] = useState<AccountStatus | null>(null);
 
   // Forgot Password Flow State
   const [isForgotPassword, setIsForgotPassword] = useState(false);
@@ -85,6 +89,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     e.preventDefault();
     setError(null);
     setNotice(null);
+    setUnverifiedEmail(null);
+    setBlockedAccountStatus(null);
 
     const cleanEmail = email.trim();
 
@@ -111,13 +117,32 @@ export const LoginPage: React.FC<LoginPageProps> = ({
     } catch (err: any) {
       console.error('[Sign In Failed]:', err);
       const rawMessage = (err?.message || '').toLowerCase();
+      const status: AccountStatus | undefined = err?.accountStatus;
 
-      if (rawMessage.includes('invalid role') || rawMessage.includes('role')) {
-        setError(t('invalidRoleAccount', 'Invalid role for this account. Please select the corresponding role tab above.'));
-      } else if (rawMessage.includes('deactivated') || rawMessage.includes('inactive')) {
-        setError(t('accountInactive', 'Your account is currently inactive. Please contact the portal administrator.'));
-      } else if (rawMessage.includes('verify your email') || rawMessage.includes('not verified')) {
-        setError(t('verificationRequired', 'Please verify your email address before logging in.'));
+      if (status === 'SUSPENDED') {
+        setBlockedAccountStatus('SUSPENDED');
+        setError(err.message || 'Account suspended or access restricted. Please contact the portal administrator.');
+      } else if (status === 'REJECTED') {
+        setBlockedAccountStatus('REJECTED');
+        setError(err.message || 'Your account registration has been rejected. Please contact the portal administrator.');
+      } else if (
+        status === 'PENDING_VERIFICATION' ||
+        err?.isUnverified ||
+        rawMessage.includes('verify your email') ||
+        rawMessage.includes('not verified') ||
+        rawMessage.includes('verification pending')
+      ) {
+        setBlockedAccountStatus('PENDING_VERIFICATION');
+        setUnverifiedEmail((err?.email || cleanEmail).toLowerCase());
+        setError(
+          err?.message ||
+            t('verificationRequired', 'Email verification pending. Please verify your email address before logging in.')
+        );
+      } else if (rawMessage.includes('invalid role') || rawMessage.includes('registered as')) {
+        setError(err?.message || t('invalidRoleAccount', 'Invalid role for this account. Please select the corresponding role tab above.'));
+      } else if (rawMessage.includes('deactivated') || rawMessage.includes('inactive') || rawMessage.includes('suspended')) {
+        setBlockedAccountStatus('SUSPENDED');
+        setError(err?.message || t('accountInactive', 'Account suspended or access restricted. Please contact the portal administrator.'));
       } else if (rawMessage.includes('invalid') || rawMessage.includes('credential') || rawMessage.includes('password') || rawMessage.includes('not found') || rawMessage.includes('user')) {
         setError(t('invalidCredentials', 'Invalid email or password.'));
       } else if (err?.message && !err.message.includes('object Object')) {
@@ -127,6 +152,26 @@ export const LoginPage: React.FC<LoginPageProps> = ({
       }
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleResendVerificationFromLogin = async () => {
+    const targetEmail = (unverifiedEmail || email).trim().toLowerCase();
+    if (!targetEmail || isResendingVerification) return;
+    setIsResendingVerification(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await apiClient.resendVerificationEmail(targetEmail);
+      setNotice(
+        res.message ||
+          `Verification email sent to ${targetEmail}. Please check your inbox to complete verification.`
+      );
+      setUnverifiedEmail(targetEmail);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to resend verification email. Please try again.');
+    } finally {
+      setIsResendingVerification(false);
     }
   };
 
@@ -166,22 +211,22 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-900 transition-colors">
+    <div className="min-h-[calc(100vh-140px)] flex items-center justify-center py-10 px-4 sm:px-6 lg:px-8 bg-[#f4f6f9] dark:bg-[#0b1220] transition-colors">
       <div className="w-full max-w-md">
-        
+
         {/* Main Card */}
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 sm:p-8 transition-colors">
+        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 shadow-xs p-6 sm:p-8 transition-colors">
           {/* Header / Branding */}
           <div className="text-center mb-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900 mb-3">
-              <Building2 className="w-6 h-6" />
+            <div className="inline-flex items-center justify-center w-11 h-11 rounded-md bg-navy-900 text-white mb-3">
+              <Building2 className="w-5 h-5" />
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-xl font-bold text-navy-950 dark:text-white tracking-tight">
               {t('portalTitle', 'Smart Citizen Grievance Portal')}
             </h1>
             <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-              {isForgotPassword 
-                ? t('resetPasswordTitle', 'Reset your portal account password') 
+              {isForgotPassword
+                ? t('resetPasswordTitle', 'Reset your portal account password')
                 : t('centralizedCivicRedressal', 'Centralized Civic Grievance Redressal')}
             </p>
           </div>
@@ -198,7 +243,21 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           {error && !isForgotPassword && (
             <div className="mb-5 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <span className="leading-relaxed font-medium">{error}</span>
+              <div className="flex-1 space-y-2">
+                <span className="leading-relaxed font-medium block">{error}</span>
+                {blockedAccountStatus === 'PENDING_VERIFICATION' && (
+                  <button
+                    type="button"
+                    disabled={isResendingVerification}
+                    onClick={handleResendVerificationFromLogin}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 underline underline-offset-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {isResendingVerification
+                      ? t('resending', 'Resending verification email...')
+                      : t('resendVerification', 'Resend Verification Email')}
+                  </button>
+                )}
+              </div>
             </div>
           )}
 
@@ -243,7 +302,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={forgotLoading}
-                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer flex items-center justify-center gap-2"
+                  className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-60 text-white rounded-md text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
                 >
                   {forgotLoading ? t('sending', 'Sending...') : t('sendResetLink', 'Send Reset Link')}
                 </button>
@@ -267,23 +326,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({
           ) : (
             /* PRIMARY SIGN IN FORM */
             <form onSubmit={handleSubmit} className="space-y-4">
-              
+
               {/* Role Selection Tabs */}
               <div className="mb-4">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-2">
                   {t('loginAs', 'Login As')}
                 </label>
-                <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 dark:bg-slate-900/80 rounded-xl">
+                <div className="grid grid-cols-3 gap-1 p-1 bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md">
                   <button
                     type="button"
                     onClick={() => {
                       setSelectedRole('CITIZEN');
                       setError(null);
                     }}
-                    className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    className={`py-2 px-3 text-xs font-semibold rounded flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       selectedRole === 'CITIZEN'
-                        ? 'bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-400 shadow-xs border border-transparent dark:border-slate-700'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-navy-900 dark:bg-navy-700 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-navy-900 dark:hover:text-white'
                     }`}
                   >
                     <User className="w-3.5 h-3.5" />
@@ -295,10 +354,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       setSelectedRole('OFFICER');
                       setError(null);
                     }}
-                    className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    className={`py-2 px-3 text-xs font-semibold rounded flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       selectedRole === 'OFFICER'
-                        ? 'bg-white dark:bg-slate-800 text-emerald-700 dark:text-emerald-400 shadow-xs border border-transparent dark:border-slate-700'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-navy-900 dark:bg-navy-700 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-navy-900 dark:hover:text-white'
                     }`}
                   >
                     <Briefcase className="w-3.5 h-3.5" />
@@ -310,10 +369,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                       setSelectedRole('ADMIN');
                       setError(null);
                     }}
-                    className={`py-2 px-3 text-xs font-semibold rounded-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                    className={`py-2 px-3 text-xs font-semibold rounded flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                       selectedRole === 'ADMIN'
-                        ? 'bg-white dark:bg-slate-800 text-indigo-700 dark:text-indigo-400 shadow-xs border border-transparent dark:border-slate-700'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                        ? 'bg-navy-900 dark:bg-navy-700 text-white'
+                        : 'text-slate-600 dark:text-slate-400 hover:text-navy-900 dark:hover:text-white'
                     }`}
                   >
                     <ShieldAlert className="w-3.5 h-3.5" />
@@ -414,11 +473,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className={`w-full py-2.5 px-4 text-white rounded-xl text-sm font-semibold transition-colors shadow-xs cursor-pointer flex items-center justify-center gap-2 ${
-                    selectedRole === 'CITIZEN' ? 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400' :
-                    selectedRole === 'OFFICER' ? 'bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400' :
-                    'bg-indigo-600 hover:bg-indigo-700 disabled:bg-indigo-400'
-                  }`}
+                  className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-60 text-white rounded-md text-sm font-semibold transition-colors cursor-pointer flex items-center justify-center gap-2"
                 >
                   {isLoading ? t('signingIn', 'Signing in...') : t('signIn', 'Sign In')}
                 </button>

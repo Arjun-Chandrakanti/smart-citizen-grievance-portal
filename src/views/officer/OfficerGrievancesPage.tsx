@@ -85,21 +85,21 @@ export const OfficerGrievancesPage: React.FC = () => {
           type="button"
           onClick={fetchGrievances}
           title={t('refresh', 'Refresh')}
-          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-md transition-colors cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col md:flex-row gap-3 items-center justify-between transition-colors">
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row gap-3 items-center justify-between transition-colors">
         <div className="relative w-full md:w-80">
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder={t('searchAssignedCases', 'Search assigned cases...')}
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
+            className="w-full pl-9 pr-4 py-2 text-xs rounded-md border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
           />
           <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2.5" />
         </div>
@@ -109,7 +109,7 @@ export const OfficerGrievancesPage: React.FC = () => {
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
+            className="text-xs px-3 py-2 rounded-md border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
           >
             <option value="ALL">{t('allStatuses', 'All Statuses')}</option>
             <option value="ASSIGNED">{t('statusAssigned', 'Assigned')}</option>
@@ -121,7 +121,7 @@ export const OfficerGrievancesPage: React.FC = () => {
           <select
             value={slaFilter}
             onChange={(e) => setSlaFilter(e.target.value)}
-            className="text-xs px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-emerald-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
+            className="text-xs px-3 py-2 rounded-md border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
           >
             <option value="ALL">{t('allSlaStates', 'All SLA States')}</option>
             <option value="ON_TIME">{t('onTime', 'On Time')}</option>
@@ -145,7 +145,7 @@ export const OfficerGrievancesPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setSlaFilter('ALL'); }}
-                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300 cursor-pointer"
+                className="text-xs font-semibold text-navy-800 dark:text-sky-300 hover:text-navy-600 dark:hover:text-sky-200 cursor-pointer"
               >
                 {t('clearFilters', 'Clear Filters')}
               </button>
@@ -153,7 +153,7 @@ export const OfficerGrievancesPage: React.FC = () => {
           }
         />
       ) : (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
+        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
           {filtered.map((item) => (
             <div
               key={item.id}
@@ -161,7 +161,7 @@ export const OfficerGrievancesPage: React.FC = () => {
             >
               <div className="space-y-1.5 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
+                  <span className="font-mono font-bold text-sm text-navy-900 dark:text-sky-300 tabular-nums">
                     {item.trackingId}
                   </span>
                   <StatusBadge status={item.status} size="sm" />
@@ -173,12 +173,12 @@ export const OfficerGrievancesPage: React.FC = () => {
                   {item.description}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
+                <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {item.locationAddress} ({item.wardArea})
                   </span>
-                  <span className="flex items-center gap-1">
+                  <span className="flex items-center gap-1 tabular-nums">
                     <Calendar className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                     {t('dueBy', 'Due by')}: {new Date(item.slaDueAt).toLocaleDateString()}
                   </span>
@@ -190,7 +190,7 @@ export const OfficerGrievancesPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setDetailGrievance(item)}
-                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-md transition-colors cursor-pointer"
                 >
                   {t('inspectDetails', 'Inspect Details')}
                 </button>
@@ -198,7 +198,7 @@ export const OfficerGrievancesPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setActionGrievance(item)}
-                    className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+                    className="px-3.5 py-1.5 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center gap-1.5"
                   >
                     {t('takeAction', 'Take Action')}
                     <ChevronRight className="w-3.5 h-3.5" />

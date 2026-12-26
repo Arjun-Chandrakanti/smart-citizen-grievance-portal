@@ -81,6 +81,44 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
           return;
         }
 
+        // Helper to invoke server-side verification and surface real account status
+        const applyVerificationResult = async (addr: string, supaAccessToken?: string): Promise<boolean> => {
+          setResendEmail(addr);
+          try {
+            const res = await apiClient.verifyEmail(addr, supaAccessToken);
+            if (isCancelled) return true;
+            setStatus('success');
+            setVerifiedEmail(res.email || addr);
+            setMessage(
+              res.message ||
+                (res.accountStatus === 'ACTIVE'
+                  ? 'Email verified successfully! Account active — you can now log in.'
+                  : t('emailVerifiedSuccess', 'Email verified successfully!'))
+            );
+            return true;
+          } catch (err: any) {
+            if (isCancelled) return true;
+            if (err?.accountStatus === 'SUSPENDED' || err?.accountStatus === 'REJECTED') {
+              setStatus('error');
+              setVerifiedEmail(addr);
+              setMessage(
+                err.message ||
+                  'Email verified successfully, but your account is suspended or access is restricted.'
+              );
+              return true;
+            }
+            if (err?.accountStatus === 'PENDING_VERIFICATION' || err?.status === 403) {
+              setStatus('error');
+              setMessage(
+                err.message ||
+                  'Email verification pending. Please click the verification link sent to your email.'
+              );
+              return true;
+            }
+            return false;
+          }
+        };
+
         // 1b. Check if redirected from Supabase with hash tokens (e.g. #access_token=...&type=signup)
         if (hash && (hash.includes('access_token') || hash.includes('type=signup'))) {
           try {
@@ -89,14 +127,11 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
               const sessionEmail = (data?.session?.user?.email || '').trim().toLowerCase();
               const isAdminSession = sessionEmail === 'admin@grievance.gov.in';
               const verifiedAddr = (!isAdminSession && sessionEmail) ? sessionEmail : emailParam;
+              const accessToken = data?.session?.access_token;
 
               if (verifiedAddr) {
-                await apiClient.verifyEmail(verifiedAddr).catch(() => {});
-                setStatus('success');
-                setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
-                setVerifiedEmail(verifiedAddr);
-                setResendEmail(verifiedAddr);
-                return;
+                const handled = await applyVerificationResult(verifiedAddr, accessToken);
+                if (handled) return;
               }
             }
           } catch (e) {
@@ -113,14 +148,11 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
               const sessionEmail = (data?.session?.user?.email || '').trim().toLowerCase();
               const isAdminSession = sessionEmail === 'admin@grievance.gov.in';
               const verifiedAddr = (!isAdminSession && sessionEmail) ? sessionEmail : emailParam;
+              const accessToken = data?.session?.access_token;
 
               if (verifiedAddr) {
-                await apiClient.verifyEmail(verifiedAddr).catch(() => {});
-                setStatus('success');
-                setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
-                setVerifiedEmail(verifiedAddr);
-                setResendEmail(verifiedAddr);
-                return;
+                const handled = await applyVerificationResult(verifiedAddr, accessToken);
+                if (handled) return;
               }
             }
           } catch (e) {
@@ -128,20 +160,11 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
           }
         }
 
-        // 1d. Direct verification via URL email parameter
-        if (emailParam && emailParam.includes('@')) {
-          try {
-            await apiClient.verifyEmail(emailParam);
-            if (!isCancelled) {
-              setStatus('success');
-              setMessage(t('emailVerifiedSuccess', 'Email verified successfully!'));
-              setVerifiedEmail(emailParam);
-              setResendEmail(emailParam);
-              return;
-            }
-          } catch {
-            // Proceed to token verification check
-          }
+        // 1d. Direct status check via URL email parameter (ONLY succeeds if Supabase Auth actually confirmed it)
+        const hasOtherToken = Boolean(initialToken || searchParams.get('token') || searchParams.get('token_hash'));
+        if (emailParam && emailParam.includes('@') && !hasOtherToken) {
+          const handled = await applyVerificationResult(emailParam);
+          if (handled) return;
         }
       }
 
@@ -227,18 +250,18 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
+    <div className="min-h-screen bg-[#f4f6f9] dark:bg-[#0b1220] flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-end items-center gap-2 px-4 mb-2">
           <ThemeToggle />
           <LanguageSelector variant="compact" className="scale-90" />
         </div>
         <div className="flex justify-center mb-3">
-          <div className="w-14 h-14 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-md">
-            <ShieldCheck className="w-8 h-8" />
+          <div className="w-12 h-12 bg-navy-900 rounded-md flex items-center justify-center text-white">
+            <ShieldCheck className="w-6 h-6" />
           </div>
         </div>
-        <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="text-center text-2xl font-bold tracking-tight text-navy-950 dark:text-white">
           {t('verifyEmail', 'Verify Email')}
         </h2>
         <p className="mt-1 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
@@ -247,7 +270,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white dark:bg-slate-800 py-8 px-6 shadow-sm border border-slate-200 dark:border-slate-700 rounded-2xl text-center space-y-6 transition-colors">
+        <div className="bg-white dark:bg-slate-800 py-8 px-6 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xs text-center space-y-6 transition-colors">
           
           {/* STATE 1: VERIFYING IN PROGRESS */}
           {status === 'verifying' && (
@@ -289,7 +312,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateToLogin(verifiedEmail, true)}
-                  className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white rounded-md text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>{t('proceedToLogin', 'Proceed to Login')}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -347,7 +370,7 @@ export const VerifyEmailPage: React.FC<VerifyEmailPageProps> = ({
                 <button
                   type="submit"
                   disabled={isResending || !resendEmail.trim()}
-                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-60 text-white rounded-md text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <RefreshCw className={`w-4 h-4 ${isResending ? 'animate-spin' : ''}`} />
                   <span>{isResending ? t('sending', 'Sending...') : t('resendVerification', 'Resend Verification Email')}</span>

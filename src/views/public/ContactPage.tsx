@@ -64,7 +64,7 @@ export const ContactPage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
       <div className="text-center">
-        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl font-bold text-navy-950 dark:text-white tracking-tight">
           {t('contactTitle', 'Contact & Inquiries')}
         </h1>
         <p className="text-slate-600 dark:text-slate-300 text-sm mt-2 max-w-lg mx-auto">
@@ -72,7 +72,7 @@ export const ContactPage: React.FC = () => {
         </p>
       </div>
 
-      <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
+      <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors">
         {submitted ? (
           <div className="text-center py-10 space-y-3">
             <CheckCircle2 className="w-12 h-12 text-emerald-600 dark:text-emerald-400 mx-auto" />
@@ -201,7 +201,7 @@ export const ContactPage: React.FC = () => {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-medium text-sm rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="w-full py-2.5 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold text-sm rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               {isSubmitting ? (
                 <>
@@ -219,7 +219,7 @@ export const ContactPage: React.FC = () => {
         )}
       </div>
 
-      <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-3 transition-colors">
+      <div className="p-4 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 flex items-start gap-3 transition-colors">
         <ShieldAlert className="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5" />
         <p>
           {t('portalInfoSubtitle', 'The Smart Citizen Grievance Portal provides a transparent, accountable framework for addressing public service requests and civic infrastructure issues.')}

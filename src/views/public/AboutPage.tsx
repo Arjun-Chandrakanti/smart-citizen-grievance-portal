@@ -6,14 +6,14 @@ export const AboutPage: React.FC = () => {
   const { t } = useLanguage();
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14 space-y-10">
       {/* Page Header */}
       <div className="text-center max-w-3xl mx-auto">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300 text-xs font-semibold mb-4">
-          <Building2 className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded bg-navy-50 dark:bg-navy-900/70 border border-navy-200 dark:border-navy-700 text-navy-900 dark:text-sky-200 text-xs font-medium mb-4">
+          <Building2 className="w-3.5 h-3.5 text-navy-700 dark:text-sky-300" />
           {t('tagline', 'Civic Redressal & Accountability Portal')}
         </div>
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-bold text-navy-950 dark:text-white tracking-tight">
           {t('aboutTitle', 'About Smart Citizen Grievance Portal')}
         </h1>
         <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base mt-3 leading-relaxed">
@@ -22,13 +22,13 @@ export const AboutPage: React.FC = () => {
       </div>
 
       {/* 1 & 2: Overview and Purpose (Two-Card Design) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* First Card */}
-        <div className="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-3 transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center font-bold">
+        <div className="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3 transition-colors">
+          <div className="w-10 h-10 rounded-md bg-navy-50 dark:bg-navy-900/70 border border-navy-200 dark:border-navy-700 text-navy-800 dark:text-sky-300 flex items-center justify-center">
             <Building2 className="w-5 h-5" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-bold text-navy-950 dark:text-white">
             {t('whatIsPortal', 'What is the Citizen Grievance Portal?')}
           </h2>
           <div className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed space-y-3">
@@ -45,11 +45,11 @@ export const AboutPage: React.FC = () => {
         </div>
 
         {/* Second Card */}
-        <div className="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-3 transition-colors">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold">
+        <div className="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3 transition-colors">
+          <div className="w-10 h-10 rounded-md bg-civic-50 dark:bg-emerald-950/60 border border-civic-200 dark:border-emerald-800 text-civic-700 dark:text-emerald-400 flex items-center justify-center">
             <Clock className="w-5 h-5" />
           </div>
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+          <h2 className="text-lg font-bold text-navy-950 dark:text-white">
             {t('purposeSystem', 'Purpose of the Portal')}
           </h2>
           <div className="text-slate-600 dark:text-slate-300 text-xs sm:text-sm leading-relaxed space-y-3">

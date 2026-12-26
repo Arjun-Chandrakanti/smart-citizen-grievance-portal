@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import crypto from 'crypto';
-import { db } from '../db.ts';
+import { db, resolveAccountStatus } from '../db.ts';
 import { authMiddleware, requireRole, hashPassword, type AuthenticatedRequest } from '../auth.ts';
 import { predictComplaintAssignment } from '../services/aiAssignment.ts';
 
@@ -145,14 +145,115 @@ router.patch('/grievances/:id/department', async (req: AuthenticatedRequest, res
   }
 });
 
-// List real registered officers with workload
+// List real registered officers with workload and account status (no passwordHash)
 router.get('/officers', async (req, res) => {
   try {
     const officers = await db.getOfficersWithWorkload();
-    return res.json(officers);
+    const sanitized = officers.map(({ passwordHash, ...rest }: any) => ({
+      ...rest,
+      accountStatus: resolveAccountStatus(rest)
+    }));
+    return res.json(sanitized);
   } catch (err) {
     console.error('Error fetching officers:', err);
     return res.status(500).json({ error: 'Failed to load officers.' });
+  }
+});
+
+// List all portal user accounts with verification and activation status (no passwordHash)
+router.get('/users', async (req: AuthenticatedRequest, res) => {
+  try {
+    const { role, status } = req.query;
+    const allProfiles = await db.getAllProfiles();
+    let users = allProfiles.map(({ passwordHash, ...rest }) => ({
+      ...rest,
+      accountStatus: resolveAccountStatus(rest)
+    }));
+
+    if (typeof role === 'string' && ['CITIZEN', 'OFFICER', 'ADMIN'].includes(role.toUpperCase())) {
+      users = users.filter(u => u.role === role.toUpperCase());
+    }
+    if (typeof status === 'string' && status.trim() && status.toUpperCase() !== 'ALL') {
+      users = users.filter(u => u.accountStatus === status.toUpperCase());
+    }
+
+    return res.json(users);
+  } catch (err) {
+    console.error('Error fetching portal users:', err);
+    return res.status(500).json({ error: 'Failed to load portal user accounts.' });
+  }
+});
+
+// Admin-only account activation/suspension/rejection (CANNOT manually mark email as verified)
+router.patch('/users/:id/status', async (req: AuthenticatedRequest, res) => {
+  try {
+    const targetUserId = req.params.id;
+    const { status, reason } = req.body;
+
+    if (!targetUserId) {
+      return res.status(400).json({ error: 'User ID is required.' });
+    }
+
+    const normalizedStatus = typeof status === 'string' ? status.trim().toUpperCase() : '';
+
+    // Strictly forbid manual email verification by Admin
+    if (normalizedStatus === 'EMAIL_VERIFIED' || normalizedStatus === 'PENDING_VERIFICATION') {
+      return res.status(403).json({
+        error: 'Email verification status cannot be changed manually. Email verification must be confirmed by Supabase Auth.'
+      });
+    }
+
+    if (!['ACTIVE', 'SUSPENDED', 'REJECTED'].includes(normalizedStatus)) {
+      return res.status(400).json({
+        error: 'Invalid status. Permitted administrative actions: ACTIVE, SUSPENDED, REJECTED.'
+      });
+    }
+
+    // Prevent Admin from suspending or rejecting their own account
+    if (targetUserId === req.user!.id && normalizedStatus !== 'ACTIVE') {
+      return res.status(400).json({
+        error: 'You cannot suspend or reject your own administrator account.'
+      });
+    }
+
+    const targetProfile = await db.findProfileById(targetUserId);
+    if (!targetProfile) {
+      return res.status(404).json({ error: 'User account not found.' });
+    }
+
+    // Prevent activating an account whose email has not been verified by Supabase Auth
+    if (normalizedStatus === 'ACTIVE' && targetProfile.isEmailVerified === false) {
+      return res.status(400).json({
+        error: 'Cannot activate this account until email verification is confirmed by Supabase Auth.'
+      });
+    }
+
+    const updated = await db.updateUserAccountStatus(
+      targetUserId,
+      normalizedStatus as 'ACTIVE' | 'SUSPENDED' | 'REJECTED',
+      typeof reason === 'string' ? reason : undefined
+    );
+
+    if (!updated) {
+      return res.status(404).json({ error: 'User account not found.' });
+    }
+
+    const { passwordHash, ...safeUser } = updated;
+    return res.json({
+      message:
+        normalizedStatus === 'ACTIVE'
+          ? 'Account activated successfully.'
+          : normalizedStatus === 'SUSPENDED'
+          ? 'Account suspended. User access is now restricted.'
+          : 'Account marked as rejected.',
+      user: {
+        ...safeUser,
+        accountStatus: resolveAccountStatus(safeUser)
+      }
+    });
+  } catch (err: any) {
+    console.error('Error updating user account status:', err);
+    return res.status(500).json({ error: err.message || 'Failed to update account status.' });
   }
 });
 

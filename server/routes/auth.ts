@@ -1,14 +1,16 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
-import { db } from '../db.ts';
-import { 
-  hashPassword, 
-  verifyPassword, 
-  generateToken, 
-  authMiddleware, 
+import { db, resolveAccountStatus } from '../db.ts';
+import {
+  hashPassword,
+  verifyPassword,
+  generateToken,
+  authMiddleware,
+  SUPABASE_AUTH_MANAGED_SENTINEL,
   type AuthenticatedRequest
 } from '../auth.ts';
+import { getSupabaseServerConfig } from '../config.ts';
 import type { UserRole } from '../../src/types.ts';
 
 const router = Router();
@@ -45,23 +47,8 @@ export function getAppUrl(req?: any): string {
   return 'http://localhost:3000';
 }
 
-// Initialize Supabase Auth clients
-const isHttpUrl = (str?: string) => Boolean(str && (str.startsWith('http://') || str.startsWith('https://')));
-const supabaseUrl = isHttpUrl(process.env.SUPABASE_URL)
-  ? process.env.SUPABASE_URL!
-  : (isHttpUrl(process.env.VITE_SUPABASE_URL)
-    ? process.env.VITE_SUPABASE_URL!
-    : (isHttpUrl(process.env.VITE_SUPABASE_ANON_KEY)
-      ? process.env.VITE_SUPABASE_ANON_KEY!
-      : 'https://hfbvwouynrejssfqcsrw.supabase.co'));
-
-const rawKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-const supabaseAnonKey = (rawKey && !isHttpUrl(rawKey))
-  ? rawKey
-  : (process.env.VITE_SUPABASE_URL && !isHttpUrl(process.env.VITE_SUPABASE_URL)
-    ? process.env.VITE_SUPABASE_URL
-    : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8');
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+// Initialize Supabase Auth clients via centralized server config
+const { url: supabaseUrl, anonKey: supabaseAnonKey, serviceRoleKey: supabaseServiceKey } = getSupabaseServerConfig();
 
 // Public client for user-level Auth flows (Sign Up, Resend, Password Login)
 const supabaseAuth = (supabaseUrl && supabaseAnonKey)
@@ -70,7 +57,7 @@ const supabaseAuth = (supabaseUrl && supabaseAnonKey)
     })
   : null;
 
-// Admin client for backend user management
+// Admin client strictly for backend privileged user management (service role key only)
 const supabaseAdmin = (supabaseUrl && supabaseServiceKey)
   ? createClient(supabaseUrl, supabaseServiceKey, {
       auth: { persistSession: false, autoRefreshToken: false }
@@ -78,9 +65,8 @@ const supabaseAdmin = (supabaseUrl && supabaseServiceKey)
   : null;
 
 console.log('🔐 Supabase Auth initialized in auth router:');
-console.log(`   - Supabase URL: ${supabaseUrl}`);
-console.log(`   - Has Anon Key: ${!!supabaseAnonKey}`);
-console.log(`   - Has Service Key: ${!!supabaseServiceKey}`);
+console.log(`   - Has Anon Key: ${Boolean(supabaseAnonKey)}`);
+console.log(`   - Has Service Role Key: ${Boolean(supabaseServiceKey)}`);
 
 /**
  * STEP 1 & 2: Citizen Registration - Enter Email & Send Verification
@@ -267,9 +253,9 @@ router.get('/registration-status', async (req, res) => {
         });
       }
 
-      if (supabaseAuth) {
+      if (supabaseAdmin) {
         try {
-          const { data: { users } } = await supabaseAuth.auth.admin.listUsers();
+          const { data: { users } } = await supabaseAdmin.auth.admin.listUsers();
           const supaUser = users?.find(u => u.email?.toLowerCase() === cleanEmail);
           if (supaUser && (supaUser.email_confirmed_at || supaUser.confirmed_at)) {
             return res.json({
@@ -336,12 +322,28 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    // Check if account already exists and is active in profiles table
+    // Check if account already exists in profiles table
     const existing = await db.findProfileByEmail(cleanEmail);
-    if (existing && existing.isEmailVerified && existing.isActive) {
-      return res.status(409).json({ 
-        error: 'Email is already registered. Please log in instead.' 
-      });
+    if (existing) {
+      const existingStatus = resolveAccountStatus(existing);
+      if (existingStatus === 'SUSPENDED') {
+        return res.status(403).json({
+          error: 'Account suspended or access restricted. Please contact the portal administrator.',
+          accountStatus: 'SUSPENDED'
+        });
+      }
+      if (existingStatus === 'REJECTED') {
+        return res.status(403).json({
+          error: 'Your previous registration for this email was rejected. Please contact the portal administrator.',
+          accountStatus: 'REJECTED'
+        });
+      }
+      if (existing.isEmailVerified && existing.isActive) {
+        return res.status(409).json({
+          error: 'Email is already registered. Please log in instead.',
+          accountStatus: existingStatus
+        });
+      }
     }
 
     // CASE A: User has an already-verified registrationToken completing profile
@@ -362,6 +364,8 @@ router.post('/register', async (req, res) => {
           role: 'CITIZEN', // STRICT CITIZEN ROLE ONLY
           isActive: true,
           isEmailVerified: true,
+          accountStatus: 'ACTIVE',
+          emailVerifiedAt: now,
           createdAt: now
         });
 
@@ -369,7 +373,10 @@ router.post('/register', async (req, res) => {
 
         return res.status(201).json({
           success: true,
-          message: 'Account created successfully! You can now log in.',
+          accountStatus: 'ACTIVE',
+          isEmailVerified: true,
+          isActive: true,
+          message: 'Account created successfully! Email verified successfully. Account active — you can now log in.',
           email: cleanEmail
         });
       }
@@ -508,7 +515,10 @@ router.post('/register', async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: `Verification email sent to ${cleanEmail}. Please check your inbox and click the verification link.`,
+      accountStatus: 'PENDING_VERIFICATION',
+      isEmailVerified: false,
+      isActive: false,
+      message: `Account created successfully. Verification email sent to ${cleanEmail}. Email verification pending — please check your inbox and click the verification link.`,
       email: cleanEmail,
       token
     });
@@ -535,12 +545,28 @@ router.post('/resend-verification', async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
     const appUrl = getAppUrl(req);
     
-    // Check if account already verified
+    // Check existing account status before resending
     const existing = await db.findProfileByEmail(cleanEmail);
-    if (existing && existing.isEmailVerified && existing.isActive) {
-      return res.status(400).json({ 
-        error: 'This account email is already verified. You can sign in immediately.' 
-      });
+    if (existing) {
+      const existingStatus = resolveAccountStatus(existing);
+      if (existingStatus === 'SUSPENDED') {
+        return res.status(403).json({
+          error: 'Account suspended or access restricted. Please contact the portal administrator.',
+          accountStatus: 'SUSPENDED'
+        });
+      }
+      if (existingStatus === 'REJECTED') {
+        return res.status(403).json({
+          error: 'Your account registration has been rejected. Please contact the portal administrator.',
+          accountStatus: 'REJECTED'
+        });
+      }
+      if (existing.isEmailVerified && existing.isActive) {
+        return res.status(400).json({ 
+          error: 'This account email is already verified. You can sign in immediately.',
+          accountStatus: existingStatus
+        });
+      }
     }
 
     if (!supabaseAuth) {
@@ -625,7 +651,26 @@ router.post('/verify-email', async (req, res) => {
           });
         }
 
-        // CREATE NEWLY REGISTERED ACCOUNT IN DATABASE
+        // CREATE NEWLY REGISTERED ACCOUNT IN DATABASE (preserve SUSPENDED/REJECTED if profile already exists)
+        const existingProf = await db.findProfileByEmail(pending.email);
+        if (existingProf) {
+          const existingStatus = resolveAccountStatus(existingProf);
+          if (existingStatus === 'SUSPENDED' || existingStatus === 'REJECTED') {
+            await db.verifyUserProfileEmail(existingProf.id);
+            await db.removePendingRegistration(cleanToken);
+            return res.status(403).json({
+              success: false,
+              isEmailVerified: true,
+              accountStatus: existingStatus,
+              error: existingStatus === 'SUSPENDED'
+                ? 'Email verified successfully, but your account is suspended or access is restricted.'
+                : 'Email verified successfully, but your account registration was rejected.',
+              email: existingProf.email
+            });
+          }
+        }
+
+        const now = new Date().toISOString();
         const newProfile = await db.createProfile({
           id: pending.id,
           email: pending.email,
@@ -636,14 +681,18 @@ router.post('/verify-email', async (req, res) => {
           role: 'CITIZEN',
           isActive: true,
           isEmailVerified: true,
-          createdAt: new Date().toISOString()
+          accountStatus: 'ACTIVE',
+          emailVerifiedAt: now,
+          createdAt: now
         });
 
         await db.removePendingRegistration(cleanToken);
 
         return res.json({
           success: true,
-          message: 'Email verified successfully! Your account has been created. You can now log in.',
+          isEmailVerified: true,
+          accountStatus: 'ACTIVE',
+          message: 'Email verified successfully! Your account is active. You can now log in.',
           email: newProfile.email
         });
       }
@@ -658,9 +707,25 @@ router.post('/verify-email', async (req, res) => {
 
       if (!error && data?.user) {
         const uEmail = data.user.email?.toLowerCase().trim();
+        let finalStatus = 'ACTIVE';
         if (uEmail) {
+          const existingProf = await db.findProfileByEmail(uEmail);
           const pending = await db.findPendingRegistrationByEmail(uEmail);
-          if (pending) {
+          if (existingProf && (resolveAccountStatus(existingProf) === 'SUSPENDED' || resolveAccountStatus(existingProf) === 'REJECTED')) {
+            const verified = await db.verifyUserProfileEmail(existingProf.id);
+            finalStatus = verified ? resolveAccountStatus(verified) : resolveAccountStatus(existingProf);
+            if (pending) await db.removePendingRegistration(pending.token);
+            return res.status(403).json({
+              success: false,
+              isEmailVerified: true,
+              accountStatus: finalStatus,
+              error: finalStatus === 'SUSPENDED'
+                ? 'Email verified successfully, but your account is suspended or access is restricted.'
+                : 'Email verified successfully, but your account registration was rejected.',
+              email: data.user.email
+            });
+          } else if (pending) {
+            const now = new Date().toISOString();
             await db.createProfile({
               id: data.user.id || pending.id,
               email: pending.email,
@@ -671,30 +736,96 @@ router.post('/verify-email', async (req, res) => {
               role: 'CITIZEN',
               isActive: true,
               isEmailVerified: true,
-              createdAt: new Date().toISOString()
+              accountStatus: 'ACTIVE',
+              emailVerifiedAt: now,
+              createdAt: now
             });
             await db.removePendingRegistration(pending.token);
           } else {
-            await db.verifyUserProfileEmail(data.user.id);
-            await db.verifyUserProfileEmailByEmail(uEmail);
+            const v1 = await db.verifyUserProfileEmail(data.user.id);
+            const v2 = await db.verifyUserProfileEmailByEmail(uEmail);
+            const updated = v1 || v2;
+            if (updated) finalStatus = resolveAccountStatus(updated);
           }
         }
         return res.json({
           success: true,
-          message: 'Email verified successfully! Your account is now active. You can now log in.',
+          isEmailVerified: true,
+          accountStatus: finalStatus,
+          message: 'Email verified successfully! Your account is active. You can now log in.',
           email: data.user.email
         });
       }
     }
 
-    // 3. Verification by Email or user ID
+    // 3. Verification by Email — STRICTLY requires Supabase Auth confirmation (Bearer session token or admin lookup)
     const targetEmail = email || (token && typeof token === 'string' && token.includes('@') ? token.trim().toLowerCase() : undefined);
     if (targetEmail) {
       const cleanEmail = targetEmail.trim().toLowerCase();
+      let isConfirmedBySupabase = false;
+      let supaUser: any = null;
+
+      // 3a. Verify via caller's Supabase Auth Bearer access token (cryptographically signed by Supabase)
+      const authHeader = req.headers.authorization;
+      const supaAccessToken = authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+      if (supaAccessToken && supabaseAuth) {
+        try {
+          const { data: userData, error: userErr } = await supabaseAuth.auth.getUser(supaAccessToken);
+          if (
+            !userErr &&
+            userData?.user?.email?.toLowerCase().trim() === cleanEmail &&
+            Boolean(userData.user.email_confirmed_at || (userData.user as any).confirmed_at)
+          ) {
+            isConfirmedBySupabase = true;
+            supaUser = userData.user;
+          }
+        } catch {}
+      }
+
+      // 3b. Or verify directly via server-side Supabase Auth admin client (service role key)
+      if (!isConfirmedBySupabase && supabaseAdmin) {
+        try {
+          const { data: { users } } = await supabaseAdmin.auth.admin.listUsers();
+          const matched = users?.find(u => u.email?.toLowerCase() === cleanEmail);
+          if (matched && (matched.email_confirmed_at || matched.confirmed_at)) {
+            isConfirmedBySupabase = true;
+            supaUser = matched;
+          }
+        } catch (e) {
+          console.warn('[Supabase auth check in verify-email notice]:', e);
+        }
+      }
+
+      if (!isConfirmedBySupabase) {
+        return res.status(403).json({
+          success: false,
+          isVerified: false,
+          accountStatus: 'PENDING_VERIFICATION',
+          error: 'Email verification pending. Please click the verification link sent to your email by Supabase Auth.',
+          email: cleanEmail
+        });
+      }
+
+      // Supabase Auth has confirmed this email! Sync profile safely without overriding SUSPENDED/REJECTED.
       const pending = await db.findPendingRegistrationByEmail(cleanEmail);
       if (pending) {
+        const existingProf = await db.findProfileByEmail(cleanEmail);
+        if (existingProf && (existingProf.accountStatus === 'SUSPENDED' || existingProf.accountStatus === 'REJECTED')) {
+          await db.verifyUserProfileEmail(existingProf.id);
+          await db.removePendingRegistration(pending.token);
+          return res.status(403).json({
+            success: false,
+            isEmailVerified: true,
+            accountStatus: existingProf.accountStatus,
+            error: existingProf.accountStatus === 'SUSPENDED'
+              ? 'Email verified successfully, but your account is suspended or access is restricted.'
+              : 'Email verified successfully, but your account registration was rejected.',
+            email: cleanEmail
+          });
+        }
+
         const newProfile = await db.createProfile({
-          id: pending.id,
+          id: supaUser?.id || pending.id,
           email: pending.email,
           passwordHash: pending.passwordHash,
           fullName: pending.fullName,
@@ -703,59 +834,61 @@ router.post('/verify-email', async (req, res) => {
           role: 'CITIZEN',
           isActive: true,
           isEmailVerified: true,
+          accountStatus: 'ACTIVE',
+          emailVerifiedAt: new Date().toISOString(),
           createdAt: new Date().toISOString()
         });
         await db.removePendingRegistration(pending.token);
         return res.json({
           success: true,
-          message: 'Email verified successfully! Your account has been created. You can now log in.',
+          accountStatus: 'ACTIVE',
+          isEmailVerified: true,
+          message: 'Email verified successfully! Your account is now active. You can now log in.',
           email: newProfile.email
         });
       }
 
-      const existing = await db.verifyUserProfileEmailByEmail(cleanEmail);
-      if (existing) {
-        return res.json({
-          success: true,
-          message: 'Email verified successfully! Your account is now active. You can now log in.',
-          email: existing.email
+      let prof = await db.findProfileByEmail(cleanEmail);
+      if (!prof && supaUser) {
+        const meta: any = supaUser.user_metadata || {};
+        prof = await db.createProfile({
+          id: supaUser.id,
+          email: cleanEmail,
+          passwordHash: SUPABASE_AUTH_MANAGED_SENTINEL,
+          fullName: meta.full_name || 'Citizen User',
+          mobile: meta.mobile || '',
+          address: meta.address || '',
+          role: 'CITIZEN',
+          isActive: true,
+          isEmailVerified: true,
+          accountStatus: 'ACTIVE',
+          emailVerifiedAt: new Date().toISOString(),
+          createdAt: new Date().toISOString()
+        });
+      } else if (prof) {
+        prof = await db.verifyUserProfileEmail(prof.id);
+      }
+
+      const finalStatus = prof ? resolveAccountStatus(prof) : 'EMAIL_VERIFIED';
+      if (finalStatus === 'SUSPENDED' || finalStatus === 'REJECTED') {
+        return res.status(403).json({
+          success: false,
+          isEmailVerified: true,
+          accountStatus: finalStatus,
+          error: finalStatus === 'SUSPENDED'
+            ? 'Email verified successfully, but your account is suspended or access is restricted.'
+            : 'Email verified successfully, but your account registration was rejected.',
+          email: cleanEmail
         });
       }
 
-      // Check if user is already confirmed in Supabase Auth
-      if (supabaseAuth) {
-        try {
-          const { data: { users } } = await supabaseAuth.auth.admin.listUsers();
-          const supaUser = users?.find(u => u.email?.toLowerCase() === cleanEmail);
-          if (supaUser && (supaUser.email_confirmed_at || supaUser.confirmed_at)) {
-            let prof = await db.findProfileByEmail(cleanEmail);
-            if (!prof) {
-              const meta: any = supaUser.user_metadata || {};
-              prof = await db.createProfile({
-                id: supaUser.id,
-                email: cleanEmail,
-                passwordHash: hashPassword('CitizenSec123!'),
-                fullName: meta.full_name || 'Citizen User',
-                mobile: meta.mobile || '',
-                address: meta.address || '',
-                role: 'CITIZEN',
-                isActive: true,
-                isEmailVerified: true,
-                createdAt: new Date().toISOString()
-              });
-            } else {
-              await db.verifyUserProfileEmail(prof.id);
-            }
-            return res.json({
-              success: true,
-              message: 'Email verified successfully! Your account is active. You can now log in.',
-              email: cleanEmail
-            });
-          }
-        } catch (e) {
-          console.warn('[Supabase auth check in verify-email notice]:', e);
-        }
-      }
+      return res.json({
+        success: true,
+        isEmailVerified: true,
+        accountStatus: finalStatus,
+        message: 'Email verified successfully! Your account is active. You can now log in.',
+        email: cleanEmail
+      });
     }
 
     // 4. Stored verification token check
@@ -817,7 +950,7 @@ router.post('/login', async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
 
     // 1. Check with Supabase Auth if available
-    let supaUserConfirmed = true;
+    let supaUserConfirmed = false;
     let supaUserId: string | undefined;
     let supaUserMetadata: any = undefined;
     let supaLoginSuccess = false;
@@ -837,8 +970,9 @@ router.post('/login', async (req, res) => {
           (supaLoginErr.status === 400 && supaLoginErr.message?.includes('Email not confirmed'))
         ) {
           return res.status(403).json({ 
-            error: 'Please verify your email address before logging in.',
+            error: 'Email verification pending. Please verify your email address before logging in.',
             isUnverified: true,
+            accountStatus: 'PENDING_VERIFICATION',
             email: cleanEmail
           });
         }
@@ -847,7 +981,7 @@ router.post('/login', async (req, res) => {
         supaUserConfirmed = !!(supaLogin.user.confirmed_at || (supaLogin.user as any).email_confirmed_at);
         supaUserId = supaLogin.user.id;
         supaUserMetadata = supaLogin.user.user_metadata;
-        if (supaUserId) {
+        if (supaUserId && supaUserConfirmed) {
           await db.verifyUserProfileEmail(supaUserId);
         }
       }
@@ -856,46 +990,51 @@ router.post('/login', async (req, res) => {
     // Constraint: Check pending registration
     const pending = await db.findPendingRegistrationByEmail(cleanEmail);
     if (pending) {
-      if (supaUserConfirmed && supaUserId) {
-        // User confirmed their email in Supabase! Create/activate profile from pending data
-        await db.createProfile({
-          id: supaUserId,
-          email: cleanEmail,
-          passwordHash: hashPassword(password),
-          fullName: pending.fullName || supaUserMetadata?.full_name || 'Citizen User',
-          mobile: pending.mobile || supaUserMetadata?.mobile || '',
-          address: pending.address || supaUserMetadata?.address || '',
-          role: 'CITIZEN',
-          isActive: true,
-          isEmailVerified: true,
-          createdAt: new Date().toISOString()
-        });
-        await db.removePendingRegistration(pending.token);
+      if (supaLoginSuccess && supaUserConfirmed && supaUserId) {
+        // Check if an existing profile is already SUSPENDED or REJECTED before activating
+        const existingProf = await db.findProfileByEmail(cleanEmail);
+        const existingStatus = existingProf ? resolveAccountStatus(existingProf) : null;
+        if (existingProf && (existingStatus === 'SUSPENDED' || existingStatus === 'REJECTED')) {
+          await db.verifyUserProfileEmail(existingProf.id);
+          await db.removePendingRegistration(pending.token);
+        } else {
+          const now = new Date().toISOString();
+          await db.createProfile({
+            id: supaUserId,
+            email: cleanEmail,
+            passwordHash: hashPassword(password),
+            fullName: pending.fullName || supaUserMetadata?.full_name || 'Citizen User',
+            mobile: pending.mobile || supaUserMetadata?.mobile || '',
+            address: pending.address || supaUserMetadata?.address || '',
+            role: 'CITIZEN',
+            isActive: true,
+            isEmailVerified: true,
+            accountStatus: 'ACTIVE',
+            emailVerifiedAt: now,
+            createdAt: now
+          });
+          await db.removePendingRegistration(pending.token);
+        }
       } else {
         return res.status(403).json({ 
-          error: 'Please verify your email address before logging in.',
+          error: 'Email verification pending. Please verify your email address before logging in.',
           isUnverified: true,
+          accountStatus: 'PENDING_VERIFICATION',
           email: cleanEmail
         });
       }
     }
 
-    const unverifiedProfile = await db.findProfileByEmail(cleanEmail);
-    if (unverifiedProfile && (!unverifiedProfile.isEmailVerified || !unverifiedProfile.isActive)) {
-      if (supaUserConfirmed) {
-        await db.verifyUserProfileEmailByEmail(cleanEmail);
-      } else {
-        return res.status(403).json({ 
-          error: 'Please verify your email address before logging in.',
-          isUnverified: true,
-          email: cleanEmail
-        });
-      }
+    // Only sync email verification when Supabase Auth actually succeeded AND confirmed the email
+    const existingProfileCheck = await db.findProfileByEmail(cleanEmail);
+    if (existingProfileCheck && existingProfileCheck.isEmailVerified === false && supaLoginSuccess && supaUserConfirmed) {
+      await db.verifyUserProfileEmailByEmail(cleanEmail);
     }
 
     // 2. Fetch profile from database (or sync from Supabase authenticated user)
     let user = await db.findProfileByEmail(cleanEmail);
-    if (!user && supaUserId && supaUserConfirmed) {
+    if (!user && supaLoginSuccess && supaUserId && supaUserConfirmed) {
+      const now = new Date().toISOString();
       user = await db.createProfile({
         id: supaUserId,
         email: cleanEmail,
@@ -906,7 +1045,9 @@ router.post('/login', async (req, res) => {
         role: (supaUserMetadata?.role as UserRole) || 'CITIZEN',
         isActive: true,
         isEmailVerified: true,
-        createdAt: new Date().toISOString()
+        accountStatus: 'ACTIVE',
+        emailVerifiedAt: now,
+        createdAt: now
       });
     }
 
@@ -930,17 +1071,37 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    // EMAIL VERIFICATION CHECK (Not required for Citizen accounts)
-    if (user.role !== 'CITIZEN' && (user.isEmailVerified === false || !supaUserConfirmed)) {
-      return res.status(403).json({ 
-        error: 'Please verify your email address before logging in.',
+    // Enforce account status strictly on the server (never rely on frontend labels)
+    const accountStatus = resolveAccountStatus(user);
+
+    if (accountStatus === 'SUSPENDED') {
+      return res.status(403).json({
+        error: 'Account suspended or access restricted. Please contact the portal administrator.',
+        accountStatus: 'SUSPENDED'
+      });
+    }
+
+    if (accountStatus === 'REJECTED') {
+      return res.status(403).json({
+        error: 'Your account registration has been rejected. Please contact the portal administrator.',
+        accountStatus: 'REJECTED'
+      });
+    }
+
+    if (accountStatus === 'PENDING_VERIFICATION' || user.isEmailVerified === false || (supaLoginSuccess && !supaUserConfirmed)) {
+      return res.status(403).json({
+        error: 'Email verification pending. Please verify your email address before logging in.',
         isUnverified: true,
+        accountStatus: 'PENDING_VERIFICATION',
         email: user.email
       });
     }
 
     if (!user.isActive) {
-      return res.status(403).json({ error: 'Account is deactivated. Contact administrator.' });
+      return res.status(403).json({
+        error: 'Account suspended or access restricted. Please contact the portal administrator.',
+        accountStatus
+      });
     }
 
     // Strict Role Verification: Profile role in database must match requested role
@@ -960,7 +1121,7 @@ router.post('/login', async (req, res) => {
     });
 
     return res.json({
-      message: 'Login successful.',
+      message: 'Login successful. Account active.',
       token,
       user: {
         id: user.id,
@@ -972,7 +1133,9 @@ router.post('/login', async (req, res) => {
         departmentId: user.departmentId,
         departmentName: user.departmentName,
         isActive: user.isActive,
-        isEmailVerified: true,
+        isEmailVerified: Boolean(user.isEmailVerified),
+        accountStatus,
+        emailVerifiedAt: user.emailVerifiedAt,
         createdAt: user.createdAt
       }
     });
@@ -1001,6 +1164,10 @@ router.get('/me', authMiddleware, async (req: AuthenticatedRequest, res) => {
         departmentName: user.departmentName,
         isActive: user.isActive,
         isEmailVerified: user.isEmailVerified ?? true,
+        accountStatus: resolveAccountStatus(user),
+        emailVerifiedAt: user.emailVerifiedAt,
+        statusUpdatedAt: user.statusUpdatedAt,
+        statusReason: user.statusReason,
         createdAt: user.createdAt
       }
     });

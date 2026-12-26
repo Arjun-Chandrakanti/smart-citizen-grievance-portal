@@ -50,27 +50,35 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     setIsOpen(false);
   };
 
+  const isTopbar = variant === 'topbar';
+
   return (
     <div className={`relative inline-block text-left ${className}`} ref={dropdownRef}>
-      {/* Trigger Button - crisp background with high contrast */}
+      {/* Trigger Button */}
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-haspopup="true"
         aria-expanded={isOpen}
-        className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer select-none bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-xs hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-          isOpen ? 'ring-2 ring-blue-500/30 border-blue-500' : ''
-        }`}
+        className={
+          isTopbar
+            ? `inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded transition-colors cursor-pointer select-none bg-white/8 hover:bg-white/15 text-slate-100 border border-white/15 focus:outline-none focus:ring-2 focus:ring-sky-400 ${
+                isOpen ? 'bg-white/18 border-sky-300/60' : ''
+              }`
+            : `inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors cursor-pointer select-none bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-xs hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                isOpen ? 'ring-2 ring-blue-500/30 border-blue-500' : ''
+              }`
+        }
         title={t('selectLanguage', 'Select Language')}
       >
-        <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-        <span className="font-medium text-slate-800 dark:text-slate-200 tracking-tight">
+        <Globe className={`w-3.5 h-3.5 shrink-0 ${isTopbar ? 'text-sky-300' : 'w-4 h-4 text-navy-700 dark:text-sky-400'}`} />
+        <span className={`font-medium tracking-tight ${isTopbar ? 'text-white' : 'text-slate-800 dark:text-slate-200'}`}>
           {currentLang.nativeLabel}
         </span>
-        <ChevronDown 
-          className={`w-3.5 h-3.5 text-slate-500 dark:text-slate-400 transition-transform duration-150 ${
-            isOpen ? 'rotate-180 text-blue-600 dark:text-blue-400' : ''
-          }`} 
+        <ChevronDown
+          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+            isTopbar ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
+          } ${isOpen ? 'rotate-180' : ''}`}
         />
       </button>
 

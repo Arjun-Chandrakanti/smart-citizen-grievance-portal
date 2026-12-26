@@ -218,3 +218,21 @@ CREATE TABLE IF NOT EXISTS public.contact_messages (
 CREATE INDEX IF NOT EXISTS idx_contact_messages_status ON public.contact_messages(status);
 CREATE INDEX IF NOT EXISTS idx_contact_messages_created ON public.contact_messages(created_at DESC);
 
+-- ============================================================
+-- Safe Additive Account Status Columns on public.profiles
+-- ============================================================
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS is_email_verified BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS account_status TEXT NOT NULL DEFAULT 'ACTIVE'
+  CHECK (account_status IN ('PENDING_VERIFICATION', 'EMAIL_VERIFIED', 'ACTIVE', 'REJECTED', 'SUSPENDED'));
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS status_updated_at TIMESTAMPTZ;
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS status_reason TEXT;
+
+CREATE INDEX IF NOT EXISTS idx_profiles_account_status ON public.profiles(account_status);
+
+

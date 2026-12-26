@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { getSupabaseServerConfig, isProductionEnv } from './config.ts';
 import type { 
   UserProfile, 
   Department, 
@@ -14,6 +15,7 @@ import type {
   NotificationItem, 
   GrievanceStatus,
   UserRole,
+  AccountStatus,
   PublicStats,
   CitizenStats,
   OfficerStats,
@@ -22,6 +24,39 @@ import type {
   ContactMessage,
   ContactMessageStatus
 } from '../src/types.ts';
+
+const VALID_ACCOUNT_STATUSES: ReadonlySet<string> = new Set([
+  'PENDING_VERIFICATION',
+  'EMAIL_VERIFIED',
+  'ACTIVE',
+  'REJECTED',
+  'SUSPENDED'
+]);
+
+/**
+ * Derive a consistent AccountStatus while keeping email verification separate
+ * from account activation/suspension/rejection.
+ */
+export function resolveAccountStatus(profile: {
+  accountStatus?: AccountStatus;
+  isActive?: boolean;
+  isEmailVerified?: boolean;
+}): AccountStatus {
+  if (profile.accountStatus && VALID_ACCOUNT_STATUSES.has(profile.accountStatus)) {
+    // Safety: never report ACTIVE if explicitly inactive
+    if (profile.accountStatus === 'ACTIVE' && profile.isActive === false) {
+      return 'SUSPENDED';
+    }
+    return profile.accountStatus;
+  }
+  if (profile.isEmailVerified === false) {
+    return 'PENDING_VERIFICATION';
+  }
+  if (profile.isActive === false) {
+    return 'SUSPENDED';
+  }
+  return 'ACTIVE';
+}
 
 export interface StoredProfile extends UserProfile {
   passwordHash: string;
@@ -139,6 +174,15 @@ function mapGrievanceRow(row: any): Grievance {
 }
 
 function mapProfileRow(row: any): StoredProfile {
+  const isActive = row.is_active ?? true;
+  const isEmailVerified = row.is_email_verified ?? isActive;
+  const rawStatus = typeof row.account_status === 'string' ? row.account_status.toUpperCase() : undefined;
+  const accountStatus = resolveAccountStatus({
+    accountStatus: VALID_ACCOUNT_STATUSES.has(rawStatus || '') ? (rawStatus as AccountStatus) : undefined,
+    isActive,
+    isEmailVerified
+  });
+
   return {
     id: row.id,
     email: row.email,
@@ -149,8 +193,12 @@ function mapProfileRow(row: any): StoredProfile {
     role: row.role as UserRole,
     departmentId: row.department_id || undefined,
     departmentName: row.department?.name || undefined,
-    isActive: row.is_active ?? true,
-    isEmailVerified: row.is_email_verified ?? (row.is_active ?? true),
+    isActive,
+    isEmailVerified,
+    accountStatus,
+    emailVerifiedAt: row.email_verified_at || undefined,
+    statusUpdatedAt: row.status_updated_at || undefined,
+    statusReason: row.status_reason || undefined,
     createdAt: row.created_at
   };
 }
@@ -259,12 +307,6 @@ function mapContactMessageRow(row: any): ContactMessage {
   };
 }
 
-function computePasswordHash(password: string): string {
-  const salt = crypto.randomBytes(16).toString('hex');
-  const hash = crypto.pbkdf2Sync(password, salt, 1000, 64, 'sha512').toString('hex');
-  return `${salt}:${hash}`;
-}
-
 export interface PendingRegistration {
   id: string;
   email: string;
@@ -334,24 +376,8 @@ class CentralizedDatabase {
   private memCounters = new Map<string, number>();
 
   constructor() {
-    const isHttp = (val?: string) => Boolean(val && (val.startsWith('http://') || val.startsWith('https://')));
-    const supabaseUrl = isHttp(process.env.SUPABASE_URL)
-      ? process.env.SUPABASE_URL!
-      : (isHttp(process.env.VITE_SUPABASE_URL)
-        ? process.env.VITE_SUPABASE_URL!
-        : (isHttp(process.env.VITE_SUPABASE_ANON_KEY)
-          ? process.env.VITE_SUPABASE_ANON_KEY!
-          : 'https://hfbvwouynrejssfqcsrw.supabase.co'));
-
-    const rawServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const rawAnonKey = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY;
-    const supabaseKey = (rawServiceKey && !isHttp(rawServiceKey))
-      ? rawServiceKey
-      : ((rawAnonKey && !isHttp(rawAnonKey))
-        ? rawAnonKey
-        : (process.env.VITE_SUPABASE_URL && !isHttp(process.env.VITE_SUPABASE_URL)
-          ? process.env.VITE_SUPABASE_URL
-          : 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhmYnZ3b3V5bnJlanNzZnFjc3J3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk4Nzk0MjYsImV4cCI6MjEwNTQ1NTQyNn0.VEPOXTJrH4niwLqYulqG_4L1y4zR7gs5HIOkZpEk0W8'));
+    const { url: supabaseUrl, anonKey: supabaseAnonKey, serviceRoleKey: supabaseServiceKey } = getSupabaseServerConfig();
+    const supabaseKey = supabaseServiceKey || supabaseAnonKey;
 
     if (supabaseUrl && supabaseKey) {
       try {
@@ -389,6 +415,8 @@ class CentralizedDatabase {
   }
 
   private loadContactMessagesBackup(): void {
+    // In production, Supabase PostgreSQL is the sole persistence layer (no ephemeral local JSON)
+    if (isProductionEnv()) return;
     try {
       const filePath = path.join(process.cwd(), 'contact_messages.json');
       if (fs.existsSync(filePath)) {
@@ -406,6 +434,8 @@ class CentralizedDatabase {
   }
 
   private saveContactMessagesBackup(): void {
+    // In production, Supabase PostgreSQL is the sole persistence layer (no ephemeral local JSON)
+    if (isProductionEnv()) return;
     try {
       const filePath = path.join(process.cwd(), 'contact_messages.json');
       const list = Array.from(this.memContactMessages.values());
@@ -655,8 +685,102 @@ class CentralizedDatabase {
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
 
+  public async getAllProfiles(): Promise<StoredProfile[]> {
+    const merged = new Map<string, StoredProfile>();
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const { data, error } = await this.supabase
+          .from('profiles')
+          .select('*, department:departments(name, code)')
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          this.handleSupabaseError(error);
+        } else if (data) {
+          for (const row of data) {
+            const mapped = mapProfileRow(row);
+            merged.set(mapped.id, mapped);
+          }
+        }
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
+    }
+
+    for (const [id, memP] of this.memProfiles.entries()) {
+      const existing = merged.get(id);
+      if (!existing) {
+        merged.set(id, memP);
+      } else if (memP.statusUpdatedAt && (!existing.statusUpdatedAt || memP.statusUpdatedAt > existing.statusUpdatedAt)) {
+        merged.set(id, {
+          ...existing,
+          isActive: memP.isActive,
+          isEmailVerified: memP.isEmailVerified,
+          accountStatus: memP.accountStatus,
+          emailVerifiedAt: memP.emailVerifiedAt || existing.emailVerifiedAt,
+          statusUpdatedAt: memP.statusUpdatedAt,
+          statusReason: memP.statusReason
+        });
+      }
+    }
+
+    return Array.from(merged.values()).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  /**
+   * Admin-only account status update (ACTIVE / SUSPENDED / REJECTED).
+   * Intentionally cannot set isEmailVerified or EMAIL_VERIFIED — email verification
+   * must be confirmed by Supabase Auth only.
+   */
+  public async updateUserAccountStatus(
+    userId: string,
+    targetStatus: 'ACTIVE' | 'SUSPENDED' | 'REJECTED',
+    reason?: string
+  ): Promise<StoredProfile | null> {
+    const existing = await this.findProfileById(userId);
+    if (!existing) return null;
+
+    const nowIso = new Date().toISOString();
+    const nextIsActive = targetStatus === 'ACTIVE';
+    const cleanReason = reason?.trim() || undefined;
+
+    const updated: StoredProfile = {
+      ...existing,
+      isActive: nextIsActive,
+      accountStatus: targetStatus,
+      statusUpdatedAt: nowIso,
+      statusReason: targetStatus === 'ACTIVE' ? cleanReason : (cleanReason || existing.statusReason)
+    };
+
+    this.memProfiles.set(userId, updated);
+
+    if (this.supabase && this.isSupabaseConnected) {
+      try {
+        const fullPayload: Record<string, any> = {
+          is_active: nextIsActive,
+          account_status: targetStatus,
+          status_updated_at: nowIso,
+          status_reason: updated.statusReason || null
+        };
+        const { error } = await this.supabase.from('profiles').update(fullPayload).eq('id', userId);
+        if (error) {
+          // Graceful fallback if additive columns haven't been added via SQL migration yet
+          await this.supabase.from('profiles').update({ is_active: nextIsActive }).eq('id', userId);
+        }
+      } catch (err: any) {
+        this.handleSupabaseError(err);
+      }
+    }
+
+    return updated;
+  }
+
   public async createProfile(profile: Omit<StoredProfile, 'id'> & { id?: string }): Promise<StoredProfile> {
     const id = profile.id || crypto.randomUUID();
+    const resolvedStatus = resolveAccountStatus(profile);
     const created: StoredProfile = {
       ...profile,
       id,
@@ -664,6 +788,7 @@ class CentralizedDatabase {
       fullName: profile.fullName.trim(),
       isActive: profile.isActive ?? false,
       isEmailVerified: profile.isEmailVerified ?? false,
+      accountStatus: resolvedStatus,
       createdAt: profile.createdAt || new Date().toISOString()
     };
 
@@ -676,27 +801,48 @@ class CentralizedDatabase {
 
     if (this.supabase && this.isSupabaseConnected) {
       try {
-        const { data, error } = await this.supabase
+        const baseInsert = {
+          id: created.id,
+          email: created.email,
+          password_hash: created.passwordHash,
+          full_name: created.fullName,
+          mobile: created.mobile || null,
+          address: created.address || null,
+          role: created.role,
+          department_id: created.departmentId || null,
+          is_active: created.isActive
+        };
+
+        let { data, error } = await this.supabase
           .from('profiles')
           .insert({
-            id: created.id,
-            email: created.email,
-            password_hash: created.passwordHash,
-            full_name: created.fullName,
-            mobile: created.mobile || null,
-            address: created.address || null,
-            role: created.role,
-            department_id: created.departmentId || null,
-            is_active: created.isActive
+            ...baseInsert,
+            is_email_verified: created.isEmailVerified,
+            account_status: created.accountStatus,
+            email_verified_at: created.emailVerifiedAt || null,
+            status_updated_at: created.statusUpdatedAt || new Date().toISOString(),
+            status_reason: created.statusReason || null
           })
           .select('*, department:departments(name, code)')
           .single();
 
+        if (error) {
+          // Graceful fallback if additive status columns are not yet present in schema
+          const retry = await this.supabase
+            .from('profiles')
+            .insert(baseInsert)
+            .select('*, department:departments(name, code)')
+            .single();
+          data = retry.data;
+          error = retry.error;
+        }
+
         if (!error && data) {
           const mapped = mapProfileRow(data);
-          // Preserve memory flags if Supabase schema doesn't have is_email_verified column yet
           mapped.isEmailVerified = created.isEmailVerified;
           mapped.isActive = created.isActive;
+          mapped.accountStatus = created.accountStatus;
+          mapped.emailVerifiedAt = created.emailVerifiedAt || mapped.emailVerifiedAt;
           this.memProfiles.set(mapped.id, mapped);
           this.saveToDisk();
           return mapped;
@@ -2415,44 +2561,55 @@ class CentralizedDatabase {
   }
 
   public async verifyUserProfileEmail(userId: string): Promise<StoredProfile | null> {
-    const profile = this.memProfiles.get(userId);
-    if (profile) {
-      profile.isEmailVerified = true;
-      profile.isActive = true;
-      this.memProfiles.set(userId, profile);
+    const existing = await this.findProfileById(userId);
+    const nowIso = new Date().toISOString();
+
+    // Never auto-activate accounts that an Admin has SUSPENDED or REJECTED
+    const isRestricted =
+      existing?.accountStatus === 'SUSPENDED' || existing?.accountStatus === 'REJECTED';
+    const nextStatus: AccountStatus = isRestricted
+      ? existing!.accountStatus!
+      : 'ACTIVE';
+    const nextIsActive = isRestricted ? false : true;
+
+    if (existing) {
+      existing.isEmailVerified = true;
+      existing.emailVerifiedAt = existing.emailVerifiedAt || nowIso;
+      existing.isActive = nextIsActive;
+      existing.accountStatus = nextStatus;
+      existing.statusUpdatedAt = nowIso;
+      this.memProfiles.set(userId, existing);
     }
 
     if (this.supabase && this.isSupabaseConnected) {
       try {
-        await this.supabase
+        const { error } = await this.supabase
           .from('profiles')
-          .update({ is_active: true, is_email_verified: true })
+          .update({
+            is_active: nextIsActive,
+            is_email_verified: true,
+            account_status: nextStatus,
+            email_verified_at: nowIso,
+            status_updated_at: nowIso
+          })
           .eq('id', userId);
+        if (error && !isRestricted) {
+          await this.supabase
+            .from('profiles')
+            .update({ is_active: true })
+            .eq('id', userId);
+        }
       } catch {}
     }
 
-    return profile || null;
+    return existing || null;
   }
 
   public async verifyUserProfileEmailByEmail(email: string): Promise<StoredProfile | null> {
     const cleanEmail = email.toLowerCase().trim();
-    for (const [id, profile] of this.memProfiles.entries()) {
-      if (profile.email.toLowerCase() === cleanEmail) {
-        profile.isEmailVerified = true;
-        profile.isActive = true;
-        this.memProfiles.set(id, profile);
-        if (this.supabase && this.isSupabaseConnected) {
-          try {
-            await this.supabase
-              .from('profiles')
-              .update({ is_active: true, is_email_verified: true })
-              .eq('id', id);
-          } catch {}
-        }
-        return profile;
-      }
-    }
-    return null;
+    const existing = await this.findProfileByEmail(cleanEmail);
+    if (!existing) return null;
+    return this.verifyUserProfileEmail(existing.id);
   }
 
   public async getLastVerificationEmailSentAt(email: string): Promise<Date | null> {

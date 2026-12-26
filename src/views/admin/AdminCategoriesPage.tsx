@@ -112,7 +112,7 @@ export const AdminCategoriesPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+            className="px-4 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white rounded-md text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             {t('addCategory', 'Add Category')}
@@ -120,7 +120,7 @@ export const AdminCategoriesPage: React.FC = () => {
           <button
             type="button"
             onClick={fetchCats}
-            className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-colors shadow-xs cursor-pointer"
+            className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-md transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -130,22 +130,22 @@ export const AdminCategoriesPage: React.FC = () => {
       {/* Categories Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {categories.map((cat) => (
-          <div key={cat.id} className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col justify-between space-y-4 transition-colors">
+          <div key={cat.id} className="bg-white dark:bg-slate-800 p-5 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col justify-between space-y-4 transition-colors">
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded border border-indigo-100 dark:border-indigo-800">
+                <span className="text-[11px] font-semibold text-navy-800 dark:text-sky-200 bg-navy-50 dark:bg-slate-700 px-2 py-0.5 rounded border border-navy-200 dark:border-slate-600">
                   {cat.departmentName || t('generalCivic', 'General Civic')}
                 </span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">ID: {cat.id.slice(0, 8)}</span>
+                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono tabular-nums">ID: {cat.id.slice(0, 8)}</span>
               </div>
               <h3 className="font-bold text-slate-900 dark:text-white text-base">{cat.name}</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{cat.description}</p>
             </div>
 
             {/* SLA Adjustment Section */}
-            <div className="pt-3 border-t border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-700">
+            <div className="bg-slate-50/70 dark:bg-slate-900/60 p-3 rounded-md border border-slate-200/80 dark:border-slate-700">
               <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1.5 flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                <Clock className="w-3.5 h-3.5 text-navy-700 dark:text-sky-300" />
                 {t('slaTurnaroundDays', 'SLA Turnaround (Days)')}:
               </span>
               <div className="flex items-center gap-2">
@@ -158,13 +158,13 @@ export const AdminCategoriesPage: React.FC = () => {
                     ...slaInputs,
                     [cat.id]: parseInt(e.target.value) || 1
                   })}
-                  className="w-20 px-2.5 py-1.5 text-xs font-bold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
+                  className="w-20 px-2.5 py-1.5 text-xs font-bold tabular-nums rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white"
                 />
                 <button
                   type="button"
                   onClick={() => handleUpdateSla(cat.id)}
                   disabled={savingId === cat.id}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white rounded-lg text-xs font-semibold flex items-center gap-1 shadow-xs cursor-pointer transition-colors"
+                  className="px-3 py-1.5 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-50 text-white rounded-md text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                 >
                   <Save className="w-3 h-3" />
                   {savingId === cat.id ? t('saving', 'Saving...') : t('updateSla', 'Update SLA')}
@@ -172,7 +172,7 @@ export const AdminCategoriesPage: React.FC = () => {
               </div>
 
               {savedSuccessId === cat.id && (
-                <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold mt-1 flex items-center gap-1">
+                <span className="text-[11px] text-civic-700 dark:text-emerald-400 font-semibold mt-1 flex items-center gap-1">
                   <CheckCircle2 className="w-3 h-3" /> {t('slaUpdatedSuccess', 'SLA turnaround updated successfully!')}
                 </span>
               )}
@@ -183,8 +183,8 @@ export const AdminCategoriesPage: React.FC = () => {
 
       {/* Add Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 transition-colors">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden transition-colors">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
               <h3 className="font-bold text-slate-900 dark:text-white text-base">{t('addCategory', 'Add New Grievance Category')}</h3>
               <button type="button" onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
@@ -207,7 +207,7 @@ export const AdminCategoriesPage: React.FC = () => {
                   value={newCat.name}
                   onChange={(e) => setNewCat({ ...newCat, name: e.target.value })}
                   placeholder={t('hazardousTreeTrimmingExample', 'e.g. Hazardous Tree Trimming')}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-xs rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700"
                 />
               </div>
 
@@ -259,7 +259,7 @@ export const AdminCategoriesPage: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs cursor-pointer transition-colors"
+                  className="px-5 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white text-xs font-semibold rounded-md cursor-pointer transition-colors"
                 >
                   {t('createCategory', 'Create Category')}
                 </button>

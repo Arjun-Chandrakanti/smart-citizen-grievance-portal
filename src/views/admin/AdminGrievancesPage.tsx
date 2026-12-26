@@ -156,7 +156,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
         <button
           type="button"
           onClick={fetchData}
-          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-colors shadow-xs cursor-pointer self-start sm:self-auto"
+          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-md transition-colors cursor-pointer self-start sm:self-auto"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -170,18 +170,18 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
             setDepartmentFilter('ALL');
             setCategoryFilter('ALL');
           }}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer ${
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer border ${
             departmentFilter === 'ALL'
-              ? 'bg-indigo-600 text-white shadow-indigo-600/20'
-              : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700'
+              ? 'bg-navy-900 border-navy-900 text-white dark:bg-navy-700 dark:border-navy-600'
+              : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 border-slate-200 dark:border-slate-700'
           }`}
         >
           <span>{t('allGrievances', 'All Grievances')}</span>
           <span
-            className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+            className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
               departmentFilter === 'ALL'
-                ? 'bg-indigo-700 text-white'
-                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                ? 'bg-white/15 text-white'
+                : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
             }`}
           >
             {totalGrievancesCount}
@@ -199,18 +199,18 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
                 setDepartmentFilter(dept.id);
                 setCategoryFilter('ALL');
               }}
-              className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer ${
+              className={`flex items-center gap-2 px-3.5 py-2 rounded-md text-xs font-semibold transition-colors cursor-pointer border ${
                 isActive
-                  ? 'bg-indigo-600 text-white shadow-indigo-600/20'
-                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 border border-slate-200 dark:border-slate-700'
+                  ? 'bg-navy-900 border-navy-900 text-white dark:bg-navy-700 dark:border-navy-600'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700/80 border-slate-200 dark:border-slate-700'
               }`}
             >
               <span>{dept.name}</span>
               <span
-                className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
+                className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
                   isActive
-                    ? 'bg-indigo-700 text-white'
-                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
+                    ? 'bg-white/15 text-white'
+                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {count}
@@ -221,7 +221,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
       </div>
 
       {/* Filter and Search Controls */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-3 transition-colors">
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 space-y-3 transition-colors">
         <form onSubmit={handleSearchSubmit} className="flex gap-2">
           <div className="relative flex-1">
             <input
@@ -229,13 +229,13 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder={t('searchAdminGrievancesPlaceholder', 'Search by ID, keyword, citizen name, address, ward...')}
-              className="w-full pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
+              className="w-full pl-9 pr-4 py-2 text-xs rounded-md border border-slate-300 dark:border-slate-600 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700 bg-slate-50/50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500"
             />
             <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-2.5 top-2.5" />
           </div>
           <button
             type="submit"
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer transition-colors"
+            className="px-4 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white rounded-md text-xs font-semibold cursor-pointer transition-colors"
           >
             {t('search', 'Search')}
           </button>
@@ -311,7 +311,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
               <button
                 type="button"
                 onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); setCategoryFilter('ALL'); setDepartmentFilter('ALL'); }}
-                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 cursor-pointer"
+                className="text-xs font-semibold text-navy-800 dark:text-sky-300 hover:text-navy-600 dark:hover:text-sky-200 cursor-pointer"
               >
                 {departmentFilter !== 'ALL' ? t('viewAllGrievances', 'View All Grievances') : t('clearAllFilters', 'Clear all filters')}
               </button>
@@ -319,7 +319,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
           }
         />
       ) : (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
+        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
           {grievances.map((item) => (
             <div
               key={item.id}
@@ -327,12 +327,12 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
             >
               <div className="space-y-1.5 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">
+                  <span className="font-mono font-bold text-sm text-navy-900 dark:text-sky-300 tabular-nums">
                     {item.trackingId}
                   </span>
                   <StatusBadge status={item.status} size="sm" />
                   <SlaBadge slaStatus={item.slaStatus} dueAt={item.slaDueAt} />
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700">
+                  <span className="text-[11px] text-slate-600 dark:text-slate-300 font-medium px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700">
                     {item.departmentName || t('generalCivic', 'General Civic')}
                   </span>
                 </div>
@@ -342,19 +342,18 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
                   {item.description}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-400 dark:text-slate-500 pt-1">
+                <div className="flex flex-wrap items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400 pt-1">
                   <span>{t('citizen', 'Citizen')}: <strong className="text-slate-700 dark:text-slate-200">{item.citizenName}</strong></span>
                   <span className="flex items-center gap-1">
                     <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500" />
                     {item.locationAddress} ({item.wardArea})
                   </span>
                   <span>
-                    {t('officer', 'Officer')}: <strong className={item.assignedOfficerName ? "text-indigo-700 dark:text-indigo-400" : "text-amber-600 dark:text-amber-400 font-normal italic"}>
+                    {t('officer', 'Officer')}: <strong className={item.assignedOfficerName ? "text-navy-800 dark:text-sky-300" : "text-saffron-700 dark:text-amber-400 font-normal italic"}>
                       {item.assignedOfficerName || t('pendingAssignment', 'Pending Allocation')}
                     </strong>
-                    {/* Normal Officer Display */}
                   </span>
-                  <span>{t('slaDueAt', 'SLA Due')}: {new Date(item.slaDueAt).toLocaleDateString()}</span>
+                  <span className="tabular-nums">{t('slaDueAt', 'SLA Due')}: {new Date(item.slaDueAt).toLocaleDateString()}</span>
                 </div>
               </div>
 
@@ -364,7 +363,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
                 <select
                   value={item.status}
                   onChange={(e) => handleDirectStatusChange(item.id, e.target.value as GrievanceStatus)}
-                  className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+                  className="text-xs px-2.5 py-1.5 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   <option value="SUBMITTED">{t('setSubmitted', 'Set: Submitted')}</option>
                   <option value="UNDER REVIEW">{t('setUnderReview', 'Set: Under Review')}</option>
@@ -377,7 +376,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setAssignGrievance(item)}
-                  className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs transition-colors cursor-pointer flex items-center gap-1"
+                  className="px-3 py-1.5 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white text-xs font-semibold rounded-md transition-colors cursor-pointer flex items-center gap-1"
                 >
                   <UserCheck className="w-3.5 h-3.5" />
                   {item.assignedOfficerId ? t('reassignOfficer', 'Reassign Officer') : t('assignOfficer', 'Assign Officer')}
@@ -386,7 +385,7 @@ export const AdminGrievancesPage: React.FC<AdminGrievancesPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setDetailGrievance(item)}
-                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-md transition-colors cursor-pointer"
                 >
                   {t('viewDetails', 'Details')}
                 </button>

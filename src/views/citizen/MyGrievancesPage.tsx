@@ -83,10 +83,10 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-navy-950 dark:text-white tracking-tight">
             {t('myGrievances', 'My Grievances')}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">
             {t('myGrievancesSubtitle', 'Complete record of your registered civic issues and real-time status updates.')}
           </p>
         </div>
@@ -94,7 +94,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('lodge')}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+            className="px-4 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white rounded-md text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
             {t('lodgeGrievance', 'Lodge Grievance')}
@@ -103,7 +103,8 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
             type="button"
             onClick={fetchGrievances}
             title={t('refresh', 'Refresh')}
-            className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-colors cursor-pointer shadow-xs"
+            aria-label={t('refresh', 'Refresh')}
+            className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-md transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -111,7 +112,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col sm:flex-row gap-3 items-center justify-between transition-colors">
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row gap-3 items-center justify-between transition-colors">
         <div className="relative w-full sm:w-80">
           <input
             type="text"
@@ -155,7 +156,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('lodge')}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-xs"
+                className="px-4 py-2 bg-navy-900 hover:bg-navy-800 text-white rounded-md text-xs font-semibold flex items-center gap-2 cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4" />
                 {t('lodgeFirstGrievance', 'Lodge Grievance Now')}
@@ -164,7 +165,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
               <button
                 type="button"
                 onClick={() => { setSearchTerm(''); setStatusFilter('ALL'); }}
-                className="px-3 py-1.5 text-xs text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold cursor-pointer"
+                className="px-3 py-1.5 text-xs text-navy-700 dark:text-sky-300 hover:underline font-semibold cursor-pointer"
               >
                 {t('clearFilters', 'Clear Filters')}
               </button>
@@ -172,7 +173,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
           }
         />
       ) : (
-        <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-xs divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
+        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden divide-y divide-slate-100 dark:divide-slate-700 transition-colors">
           {filteredGrievances.map((item) => (
             <div
               key={item.id}
@@ -216,7 +217,7 @@ export const MyGrievancesPage: React.FC<MyGrievancesPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedGrievance(item)}
-                  className="px-3 py-1.5 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 border border-transparent dark:border-blue-800/40"
+                  className="px-3 py-1.5 bg-navy-50 dark:bg-navy-900/60 hover:bg-navy-100 dark:hover:bg-navy-800 text-navy-800 dark:text-sky-200 border border-navy-200 dark:border-navy-700 rounded-md text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1"
                 >
                   {t('viewDetailsTimeline', 'View Details & Timeline')}
                   <ChevronRight className="w-3.5 h-3.5" />

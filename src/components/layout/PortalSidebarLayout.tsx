@@ -118,7 +118,7 @@ export function PortalSidebarLayout<T extends string>({
 
   const renderNavList = (collapsed: boolean) => (
     <nav
-      className="flex-1 overflow-y-auto overflow-x-hidden py-4 px-2.5 space-y-1"
+      className="flex-1 overflow-y-auto overflow-x-hidden py-3.5 px-2.5 space-y-1"
       aria-label={portalTitle}
     >
       {navItems.map((item) => {
@@ -133,27 +133,17 @@ export function PortalSidebarLayout<T extends string>({
             title={collapsed ? item.label : undefined}
             aria-label={item.label}
             aria-current={isActive ? 'page' : undefined}
-            className={`relative w-full flex items-center rounded-lg text-sm font-medium transition-all duration-150 cursor-pointer ${
+            className={`relative w-full flex items-center rounded-md text-sm transition-colors duration-150 cursor-pointer ${
               collapsed ? 'justify-center p-2.5' : 'px-3 py-2.5 gap-3 text-left'
             } ${
               isActive
-                ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 font-semibold shadow-2xs'
-                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                ? 'bg-white/14 text-white font-semibold border-l-3 border-l-saffron-500 ring-1 ring-inset ring-white/10'
+                : 'text-slate-200/85 hover:bg-white/8 hover:text-white font-medium border-l-3 border-l-transparent'
             }`}
           >
-            {/* Active left accent bar */}
-            {isActive && !collapsed && (
-              <span
-                className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-blue-600 dark:bg-blue-500 rounded-r-full"
-                aria-hidden="true"
-              />
-            )}
-
             <span
               className={`shrink-0 flex items-center justify-center ${
-                isActive
-                  ? 'text-blue-600 dark:text-blue-400'
-                  : 'text-slate-500 dark:text-slate-400'
+                isActive ? 'text-white' : 'text-slate-300/80'
               }`}
             >
               {item.icon}
@@ -164,14 +154,14 @@ export function PortalSidebarLayout<T extends string>({
             )}
 
             {hasBadge && !collapsed && (
-              <span className="ml-auto shrink-0 text-[11px] bg-rose-500 text-white font-bold px-2 py-0.5 rounded-full leading-none">
+              <span className="ml-auto shrink-0 text-[11px] bg-saffron-500 text-white font-semibold px-1.5 py-0.5 rounded tabular-nums leading-none">
                 {item.badgeCount}
               </span>
             )}
 
             {hasBadge && collapsed && (
               <span
-                className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white dark:ring-slate-900"
+                className="absolute top-1.5 right-1.5 w-2 h-2 bg-saffron-500 rounded-full ring-2 ring-navy-900"
                 aria-hidden="true"
               />
             )}
@@ -182,7 +172,7 @@ export function PortalSidebarLayout<T extends string>({
   );
 
   const renderSidebarFooter = (collapsed: boolean, isMobile: boolean) => (
-    <div className="border-t border-slate-200 dark:border-slate-800 p-2.5 space-y-1 shrink-0">
+    <div className="border-t border-white/12 p-2.5 space-y-1 shrink-0">
       {/* Notifications */}
       <button
         type="button"
@@ -192,16 +182,16 @@ export function PortalSidebarLayout<T extends string>({
         }}
         title={collapsed ? t('notifications', 'Notifications') : undefined}
         aria-label={t('notifications', 'Notifications')}
-        className={`relative w-full flex items-center rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer ${
+        className={`relative w-full flex items-center rounded-md text-sm font-medium text-slate-200/85 hover:bg-white/8 hover:text-white transition-colors cursor-pointer ${
           collapsed ? 'justify-center p-2.5' : 'px-3 py-2.5 gap-3 text-left'
         }`}
       >
-        <Bell className="w-4 h-4 shrink-0 text-slate-500 dark:text-slate-400" />
+        <Bell className="w-4 h-4 shrink-0 text-slate-300/80" />
         {!collapsed && (
           <>
             <span className="truncate flex-1">{t('notifications', 'Notifications')}</span>
             {unreadCount > 0 && (
-              <span className="ml-auto text-[11px] bg-rose-500 text-white font-bold px-2 py-0.5 rounded-full leading-none">
+              <span className="ml-auto text-[11px] bg-saffron-500 text-white font-semibold px-1.5 py-0.5 rounded tabular-nums leading-none">
                 {unreadCount}
               </span>
             )}
@@ -209,7 +199,7 @@ export function PortalSidebarLayout<T extends string>({
         )}
         {collapsed && unreadCount > 0 && (
           <span
-            className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white dark:ring-slate-900"
+            className="absolute top-1.5 right-1.5 w-2 h-2 bg-saffron-500 rounded-full ring-2 ring-navy-900"
             aria-hidden="true"
           />
         )}
@@ -224,7 +214,7 @@ export function PortalSidebarLayout<T extends string>({
         }}
         title={collapsed ? t('logout', 'Log Out') : undefined}
         aria-label={t('logout', 'Log Out')}
-        className={`w-full flex items-center rounded-lg text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer ${
+        className={`w-full flex items-center rounded-md text-sm font-medium text-rose-200 hover:bg-rose-500/18 hover:text-white transition-colors cursor-pointer ${
           collapsed ? 'justify-center p-2.5' : 'px-3 py-2.5 gap-3 text-left'
         }`}
       >
@@ -239,7 +229,7 @@ export function PortalSidebarLayout<T extends string>({
           onClick={toggleDesktopCollapse}
           aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className={`w-full flex items-center rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer ${
+          className={`w-full flex items-center rounded-md text-xs font-medium text-slate-300/75 hover:bg-white/8 hover:text-white transition-colors cursor-pointer ${
             collapsed ? 'justify-center p-2' : 'px-3 py-2 gap-2.5 text-left'
           }`}
         >
@@ -257,32 +247,38 @@ export function PortalSidebarLayout<T extends string>({
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex transition-colors duration-150">
+    <div className="min-h-screen bg-[#eef4fb] dark:bg-[#0b1220] text-slate-900 dark:text-slate-100 flex transition-colors duration-150">
       {/* Desktop Persistent Left Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col fixed inset-y-0 left-0 z-40 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-xs transition-[width] duration-200 ease-in-out ${
+        className={`hidden lg:flex lg:flex-col fixed inset-y-0 left-0 z-40 bg-navy-900 dark:bg-navy-950 border-r border-navy-800 dark:border-slate-800 transition-[width] duration-200 ease-in-out ${
           isCollapsed ? 'w-[72px]' : 'w-64'
         }`}
         aria-label={`${portalTitle} Sidebar`}
       >
+        <div className="civic-accent-bar shrink-0" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+
         {/* Top Brand / Portal Logo */}
         <div
-          className={`h-16 border-b border-slate-200 dark:border-slate-800 flex items-center shrink-0 ${
+          className={`h-16 border-b border-white/12 flex items-center shrink-0 ${
             isCollapsed ? 'justify-center px-2' : 'px-4 gap-3'
           }`}
         >
           <div
-            className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs"
+            className="w-9 h-9 rounded-md bg-white/12 text-white border border-white/20 flex items-center justify-center shrink-0"
             title={isCollapsed ? portalTitle : undefined}
           >
             {portalIcon}
           </div>
           {!isCollapsed && (
             <div className="min-w-0 flex-1">
-              <span className="font-bold text-slate-900 dark:text-white text-sm leading-tight block truncate">
+              <span className="font-semibold text-white text-sm leading-tight block truncate">
                 {portalTitle}
               </span>
-              <span className="text-[11px] text-blue-600 dark:text-blue-400 font-medium block truncate">
+              <span className="text-[11px] text-slate-300 font-normal block truncate mt-0.5">
                 {portalSubtitle}
               </span>
             </div>
@@ -295,7 +291,7 @@ export function PortalSidebarLayout<T extends string>({
 
       {/* Mobile & Tablet Backdrop Overlay */}
       <div
-        className={`fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-[1px] transition-opacity duration-200 lg:hidden ${
+        className={`fixed inset-0 z-40 bg-slate-950/60 transition-opacity duration-200 lg:hidden ${
           isMobileDrawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setIsMobileDrawerOpen(false)}
@@ -304,22 +300,28 @@ export function PortalSidebarLayout<T extends string>({
 
       {/* Mobile & Tablet Slide-In Left Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[82vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col transform transition-transform duration-200 ease-out lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[82vw] bg-navy-900 dark:bg-navy-950 border-r border-navy-800 dark:border-slate-800 shadow-xl flex flex-col transform transition-transform duration-200 ease-out lg:hidden ${
           isMobileDrawerOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label={`${portalTitle} Mobile Navigation`}
         aria-hidden={!isMobileDrawerOpen}
       >
-        <div className="h-16 px-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <div className="civic-accent-bar shrink-0" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+
+        <div className="h-16 px-4 border-b border-white/12 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-9 h-9 rounded-md bg-white/12 text-white border border-white/20 flex items-center justify-center shrink-0">
               {portalIcon}
             </div>
             <div className="min-w-0">
-              <span className="font-bold text-slate-900 dark:text-white text-sm leading-tight block truncate">
+              <span className="font-semibold text-white text-sm leading-tight block truncate">
                 {portalTitle}
               </span>
-              <span className="text-[11px] text-blue-600 dark:text-blue-400 font-medium block truncate">
+              <span className="text-[11px] text-slate-300 font-normal block truncate mt-0.5">
                 {portalSubtitle}
               </span>
             </div>
@@ -328,7 +330,7 @@ export function PortalSidebarLayout<T extends string>({
           <button
             type="button"
             onClick={() => setIsMobileDrawerOpen(false)}
-            className="p-2 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
+            className="p-2 text-slate-300 hover:text-white hover:bg-white/10 rounded-md transition-colors cursor-pointer shrink-0"
             aria-label={t('closeMenu', 'Close navigation menu')}
           >
             <X className="w-5 h-5" />
@@ -346,14 +348,19 @@ export function PortalSidebarLayout<T extends string>({
         }`}
       >
         {/* Top Header */}
-        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 shadow-xs">
+        <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30">
+          <div className="civic-accent-bar" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
           <div className="w-full px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             {/* Left Side: Sidebar Toggle + Portal Info */}
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={handleSidebarToggle}
-                className="p-2 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
+                className="p-2 text-slate-600 dark:text-slate-300 hover:text-navy-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer shrink-0"
                 aria-label={t('toggleMenu', 'Toggle navigation menu')}
                 aria-expanded={isMobileDrawerOpen || !isCollapsed}
                 title={t('menu', 'Menu')}
@@ -362,11 +369,11 @@ export function PortalSidebarLayout<T extends string>({
               </button>
 
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex lg:hidden items-center justify-center shrink-0">
+                <div className="w-8 h-8 rounded-md bg-navy-900 text-white flex lg:hidden items-center justify-center shrink-0">
                   {portalIcon}
                 </div>
                 <div className="min-w-0">
-                  <span className="font-bold text-slate-900 dark:text-white text-sm sm:text-base leading-none block truncate">
+                  <span className="font-semibold text-navy-900 dark:text-white text-sm sm:text-base leading-none block truncate">
                     {portalTitle}
                   </span>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate mt-0.5">
@@ -385,25 +392,25 @@ export function PortalSidebarLayout<T extends string>({
               <button
                 type="button"
                 onClick={() => setIsNotificationsOpen(true)}
-                className="relative p-2 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+                className="relative p-2 text-slate-600 dark:text-slate-300 hover:text-navy-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors cursor-pointer"
                 title={t('notifications', 'Notifications')}
                 aria-label={t('notifications', 'Notifications')}
               >
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 bg-rose-500 rounded-full ring-2 ring-white dark:ring-slate-900" />
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-saffron-500 rounded-full ring-2 ring-white dark:ring-slate-900" />
                 )}
               </button>
 
-              <div className="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
-                <div className="w-8 h-8 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 flex items-center justify-center font-semibold text-xs shrink-0">
+              <div className="hidden sm:flex items-center gap-2.5 pl-3 ml-1 border-l border-slate-200 dark:border-slate-700">
+                <div className="w-8 h-8 rounded-md bg-navy-900 dark:bg-navy-700 text-white flex items-center justify-center font-semibold text-xs shrink-0">
                   {user?.fullName?.charAt(0) || <User className="w-4 h-4" />}
                 </div>
                 <div className="text-left hidden md:block min-w-0">
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block leading-tight truncate max-w-[140px]">
+                  <span className="text-xs font-semibold text-slate-900 dark:text-slate-100 block leading-tight truncate max-w-[150px]">
                     {user?.fullName}
                   </span>
-                  <span className="text-[10px] text-blue-600 dark:text-blue-400 font-medium block uppercase tracking-wide truncate max-w-[140px]">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium block truncate max-w-[150px]">
                     {userRoleLabel}
                   </span>
                 </div>

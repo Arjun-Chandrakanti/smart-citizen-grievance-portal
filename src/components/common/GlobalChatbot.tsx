@@ -199,13 +199,13 @@ export const GlobalChatbot: React.FC = () => {
   const getRoleBadge = () => {
     switch (userRole) {
       case 'CITIZEN':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-blue-100 dark:bg-blue-900/60 text-blue-800 dark:text-blue-200 rounded-full border border-blue-200 dark:border-blue-800">{t('citizen', 'Citizen')}</span>;
+        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-navy-50 dark:bg-slate-700 text-navy-800 dark:text-sky-200 rounded border border-navy-200 dark:border-slate-600">{t('citizen', 'Citizen')}</span>;
       case 'OFFICER':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 rounded-full border border-emerald-200 dark:border-emerald-800">{t('officer', 'Field Officer')}</span>;
+        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-civic-50 dark:bg-emerald-950/60 text-civic-700 dark:text-emerald-200 rounded border border-civic-200 dark:border-emerald-800">{t('officer', 'Field Officer')}</span>;
       case 'ADMIN':
-        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 rounded-full border border-indigo-200 dark:border-indigo-800">{t('admin', 'Admin')}</span>;
+        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-saffron-50 dark:bg-amber-950/60 text-saffron-800 dark:text-amber-200 rounded border border-saffron-200 dark:border-amber-800">{t('admin', 'Admin')}</span>;
       default:
-        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-full border border-slate-200 dark:border-slate-700">{t('publicAssistant', 'Public Visitor')}</span>;
+        return <span className="px-2 py-0.5 text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded border border-slate-200 dark:border-slate-700">{t('publicAssistant', 'Public Visitor')}</span>;
     }
   };
 
@@ -225,36 +225,36 @@ export const GlobalChatbot: React.FC = () => {
             }}
             title={t('chatbotTooltip', 'AI Civic Assistant')}
             aria-label={t('chatbotAriaLabel', 'Open AI Civic Assistant')}
-            className="group relative flex items-center justify-start h-12 w-12 hover:w-64 sm:hover:w-72 focus-visible:w-64 sm:focus-visible:w-72 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-full shadow-lg hover:shadow-2xl transition-[width,padding,box-shadow] duration-300 ease-out cursor-pointer focus:outline-none focus:ring-4 focus:ring-blue-500/40 select-none overflow-hidden shrink-0 px-3.5 hover:px-4"
+            className="group relative flex items-center justify-start h-12 w-12 hover:w-64 sm:hover:w-72 focus-visible:w-64 sm:focus-visible:w-72 bg-navy-900 hover:bg-navy-800 text-white rounded-full shadow-lg border border-navy-700 transition-[width,padding] duration-200 ease-out cursor-pointer focus:outline-none focus:ring-2 focus:ring-navy-700/40 select-none overflow-hidden shrink-0 px-3.5 hover:px-4"
           >
-            {/* Centered chat icon with online status indicator */}
+            {/* Centered chat icon */}
             <div className="relative shrink-0 flex items-center justify-center">
               <MessageSquare className="w-5 h-5 text-white" />
-              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-emerald-400 rounded-full ring-2 ring-white dark:ring-slate-900 animate-pulse" />
+              <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-emerald-400 rounded-full ring-2 ring-navy-900" />
             </div>
 
             {/* Localized label smoothly expanded on desktop hover */}
-            <span className="ml-2.5 max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs group-hover:opacity-100 group-focus-visible:max-w-xs group-focus-visible:opacity-100 transition-all duration-300 ease-out font-semibold text-xs sm:text-sm tracking-tight text-white truncate">
+            <span className="ml-2.5 max-w-0 opacity-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs group-hover:opacity-100 group-focus-visible:max-w-xs group-focus-visible:opacity-100 transition-all duration-200 ease-out font-semibold text-xs sm:text-sm tracking-tight text-white truncate">
               {t('chatbotTitle', 'Civic AI Assistant')}
             </span>
 
             {/* Sparkle icon that displays when expanded on hover */}
-            <Sparkles className="w-0 opacity-0 overflow-hidden group-hover:w-4 group-hover:opacity-100 group-focus-visible:w-4 group-focus-visible:opacity-100 text-blue-200 transition-all duration-300 ease-out shrink-0 group-hover:rotate-12 ml-auto" />
+            <Sparkles className="w-0 opacity-0 overflow-hidden group-hover:w-4 group-hover:opacity-100 group-focus-visible:w-4 group-focus-visible:opacity-100 text-sky-200 transition-all duration-200 ease-out shrink-0 ml-auto" />
           </button>
         )}
 
         {/* Compact Chat Window Above Button */}
         {isOpen && (
           <div 
-            className="w-[calc(100vw-2rem)] sm:w-[390px] h-[540px] max-h-[82vh] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200"
+            className="w-[calc(100vw-2rem)] sm:w-[390px] h-[540px] max-h-[82vh] bg-white dark:bg-slate-900 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 flex flex-col overflow-hidden"
             role="dialog"
             aria-modal="true"
             aria-labelledby="chatbot-heading"
           >
             {/* Header */}
-            <div className="p-3.5 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-700 text-white flex items-center justify-between shadow-xs shrink-0">
+            <div className="p-3.5 bg-navy-900 text-white flex items-center justify-between border-b border-navy-800 shrink-0">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center backdrop-blur-xs shrink-0">
+                <div className="w-8 h-8 rounded-md bg-white/10 flex items-center justify-center shrink-0">
                   <Bot className="w-5 h-5 text-white" />
                 </div>
                 <div className="min-w-0">

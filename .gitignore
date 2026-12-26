@@ -2,8 +2,16 @@ node_modules/
 build/
 dist/
 coverage/
+server.js
+tsconfig.tsbuildinfo
 .DS_Store
 *.log
+*.local
 .env*
 !.env.example
 .gmp_cache/
+
+# Runtime & user-generated data (do not commit to public repositories)
+contact_messages.json
+public/uploads/*
+!public/uploads/.gitkeep

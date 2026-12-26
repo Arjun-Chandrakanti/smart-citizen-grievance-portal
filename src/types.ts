@@ -1,5 +1,12 @@
 export type UserRole = 'CITIZEN' | 'OFFICER' | 'ADMIN';
 
+export type AccountStatus =
+  | 'PENDING_VERIFICATION'
+  | 'EMAIL_VERIFIED'
+  | 'ACTIVE'
+  | 'REJECTED'
+  | 'SUSPENDED';
+
 export type GrievanceStatus = 
   | 'SUBMITTED' 
   | 'UNDER REVIEW' 
@@ -19,6 +26,10 @@ export interface UserProfile {
   departmentName?: string;
   isActive: boolean;
   isEmailVerified?: boolean;
+  accountStatus?: AccountStatus;
+  emailVerifiedAt?: string;
+  statusUpdatedAt?: string;
+  statusReason?: string;
   createdAt: string;
 }
 

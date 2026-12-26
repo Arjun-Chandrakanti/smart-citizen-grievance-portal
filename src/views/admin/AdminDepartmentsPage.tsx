@@ -60,7 +60,7 @@ export const AdminDepartmentsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+            className="px-4 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white rounded-md text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             {t('addDepartment', 'Add Department')}
@@ -68,7 +68,7 @@ export const AdminDepartmentsPage: React.FC = () => {
           <button
             type="button"
             onClick={fetchDepts}
-            className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-xl transition-colors shadow-xs cursor-pointer"
+            className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-md transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -77,12 +77,12 @@ export const AdminDepartmentsPage: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {departments.map((dept) => (
-          <div key={dept.id} className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-2 transition-colors">
+          <div key={dept.id} className="bg-white dark:bg-slate-800 p-5 rounded-lg border border-slate-200 dark:border-slate-700 space-y-2 transition-colors">
             <div className="flex items-center justify-between">
-              <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+              <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-navy-50 dark:bg-slate-700 text-navy-800 dark:text-sky-200 border border-navy-200 dark:border-slate-600">
                 {dept.code}
               </span>
-              <span className="text-[11px] text-slate-400 dark:text-slate-500">ID: {dept.id.slice(0, 8)}...</span>
+              <span className="text-[11px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">ID: {dept.id.slice(0, 8)}...</span>
             </div>
             <h3 className="font-semibold text-slate-900 dark:text-white text-base">{dept.name}</h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{dept.description || t('noDescriptionProvided', 'No description provided.')}</p>
@@ -91,8 +91,8 @@ export const AdminDepartmentsPage: React.FC = () => {
       </div>
 
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 transition-colors">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-md overflow-hidden transition-colors">
             <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
               <h3 className="font-bold text-slate-900 dark:text-white text-base">{t('addDepartment', 'Add New Department')}</h3>
               <button type="button" onClick={() => setShowAddModal(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
@@ -115,7 +115,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder={t('deptNamePlaceholder', 'e.g. Parks & Recreation')}
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="w-full px-3 py-2 text-xs rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700"
                 />
               </div>
 
@@ -153,7 +153,7 @@ export const AdminDepartmentsPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-xs cursor-pointer transition-colors"
+                  className="px-5 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white text-xs font-semibold rounded-md cursor-pointer transition-colors"
                 >
                   {isSubmitting ? t('saving', 'Saving...') : t('createDepartment', 'Create Department')}
                 </button>

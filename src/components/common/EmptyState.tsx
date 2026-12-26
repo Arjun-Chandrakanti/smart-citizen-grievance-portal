@@ -20,9 +20,9 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   const displayDesc = description !== undefined ? description : t('noGrievancesMatchCriteria', 'No grievances match the current filter criteria.');
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 md:p-12 text-center bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs transition-colors">
-      <div className="w-12 h-12 rounded-full bg-slate-50 dark:bg-slate-900/60 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-3 border border-slate-100 dark:border-slate-700">
-        {icon || <Inbox className="w-6 h-6 text-slate-400" />}
+    <div className="flex flex-col items-center justify-center p-8 md:p-12 text-center bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 transition-colors">
+      <div className="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-slate-500 dark:text-slate-400 mb-3 border border-slate-200 dark:border-slate-700">
+        {icon || <Inbox className="w-5 h-5" />}
       </div>
       <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100 mb-1">{displayTitle}</h3>
       {displayDesc && (

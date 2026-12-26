@@ -447,7 +447,6 @@ const InteractiveMapInner: React.FC<{
           defaultCenter={DEFAULT_CENTER}
           defaultZoom={latitude !== undefined ? 16 : 14}
           mapId="DEMO_MAP_ID"
-          internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
           onClick={handleMapClick}
           gestureHandling="greedy"
           disableDefaultUI={false}
@@ -471,7 +470,7 @@ const InteractiveMapInner: React.FC<{
         </Map>
 
         {/* Helper overlay instructions */}
-        <div className="absolute top-2 left-2 pointer-events-none bg-white/90 dark:bg-slate-900/90 backdrop-blur-xs px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[10px] font-medium text-slate-700 dark:text-slate-300 shadow-2xs">
+        <div className="absolute top-2 left-2 pointer-events-none bg-white dark:bg-slate-900 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 text-[10px] font-medium text-slate-700 dark:text-slate-300 shadow-xs">
           📍 {latitude !== undefined ? t('dragPinOrClickMap', 'Drag pin or click map to adjust exact spot') : t('clickMapToSelect', 'Click on map to mark complaint location')}
         </div>
       </div>

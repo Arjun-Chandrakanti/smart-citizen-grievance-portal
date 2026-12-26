@@ -78,11 +78,11 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150 transition-colors">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+      <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-lg overflow-hidden transition-colors">
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
           <div className="flex items-center gap-2">
-            <UserCheck className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <UserCheck className="w-5 h-5 text-navy-800 dark:text-sky-300" />
             <h3 className="font-bold text-slate-900 dark:text-white text-base">
               {t('assignOfficerTitle', 'Assign Officer to Grievance')}
             </h3>
@@ -143,7 +143,7 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
                     setSelectedOfficerId(e.target.value);
                     setError(null);
                   }}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
+                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 dark:border-slate-600 text-xs focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white cursor-pointer"
                   required
                 >
                   <option value="">{t('selectAnOfficer', '-- Select an eligible officer --')}</option>
@@ -154,7 +154,7 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
                   ))}
                 </select>
               )}
-              <span className="text-[11px] text-slate-400 dark:text-slate-500 mt-1 block">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">
                 {t('listsOnlyDeptOfficers', 'Showing active officers belonging to this grievance\'s department with their current caseload.')}
               </span>
             </div>
@@ -168,7 +168,7 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
                 value={remarks}
                 onChange={(e) => setRemarks(e.target.value)}
                 placeholder={t('adminRemarksPlaceholder', 'e.g. Assigned to Ward maintenance team for immediate physical inspection...')}
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="w-full px-3 py-2 text-xs rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700"
               />
             </div>
           </div>
@@ -177,14 +177,14 @@ export const AdminAssignModal: React.FC<AdminAssignModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md cursor-pointer"
             >
               {t('cancel', 'Cancel')}
             </button>
             <button
               type="submit"
               disabled={isLoading || displayOfficers.length === 0}
-              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold rounded-lg shadow-xs cursor-pointer flex items-center gap-1.5 transition-colors"
+              className="px-5 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-50 text-white text-xs font-semibold rounded-md cursor-pointer flex items-center gap-1.5 transition-colors"
             >
               {isLoading ? t('allocating', 'Allocating...') : t('confirmAssignment', 'Confirm Assignment')}
             </button>

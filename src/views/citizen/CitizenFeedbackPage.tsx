@@ -65,10 +65,10 @@ export const CitizenFeedbackPage: React.FC = () => {
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-navy-950 dark:text-white tracking-tight">
             {t('grievanceFeedback', 'Grievance Feedback')}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
             {t('feedbackSubtitle', 'Evaluate the resolution quality and service performance for your resolved grievances.')}
           </p>
         </div>
@@ -76,7 +76,8 @@ export const CitizenFeedbackPage: React.FC = () => {
           type="button"
           onClick={fetchResolved}
           title={t('refresh', 'Refresh')}
-          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-xl text-slate-600 dark:text-slate-300 transition-colors shadow-xs cursor-pointer"
+          aria-label={t('refresh', 'Refresh')}
+          className="p-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-md text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
@@ -109,13 +110,13 @@ export const CitizenFeedbackPage: React.FC = () => {
             const hasExisting = Boolean(item.feedbackRating);
 
             return (
-              <div key={item.id} className="bg-white dark:bg-slate-800 p-5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs space-y-4 transition-colors">
+              <div key={item.id} className="bg-white dark:bg-slate-800 p-5 rounded-lg border border-slate-200 dark:border-slate-700 space-y-4 transition-colors">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-700 gap-2">
                   <div>
-                    <span className="font-mono font-bold text-sm text-slate-900 dark:text-white">{item.trackingId}</span>
+                    <span className="font-mono font-bold text-sm text-navy-950 dark:text-white tabular-nums">{item.trackingId}</span>
                     <span className="text-xs text-slate-500 dark:text-slate-400 block">{item.categoryName} — {item.wardArea}</span>
                   </div>
-                  <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 w-fit">
+                  <span className="text-xs font-medium px-2 py-0.5 rounded bg-civic-50 dark:bg-emerald-950/60 text-civic-700 dark:text-emerald-300 border border-civic-200 dark:border-emerald-800 w-fit">
                     {t('status', 'Status')}: {item.status}
                   </span>
                 </div>
@@ -182,7 +183,7 @@ export const CitizenFeedbackPage: React.FC = () => {
                       type="button"
                       disabled={submittingId === item.id}
                       onClick={() => handleSubmit(item.id)}
-                      className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer transition-colors"
+                      className="px-4 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white rounded-md text-xs font-semibold cursor-pointer transition-colors"
                     >
                       {submittingId === item.id ? t('saving', 'Saving...') : t('submitFeedback', 'Submit Feedback')}
                     </button>

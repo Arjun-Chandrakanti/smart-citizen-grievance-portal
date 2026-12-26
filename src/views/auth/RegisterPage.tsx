@@ -236,13 +236,19 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
         setRegistrationToken(res.token);
       }
       setIsPollVerified(false);
+      setNotice(
+        res.message ||
+          `Account created successfully. Verification email sent to ${confirmedEmail}. Email verification pending.`
+      );
       setStep('EMAIL_SENT');
     } catch (err: any) {
       console.error('[Registration Submission Error]:', err);
       const detail = err.error || err.details || err.message || '';
       const rawCode = (err.code || '').toLowerCase();
 
-      if (detail.toLowerCase().includes('already registered') || detail.toLowerCase().includes('already exists')) {
+      if (err.accountStatus === 'SUSPENDED' || err.accountStatus === 'REJECTED') {
+        setError(detail || 'Account suspended or access restricted. Please contact the portal administrator.');
+      } else if (detail.toLowerCase().includes('already registered') || detail.toLowerCase().includes('already exists')) {
         setError(detail);
       } else if (
         err.status === 429 || 
@@ -276,7 +282,9 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       const detail = err.details || err.message || '';
       const rawCode = (err.code || '').toLowerCase();
 
-      if (
+      if (err.accountStatus === 'SUSPENDED' || err.accountStatus === 'REJECTED') {
+        setError(detail || 'Account suspended or access restricted. Please contact the portal administrator.');
+      } else if (
         err.status === 429 || 
         rawCode.includes('over_email_send_rate_limit') || 
         detail.toLowerCase().includes('rate limit')
@@ -340,17 +348,17 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
+    <div className="min-h-screen bg-[#f4f6f9] dark:bg-[#0b1220] flex flex-col justify-center py-12 sm:px-6 lg:px-8 transition-colors">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="flex justify-center mb-2">
-          <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white shadow-md">
-            <ShieldCheck className="w-7 h-7" />
+          <div className="w-11 h-11 bg-navy-900 rounded-md flex items-center justify-center text-white">
+            <ShieldCheck className="w-6 h-6" />
           </div>
         </div>
-        <h2 className="text-center text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+        <h2 className="text-center text-2xl font-bold tracking-tight text-navy-950 dark:text-white">
           {t('createAccount', 'Create Citizen Account')}
         </h2>
-        
+
         {/* Step indicator subtitle */}
         <p className="mt-1 text-center text-sm text-slate-600 dark:text-slate-400">
           {step === 'REGISTER_FORM' && t('enterDetailsToRegister', 'Enter your details to register as a citizen.')}
@@ -360,7 +368,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-        <div className="bg-white dark:bg-slate-800 py-8 px-6 shadow-sm border border-slate-200 dark:border-slate-700 rounded-xl transition-colors">
+        <div className="bg-white dark:bg-slate-800 py-8 px-6 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xs transition-colors">
           
           {/* Error Banner */}
           {error && (
@@ -528,7 +536,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-60 text-white rounded-md text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isLoading ? (
                     <>
@@ -549,9 +557,8 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
           {/* STEP 2: CHECK INBOX DISPATCHED STATE */}
           {step === 'EMAIL_SENT' && (
             <div className="space-y-5 text-center">
-              <div className="relative inline-flex items-center justify-center w-16 h-16 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 mb-1">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-20"></span>
-                <Mail className="w-8 h-8 relative z-10" />
+              <div className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-navy-50 dark:bg-navy-900/70 border border-navy-200 dark:border-navy-700 text-navy-800 dark:text-sky-300 mb-1">
+                <Mail className="w-7 h-7" />
               </div>
 
               <div className="space-y-2">
@@ -573,9 +580,14 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   <span className="font-semibold">{t('emailVerifiedSuccess', 'Email verified successfully!')}</span>
                 </div>
               ) : (
-                <div className="py-2.5 px-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-                  <RefreshCw className={`w-3.5 h-3.5 text-blue-600 dark:text-blue-400 ${isCheckingStatus ? 'animate-spin' : 'animate-spin'}`} />
-                  <span>{t('waitingForVerification', 'Waiting for email verification...')}</span>
+                <div className="space-y-2">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300">
+                    <span>Status: {t('pendingVerification', 'Pending Verification')}</span>
+                  </div>
+                  <div className="py-2.5 px-4 bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 rounded-lg inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                    <RefreshCw className={`w-3.5 h-3.5 text-blue-600 dark:text-blue-400 ${isCheckingStatus ? 'animate-spin' : 'animate-spin'}`} />
+                    <span>{t('waitingForVerification', 'Email verification pending... Waiting for confirmation.')}</span>
+                  </div>
                 </div>
               )}
 
@@ -589,7 +601,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateToLogin(email)}
-                    className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white rounded-md text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>{t('proceedToLogin', 'Proceed to Login')}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -749,7 +761,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg text-sm font-semibold shadow-sm transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 disabled:opacity-60 text-white rounded-md text-sm font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {isLoading ? (
                     <>

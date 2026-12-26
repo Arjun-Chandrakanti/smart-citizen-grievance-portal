@@ -3,14 +3,22 @@ import { db } from '../db.ts';
 import { knnService } from '../ml/knnService.ts';
 import type { AiAssignmentResult, Department, Category, UserProfile } from '../../src/types.ts';
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    }
+let cachedAiClient: GoogleGenAI | null = null;
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  if (!cachedAiClient) {
+    cachedAiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'smart-citizen-grievance-portal',
+        }
+      }
+    });
   }
-});
+  return cachedAiClient;
+}
 
 interface OfficerWithWorkload extends UserProfile {
   assignedActiveCount: number;
@@ -167,6 +175,11 @@ async function callGeminiClassification(params: {
   officers: OfficerWithWorkload[];
 }): Promise<AiAssignmentResult | null> {
   const { description, locationAddress, wardArea, departments, categories, officers } = params;
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    return null;
+  }
 
   // Prepare database-exact lists for Gemini
   const deptList = departments.map(d => `- ${d.name} (Code: ${d.code}): ${d.description || ''}`).join('\n');

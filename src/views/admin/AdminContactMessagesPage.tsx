@@ -109,22 +109,22 @@ export const AdminContactMessagesPage: React.FC = () => {
     switch (status) {
       case 'UNREAD':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            <span className="w-1.5 h-1.5 rounded-full bg-rose-600" />
             {t('unread', 'UNREAD')}
           </span>
         );
       case 'READ':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-            <Eye className="w-3 h-3 text-blue-500" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-navy-50 dark:bg-slate-700 text-navy-800 dark:text-sky-200 border border-navy-200 dark:border-slate-600">
+            <Eye className="w-3 h-3 text-navy-700 dark:text-sky-300" />
             {t('read', 'READ')}
           </span>
         );
       case 'RESOLVED':
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-semibold bg-civic-50 dark:bg-emerald-950/60 text-civic-700 dark:text-emerald-300 border border-civic-200 dark:border-emerald-800">
+            <CheckCircle2 className="w-3 h-3 text-civic-600 dark:text-emerald-400" />
             {t('resolved', 'RESOLVED')}
           </span>
         );
@@ -136,12 +136,12 @@ export const AdminContactMessagesPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="bg-white dark:bg-slate-800 p-6 sm:p-8 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors">
+      <div className="bg-white dark:bg-slate-800 p-6 sm:p-7 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors">
         <div>
-          <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider block mb-1">
+          <span className="text-[11px] font-semibold text-navy-700 dark:text-sky-300 uppercase tracking-wider block mb-1">
             {t('publicInquiriesDesk', 'Public Inquiries & Communications')}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
             {t('contactMessages', 'Contact Messages')}
           </h1>
           <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1">
@@ -154,7 +154,7 @@ export const AdminContactMessagesPage: React.FC = () => {
             type="button"
             onClick={fetchMessages}
             disabled={isLoading}
-            className="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 transition-colors cursor-pointer"
+            className="px-3.5 py-2 rounded-md border border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2 transition-colors cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             <span>{t('refresh', 'Refresh')}</span>
@@ -167,70 +167,70 @@ export const AdminContactMessagesPage: React.FC = () => {
         <button
           type="button"
           onClick={() => setStatusFilter('ALL')}
-          className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+          className={`p-4 rounded-lg border text-left transition-colors cursor-pointer ${
             statusFilter === 'ALL'
-              ? 'bg-indigo-50/50 dark:bg-indigo-950/30 border-indigo-300 dark:border-indigo-700 shadow-xs ring-1 ring-indigo-500/20'
+              ? 'bg-navy-50/70 dark:bg-slate-700 border-navy-300 dark:border-slate-500'
               : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 block mb-1">
             {t('totalMessages', 'Total Inquiries')}
           </span>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">{messages.length}</div>
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">{t('allReceived', 'All submissions')}</span>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{messages.length}</div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">{t('allReceived', 'All submissions')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter('UNREAD')}
-          className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+          className={`p-4 rounded-lg border text-left transition-colors cursor-pointer ${
             statusFilter === 'UNREAD'
-              ? 'bg-rose-50/50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-700 shadow-xs ring-1 ring-rose-500/20'
+              ? 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-300 dark:border-rose-700'
               : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
           <span className="text-[11px] font-semibold uppercase tracking-wider text-rose-700 dark:text-rose-400 block mb-1">
             {t('unread', 'Unread')}
           </span>
-          <div className="text-2xl font-bold text-rose-600 dark:text-rose-400">{unreadTotal}</div>
-          <span className="text-[10px] text-rose-500 dark:text-rose-400/80 mt-1 block">{t('needsAttention', 'Needs attention')}</span>
+          <div className="text-2xl font-bold text-rose-700 dark:text-rose-400 tabular-nums">{unreadTotal}</div>
+          <span className="text-[11px] text-rose-600 dark:text-rose-400/80 mt-1 block">{t('needsAttention', 'Needs attention')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter('READ')}
-          className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+          className={`p-4 rounded-lg border text-left transition-colors cursor-pointer ${
             statusFilter === 'READ'
-              ? 'bg-blue-50/50 dark:bg-blue-950/30 border-blue-300 dark:border-blue-700 shadow-xs ring-1 ring-blue-500/20'
+              ? 'bg-navy-50/70 dark:bg-slate-700 border-navy-300 dark:border-slate-500'
               : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-700 dark:text-blue-400 block mb-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-navy-700 dark:text-sky-300 block mb-1">
             {t('read', 'Read')}
           </span>
-          <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{readTotal}</div>
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">{t('openedReviewed', 'Opened & reviewed')}</span>
+          <div className="text-2xl font-bold text-navy-800 dark:text-sky-300 tabular-nums">{readTotal}</div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">{t('openedReviewed', 'Opened & reviewed')}</span>
         </button>
 
         <button
           type="button"
           onClick={() => setStatusFilter('RESOLVED')}
-          className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
+          className={`p-4 rounded-lg border text-left transition-colors cursor-pointer ${
             statusFilter === 'RESOLVED'
-              ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700 shadow-xs ring-1 ring-emerald-500/20'
+              ? 'bg-civic-50/70 dark:bg-emerald-950/30 border-civic-300 dark:border-emerald-700'
               : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 block mb-1">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-civic-700 dark:text-emerald-400 block mb-1">
             {t('resolved', 'Resolved')}
           </span>
-          <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">{resolvedTotal}</div>
-          <span className="text-[10px] text-slate-400 dark:text-slate-500 mt-1 block">{t('addressedClosed', 'Addressed & closed')}</span>
+          <div className="text-2xl font-bold text-civic-700 dark:text-emerald-400 tabular-nums">{resolvedTotal}</div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 block">{t('addressedClosed', 'Addressed & closed')}</span>
         </button>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="bg-white dark:bg-slate-800 p-4 rounded-lg border border-slate-200 dark:border-slate-700 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
         {/* Search */}
         <div className="relative flex-1">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -239,7 +239,7 @@ export const AdminContactMessagesPage: React.FC = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t('searchContactsPlaceholder', 'Search by citizen name, email, or subject...')}
-            className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="w-full pl-9 pr-4 py-2 text-xs sm:text-sm rounded-md border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700"
           />
           {searchQuery && (
             <button
@@ -263,9 +263,9 @@ export const AdminContactMessagesPage: React.FC = () => {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 statusFilter === st
-                  ? 'bg-indigo-600 text-white shadow-xs'
+                  ? 'bg-navy-900 text-white dark:bg-navy-700'
                   : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
               }`}
             >
@@ -276,10 +276,10 @@ export const AdminContactMessagesPage: React.FC = () => {
       </div>
 
       {/* Messages List / Table */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden transition-colors">
+      <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
         {isLoading ? (
           <div className="p-12 text-center text-slate-500 dark:text-slate-400 text-sm flex flex-col items-center gap-3">
-            <RefreshCw className="w-6 h-6 animate-spin text-indigo-600 dark:text-indigo-400" />
+            <RefreshCw className="w-6 h-6 animate-spin text-navy-800 dark:text-sky-300" />
             <span>{t('loadingMessages', 'Loading contact messages...')}</span>
           </div>
         ) : filteredMessages.length === 0 ? (
@@ -363,7 +363,7 @@ export const AdminContactMessagesPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenDetails(msg)}
-                          className="px-2.5 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-md bg-navy-50 dark:bg-slate-700 text-navy-900 dark:text-sky-200 hover:bg-navy-100 dark:hover:bg-slate-600 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                           title="View Details"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -375,7 +375,7 @@ export const AdminContactMessagesPage: React.FC = () => {
                             type="button"
                             onClick={() => handleUpdateStatus(msg.id, 'READ')}
                             disabled={isUpdatingStatus}
-                            className="px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-xs font-semibold transition-colors cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-600 text-xs font-semibold transition-colors cursor-pointer"
                             title="Mark as Read"
                           >
                             {t('markRead', 'Mark Read')}
@@ -387,7 +387,7 @@ export const AdminContactMessagesPage: React.FC = () => {
                             type="button"
                             onClick={() => handleUpdateStatus(msg.id, 'RESOLVED')}
                             disabled={isUpdatingStatus}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-md bg-civic-50 dark:bg-emerald-950/60 text-civic-700 dark:text-emerald-300 hover:bg-civic-100 dark:hover:bg-emerald-900/60 text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                             title="Mark as Resolved"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -406,8 +406,8 @@ export const AdminContactMessagesPage: React.FC = () => {
 
       {/* Message Details Modal */}
       {selectedMessage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-xl max-w-2xl w-full p-6 space-y-6 max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60">
+          <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 shadow-xl max-w-2xl w-full p-6 space-y-6 max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-start justify-between border-b border-slate-200 dark:border-slate-700 pb-4">
               <div>
@@ -454,8 +454,8 @@ export const AdminContactMessagesPage: React.FC = () => {
                 <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">
                   {t('emailAddress', 'Email Address')}
                 </span>
-                <div className="text-sm font-semibold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
-                  <Mail className="w-4 h-4 text-indigo-500" />
+                <div className="text-sm font-semibold text-navy-800 dark:text-sky-300 flex items-center gap-1.5">
+                  <Mail className="w-4 h-4 text-navy-700 dark:text-sky-400" />
                   <a href={`mailto:${selectedMessage.email}`} className="hover:underline">
                     {selectedMessage.email}
                   </a>

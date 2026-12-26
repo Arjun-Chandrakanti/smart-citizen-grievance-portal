@@ -89,13 +89,13 @@ export const OfficerActionModal: React.FC<OfficerActionModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150 my-auto transition-colors">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 overflow-y-auto">
+      <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden my-auto transition-colors">
         {/* Header */}
         <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between bg-slate-50 dark:bg-slate-900/60">
           <div>
             <div className="flex items-center gap-2">
-              <span className="font-mono font-bold text-base text-slate-900 dark:text-white">{grievance.trackingId}</span>
+              <span className="font-mono font-bold text-base text-navy-900 dark:text-sky-300 tabular-nums">{grievance.trackingId}</span>
               <StatusBadge status={grievance.status} size="sm" />
             </div>
             <span className="text-xs text-slate-500 dark:text-slate-400">{t('officerActionTitle', 'Officer Action & Field Update')}</span>
@@ -134,25 +134,25 @@ export const OfficerActionModal: React.FC<OfficerActionModalProps> = ({
               <button
                 type="button"
                 onClick={() => setNewStatus('IN PROGRESS')}
-                className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`py-2.5 px-3 rounded-md border text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   newStatus === 'IN PROGRESS'
-                    ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 ring-2 ring-amber-400/20 shadow-xs'
+                    ? 'bg-saffron-50 dark:bg-amber-950/60 border-saffron-400 dark:border-amber-600 text-saffron-900 dark:text-amber-200 ring-1 ring-saffron-400/30'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
-                <RefreshCw className="w-3.5 h-3.5 text-amber-600" />
+                <RefreshCw className="w-3.5 h-3.5 text-saffron-600 dark:text-amber-400" />
                 {t('markInProgress', 'Mark In Progress')}
               </button>
               <button
                 type="button"
                 onClick={() => setNewStatus('RESOLVED')}
-                className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center justify-center gap-2 transition-all cursor-pointer ${
+                className={`py-2.5 px-3 rounded-md border text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                   newStatus === 'RESOLVED'
-                    ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 dark:border-emerald-600 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20 shadow-xs'
+                    ? 'bg-civic-50 dark:bg-emerald-950/60 border-civic-500 dark:border-emerald-600 text-civic-900 dark:text-emerald-200 ring-1 ring-civic-500/30'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-civic-700 dark:text-emerald-400" />
                 {t('markResolved', 'Mark Resolved')}
               </button>
             </div>
@@ -169,7 +169,7 @@ export const OfficerActionModal: React.FC<OfficerActionModalProps> = ({
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               placeholder={t('remarksPlaceholder', 'e.g. Field inspection conducted. Maintenance crew mobilized with replacement parts...')}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-2 text-xs rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-navy-700/30 focus:border-navy-700"
             />
           </div>
 
@@ -238,14 +238,14 @@ export const OfficerActionModal: React.FC<OfficerActionModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-lg cursor-pointer"
+              className="px-4 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md cursor-pointer"
             >
               {t('cancel', 'Cancel')}
             </button>
             <button
               type="submit"
               disabled={isLoading}
-              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-xs cursor-pointer flex items-center gap-1.5 transition-colors"
+              className="px-5 py-2 bg-navy-900 hover:bg-navy-800 dark:bg-navy-700 dark:hover:bg-navy-600 text-white text-xs font-semibold rounded-md cursor-pointer flex items-center gap-1.5 transition-colors"
             >
               {isLoading ? t('updating', 'Updating...') : `${t('confirmUpdate', 'Confirm Update')} (${newStatus})`}
             </button>

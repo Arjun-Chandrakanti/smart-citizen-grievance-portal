@@ -16,6 +16,8 @@ import { PublicHeader } from './components/layout/PublicHeader.tsx';
 import { PublicFooter } from './components/layout/PublicFooter.tsx';
 import { HomePage } from './views/public/HomePage.tsx';
 import { AboutPage } from './views/public/AboutPage.tsx';
+import { CitizenGuidePage } from './views/public/CitizenGuidePage.tsx';
+import { OfficersPage } from './views/public/OfficersPage.tsx';
 import { ContactPage } from './views/public/ContactPage.tsx';
 import { LoginPage } from './views/auth/LoginPage.tsx';
 import { RegisterPage } from './views/auth/RegisterPage.tsx';
@@ -49,11 +51,13 @@ import { AdminFeedbackReviewPage } from './views/admin/AdminFeedbackReviewPage.t
 import { AdminContactMessagesPage } from './views/admin/AdminContactMessagesPage.tsx';
 import { GlobalChatbot } from './components/common/GlobalChatbot.tsx';
 
-type PublicNav = 'home' | 'about' | 'contact' | 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password';
+type PublicNav = 'home' | 'about' | 'citizen-guide' | 'officers' | 'contact' | 'login' | 'register' | 'verify-email' | 'forgot-password' | 'reset-password';
 
 const PUBLIC_NAV_PATHS: Record<PublicNav, string> = {
   home: '/',
   about: '/about',
+  'citizen-guide': '/citizen-guide',
+  officers: '/officers',
   contact: '/contact',
   login: '/login',
   register: '/register',
@@ -104,6 +108,17 @@ const MainContent: React.FC = () => {
     });
     return unsubscribe;
   }, [location.pathname, location.search, location.hash, navigate]);
+
+  // Restore saved accessibility text size across all portals
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('scgp_font_scale');
+      const map: Record<string, string> = { sm: '14.5px', md: '16px', lg: '17.5px' };
+      if (saved && map[saved]) {
+        document.documentElement.style.fontSize = map[saved];
+      }
+    } catch {}
+  }, []);
 
   // Handle legacy query/hash routes (e.g. /?action=reset-password, #reset-password, #access_token=...&type=recovery)
   useEffect(() => {
@@ -159,7 +174,7 @@ const MainContent: React.FC = () => {
     }
 
     // 4. Named hash or view routes
-    const namedViews: PublicNav[] = ['home', 'about', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'];
+    const namedViews: PublicNav[] = ['home', 'about', 'citizen-guide', 'officers', 'contact', 'login', 'register', 'verify-email', 'forgot-password', 'reset-password'];
     if (namedViews.includes(hashName as PublicNav)) {
       const target = PUBLIC_NAV_PATHS[hashName as PublicNav];
       if (location.pathname !== target) {
@@ -356,9 +371,11 @@ const MainContent: React.FC = () => {
     );
   }
 
-  const headerTab: 'home' | 'about' | 'contact' =
+  const headerTab: 'home' | 'about' | 'citizen-guide' | 'contact' =
     location.pathname === '/about'
       ? 'about'
+      : location.pathname === '/citizen-guide'
+      ? 'citizen-guide'
       : location.pathname === '/contact'
       ? 'contact'
       : 'home';
@@ -374,7 +391,7 @@ const MainContent: React.FC = () => {
 
   // 4. PUBLIC PORTAL (React Router routes)
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans selection:bg-blue-600 selection:text-white transition-colors duration-150">
+    <div className="min-h-screen flex flex-col bg-[#eef4fb] dark:bg-[#0b1220] text-slate-900 dark:text-slate-100 font-sans selection:bg-navy-800 selection:text-white transition-colors duration-150">
       <PublicHeader
         currentTab={headerTab}
         onNavigate={(tab) => navigatePublic(tab)}
@@ -388,12 +405,13 @@ const MainContent: React.FC = () => {
         }}
       />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         <Routes>
           <Route
             path="/"
             element={
               <HomePage
+                onNavigate={(tab) => navigatePublic(tab)}
                 onOpenLogin={() => {
                   setLoginNotice(undefined);
                   navigatePublic('login');
@@ -407,6 +425,22 @@ const MainContent: React.FC = () => {
             }
           />
           <Route path="/about" element={<AboutPage />} />
+          <Route
+            path="/citizen-guide"
+            element={
+              <CitizenGuidePage
+                onOpenLodge={() => {
+                  setLoginNotice(undefined);
+                  setCitizenTab('lodge');
+                  navigatePublic('login');
+                }}
+              />
+            }
+          />
+          <Route
+            path="/officers"
+            element={<OfficersPage onBackToHome={() => navigatePublic('home')} />}
+          />
           <Route path="/contact" element={<ContactPage />} />
           <Route
             path="/verify-email"
@@ -533,7 +567,7 @@ const GmpQuotaBanner: React.FC = () => {
       <span>
         Google Maps Platform quota reached. If you are the app owner, visit{' '}
         <a
-          href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+          href="https://developers.google.com/maps/documentation/javascript/error-messages#over-quota-error"
           target="_blank"
           rel="noopener noreferrer"
           className="underline font-semibold text-amber-950 hover:text-amber-800"
